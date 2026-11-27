@@ -3,6 +3,7 @@
 use App\Modules\Identity\Access\Role;
 use App\Modules\Identity\Access\SyncRolesAndPermissions;
 use App\Modules\Identity\Models\User;
+use App\Modules\Projects\Models\ProjectType;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Collection;
 use Tests\TestCase;
@@ -15,6 +16,12 @@ pest()->extend(TestCase::class)
 function userWithRole(Role ...$roles): User
 {
     return User::factory()->withRole(...$roles)->create();
+}
+
+/** A seeded project type (docs/18); creating a project needs one while any type is switched on. */
+function projectTypeId(string $name = 'Internal'): int
+{
+    return (int) ProjectType::query()->where('name', $name)->value('id');
 }
 
 /** Keys of the pages under one menu item (tabs of Persetujuan and Pantauan, the pages listed on Pengaturan). */

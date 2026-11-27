@@ -85,7 +85,7 @@ export default function MyTasks() {
                                         <Link href={route('tasks.show', task.id)} className="font-semibold break-words text-ink hover:underline">
                                             {task.title}
                                         </Link>
-                                        <StatusChip status={task.status} />
+                                        <StatusChip status={task.status} client={task.client} />
                                     </div>
                                     {task.project && <p className="m-0 text-sm text-muted">{t('tasks.mine.in', { project: task.project.name, sub: task.sub_project?.name ?? '' })}</p>}
                                     {task.status === 'rejected' && task.decision_note && (

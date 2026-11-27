@@ -31,6 +31,7 @@ export default {
         work_monitor: 'Monitor kerja',
         workload: 'Beban kerja',
         leave_admin: 'Cuti & izin',
+        project_types: 'Jenis proyek',
         pipeline: 'Pipeline produksi',
         activity_monitor: 'Monitor aktivitas',
         menu: 'Menu',

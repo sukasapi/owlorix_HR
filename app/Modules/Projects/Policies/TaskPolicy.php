@@ -91,6 +91,12 @@ class TaskPolicy
             && ! $task->parts()->where('part_status', PartStatus::Open)->exists();
     }
 
+    /** Recording the client's decision: the lead, on work the studio finished that the client still has to approve. */
+    public function client(User $user, Task $task): bool
+    {
+        return $task->awaitsClient() && $this->leads($user, $task);
+    }
+
     /** Nobody reviews their own evidence, except someone who oversees all projects. */
     public static function mayReviewSender(User $user, TaskSubmission $submission): bool
     {

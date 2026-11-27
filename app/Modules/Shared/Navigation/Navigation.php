@@ -66,6 +66,7 @@ class Navigation
                     ['key' => 'imposter', 'section' => 'people', 'route' => 'imposter.index', 'permissions' => [Permission::ImpersonateUsers], 'config' => 'owlorix.imposter.enabled'],
                     ['key' => 'corrections', 'section' => 'work', 'route' => 'corrections.index', 'permissions' => [Permission::ApplyCorrections]],
                     ['key' => 'leave_admin', 'section' => 'work', 'route' => 'admin.leave.index', 'permissions' => [Permission::ManageLeave]],
+                    ['key' => 'project_types', 'section' => 'work', 'route' => 'admin.project-types.index', 'permissions' => [Permission::ManageProjects]],
                     ['key' => 'pipeline', 'section' => 'work', 'route' => 'admin.pipeline.index', 'permissions' => [Permission::ManagePipeline]],
                     ['key' => 'rules', 'section' => 'work', 'route' => 'admin.settings.edit', 'permissions' => [Permission::ManageSettings]],
                     ['key' => 'app_settings', 'section' => 'work', 'route' => 'admin.app-settings.edit', 'permissions' => [Permission::ManageSettings]],

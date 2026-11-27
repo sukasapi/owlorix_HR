@@ -27,6 +27,10 @@ interface TaskDetail extends TaskRow {
     decider: Person | null;
     decided_at: string | null;
     completed_at: string | null;
+    client_approved_at: string | null;
+    client_approver: Person | null;
+    /** What the client said last: the reason for changes, or a note with the approval */
+    client_note: string | null;
     created_at: string | null;
     project: { id: number; name: string; code: string | null };
     sub_project: SubProjectData;
@@ -64,7 +68,7 @@ interface PageProps {
     submissions: Submission[];
     running: RunningTimer | null;
     unlogged: { count: number; minutes: number };
-    can: { update: boolean; delete: boolean; decide: boolean; claim: boolean; work: boolean; review: boolean; lead: boolean };
+    can: { update: boolean; delete: boolean; decide: boolean; claim: boolean; work: boolean; review: boolean; lead: boolean; client: boolean };
     people: AssigneeOption[];
     max_assignees: number;
     priorities: TaskPriority[];
@@ -100,7 +104,7 @@ export default function TaskShow() {
                 <div className="min-w-0">
                     <h1 className="h1 break-words">{task.title}</h1>
                     <div className="mt-2 flex flex-wrap items-center gap-3">
-                        <StatusChip status={task.status} />
+                        <StatusChip status={task.status} client={task.client} />
                         <PriorityMark priority={task.priority} />
                     </div>
                 </div>
@@ -152,11 +156,14 @@ export default function TaskShow() {
                         due_date: task.due_date,
                         estimate_minutes: task.estimate_minutes,
                         evidence_required: task.evidence_required,
+                        client_review: task.client_review,
                     }}
                     people={props.people}
                     maxAssignees={props.max_assignees}
                     priorities={props.priorities}
                     stages={props.stages}
+                    allowedStageIds={task.sub_project.part?.stages.length ? task.sub_project.part.stages.map((stage) => stage.id) : null}
+                    clientStageIds={(task.sub_project.part?.stages ?? []).filter((stage) => stage.client).map((stage) => stage.id)}
                     onClose={() => setEditing(false)}
                 />
             )}
@@ -201,6 +208,34 @@ function ActionPanel() {
         if (task.status === 'done') {
             eyes = 'closed';
             blocks.push({ key: 'done', node: <p className="m-0 font-semibold">{t('tasks.work.done', { date: task.completed_at ? formatDateTime(task.completed_at, locale) : '' })}</p> });
+
+            if (task.client === 'waiting') {
+                eyes = can.client ? 'attention' : 'half';
+                blocks.push({ key: 'client', node: can.client ? <ClientDecision /> : <p className="m-0">{t('tasks.client.waiting_other')}</p> });
+            } else if (task.client === 'approved') {
+                blocks.push({
+                    key: 'client',
+                    node: (
+                        <>
+                            <p className="m-0">
+                                {t('tasks.client.approved', { date: task.client_approved_at ? formatDateTime(task.client_approved_at, locale) : '', name: task.client_approver?.name ?? t('tasks.client.someone') })}
+                            </p>
+                            {task.client_note && <p className="m-0 mt-1 whitespace-pre-line">{task.client_note}</p>}
+                        </>
+                    ),
+                });
+            }
+        } else if (task.client_review && task.client_note) {
+            // Back from the client: what they asked for sits on top for the people working on it again
+            blocks.push({
+                key: 'client_changes',
+                node: (
+                    <>
+                        <p className="m-0 font-semibold">{t('tasks.client.changes_heading')}</p>
+                        <p className="m-0 mt-1 whitespace-pre-line">{task.client_note}</p>
+                    </>
+                ),
+            });
         }
         if (toReview.length > 0) {
             eyes = 'attention';
@@ -303,6 +338,49 @@ function DecideForm() {
                 </button>
                 <button type="button" className="btn btn-danger" disabled={form.processing} onClick={() => send('reject')()}>
                     {t('tasks.decide.reject')}
+                </button>
+            </div>
+        </form>
+    );
+}
+
+/**
+ * The lead records what the client decided on finished work (docs/18 section 9.5). Changes need a note, which goes to
+ * the people on the task; the task goes back to them and through the lead again.
+ */
+function ClientDecision() {
+    const { props } = usePage<SharedProps & PageProps>();
+    const t = useT();
+    const form = useForm({ decision: 'approved' as 'approved' | 'changes', note: '' });
+
+    const send = (decision: 'approved' | 'changes') => (event?: FormEvent) => {
+        event?.preventDefault();
+        form.transform((data) => ({ decision, note: data.note.trim() || null }));
+        form.post(route('tasks.client', props.task.id), { ...visit, onSuccess: () => form.reset() });
+    };
+
+    return (
+        <form onSubmit={send('approved')} className="flex flex-col gap-4">
+            <div>
+                <h2 className="h2 text-[22px]">{t('tasks.client.heading')}</h2>
+                <p className="m-0 mt-1 text-sm">{t('tasks.client.help')}</p>
+            </div>
+            <TextAreaField
+                label={t('tasks.client.note')}
+                help={t('tasks.client.note_help')}
+                rows={3}
+                maxLength={2000}
+                value={form.data.note}
+                onChange={(e) => form.setData('note', e.target.value)}
+                error={form.errors.note ?? form.errors.decision}
+            />
+            <div className="flex flex-col gap-2 sm:flex-row">
+                <button type="submit" className="btn btn-primary" disabled={form.processing}>
+                    <Check weight="bold" size={18} aria-hidden />
+                    {t('tasks.client.approve')}
+                </button>
+                <button type="button" className="btn btn-secondary" disabled={form.processing} onClick={() => send('changes')()}>
+                    {t('tasks.client.changes')}
                 </button>
             </div>
         </form>
@@ -717,6 +795,7 @@ function Facts() {
         [t('tasks.detail.estimate'), task.estimate_minutes ? formatMinutes(task.estimate_minutes, locale) : none],
         [t('tasks.detail.logged'), formatMinutes(task.logged_minutes, locale)],
         [t('tasks.detail.evidence'), task.evidence_required ? t('tasks.detail.evidence_required') : t('tasks.detail.evidence_optional')],
+        [t('tasks.detail.client'), task.client_review ? t('tasks.detail.client_yes') : t('tasks.detail.client_no')],
     ];
 
     return (

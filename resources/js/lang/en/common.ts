@@ -31,6 +31,7 @@ export default {
         work_monitor: 'Work monitor',
         workload: 'Workload',
         leave_admin: 'Leave',
+        project_types: 'Project types',
         pipeline: 'Production pipeline',
         activity_monitor: 'Activity monitor',
         menu: 'Menu',

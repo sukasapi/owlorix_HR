@@ -26,6 +26,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
 use Symfony\Component\HttpFoundation\StreamedResponse;
@@ -48,7 +49,7 @@ class TaskController extends Controller
         Gate::authorize('view', $task);
 
         $user = $request->user();
-        $task->load(['project', 'subProject.lead', 'stage', 'assignees', 'creator', 'decider']);
+        $task->load(['project', 'subProject.lead', 'subProject.part.stages', 'subProject.part.fields', 'stage', 'assignees', 'creator', 'decider', 'clientApprover']);
         $isLead = $task->subProject !== null && Gate::allows('lead', $task->subProject);
 
         $sessions = TaskWorkSession::query()->with('user')->where('task_id', $task->id)->orderByDesc('started_at')->limit(200)->get();
@@ -98,6 +99,9 @@ class TaskController extends Controller
                 'decider' => TaskPresenter::person($task->decider),
                 'decided_at' => $task->decided_at?->toIso8601String(),
                 'completed_at' => $task->completed_at?->toIso8601String(),
+                'client_approved_at' => $task->client_approved_at?->toIso8601String(),
+                'client_approver' => TaskPresenter::person($task->clientApprover),
+                'client_note' => $task->client_note,
                 'created_at' => $task->created_at?->toIso8601String(),
                 'logged_minutes' => $minutes->sum(),
                 'project' => ['id' => $task->project->id, 'name' => $task->project->name, 'code' => $task->project->code],
@@ -114,6 +118,7 @@ class TaskController extends Controller
                 'claim' => Gate::allows('claim', $task),
                 'work' => Gate::allows('work', $task),
                 'review' => $submissions->contains('can_review', true),
+                'client' => Gate::allows('client', $task),
                 'lead' => $isLead,
             ],
             'people' => $isLead ? TaskPresenter::assigneeOptions($task->project_id, $task->assignees->modelKeys()) : [],
@@ -150,6 +155,10 @@ class TaskController extends Controller
                 'due_date' => $data['due_date'] ?? null,
                 'estimate_minutes' => $this->minutes($data['estimate_hours'] ?? null),
                 'evidence_required' => $direct ? (bool) ($data['evidence_required'] ?? true) : true,
+                // A lead may set it; otherwise the kind decides for the stage (docs/18 section 9.5)
+                'client_review' => $direct && array_key_exists('client_review', $data)
+                    ? (bool) $data['client_review']
+                    : self::clientReviewFor($subProject, $data['stage_id'] ?? null),
             ]);
 
             // A proposal is work the proposer plans to do; a lead picks any number of people or leaves it open
@@ -177,9 +186,12 @@ class TaskController extends Controller
         $user = $request->user();
         $isLead = Gate::allows('lead', $task->subProject);
 
-        DB::transaction(function () use ($task, $data, $user, $isLead, $auditor) {
+        DB::transaction(function () use ($task, $data, $user, &$isLead, $auditor) {
             $this->parts->lock($task);
-            $fields = ['title', 'description', 'priority', 'stage_id', 'due_date', 'estimate_minutes', 'evidence_required'];
+            // A lead may have decided the proposal meanwhile: the proposer's right to edit ends there
+            abort_unless(Gate::forUser($user)->allows('update', $task), 403);
+            $isLead = $task->subProject !== null && Gate::forUser($user)->allows('lead', $task->subProject);
+            $fields = ['title', 'description', 'priority', 'stage_id', 'due_date', 'estimate_minutes', 'evidence_required', 'client_review'];
             $before = $this->snapshot($task, $fields);
 
             $task->forceFill([
@@ -197,6 +209,13 @@ class TaskController extends Controller
 
             if ($isLead) {
                 $task->evidence_required = (bool) ($data['evidence_required'] ?? $task->evidence_required);
+            }
+
+            // The lead's choice wins; a new stage without one takes what the kind says for it
+            if ($isLead && array_key_exists('client_review', $data)) {
+                $task->client_review = (bool) $data['client_review'];
+            } elseif ($task->isDirty('stage_id')) {
+                $task->client_review = self::clientReviewFor($task->subProject, $task->stage_id);
             }
 
             $task->save();
@@ -372,6 +391,43 @@ class TaskController extends Controller
         return Storage::disk(TaskWorkflow::EVIDENCE_DISK)->download($submission->file_path, $submission->file_name ?: 'bukti', [
             'Cache-Control' => 'private, no-store',
         ]);
+    }
+
+    /**
+     * The client's decision on finished work: approved, or changes, which sends the task back to the people on it.
+     */
+    public function client(Request $request, Task $task): RedirectResponse
+    {
+        Gate::authorize('client', $task);
+
+        $data = $request->validate([
+            'decision' => ['required', Rule::in(['approved', 'changes'])],
+            'note' => ['nullable', 'required_if:decision,changes', 'string', 'max:2000'],
+        ], [
+            'note.required_if' => __('projects::messages.client_note_required'),
+        ]);
+
+        if ($data['decision'] === 'approved') {
+            $this->workflow->clientApprove($request->user(), $task, $data['note'] ?? null);
+
+            return back()->with('status', __('projects::messages.client_approved', ['title' => $task->title]));
+        }
+
+        $this->workflow->clientChanges($request->user(), $task, $data['note']);
+
+        return back()->with('status', __('projects::messages.client_changes', ['title' => $task->title]));
+    }
+
+    /** Whether the sub project's kind has the client approve this stage. */
+    private static function clientReviewFor(?SubProject $subProject, mixed $stageId): bool
+    {
+        if ($subProject === null || $subProject->part_id === null || blank($stageId)) {
+            return false;
+        }
+
+        $subProject->loadMissing('part.stages');
+
+        return (bool) $subProject->part?->clientReviews((int) $stageId);
     }
 
     private function minutes(mixed $hours): ?int

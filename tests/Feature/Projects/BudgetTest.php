@@ -10,6 +10,7 @@ use App\Modules\Projects\Models\Task;
 use App\Modules\Projects\Models\WorkActivityLog;
 use App\Modules\Projects\Services\HourBudget;
 use App\Modules\Shared\Audit\AuditLog;
+use Carbon\CarbonImmutable;
 
 // docs/14 section 3.3: hour budgets, set and seen only by projects.budget holders (PM, PD, Superadmin).
 
@@ -20,7 +21,7 @@ beforeEach(function () {
 
 function budgetLog(User $user, Project $project, int $minutes, ?Task $task = null, string $start = '2026-09-21 02:00:00'): WorkActivityLog
 {
-    $from = \Carbon\CarbonImmutable::parse($start, 'UTC');
+    $from = CarbonImmutable::parse($start, 'UTC');
 
     return WorkActivityLog::query()->create([
         'user_id' => $user->id, 'project_id' => $project->id, 'task_id' => $task?->id,
@@ -73,7 +74,7 @@ it('lets budget holders set budgets in hours and audits the change', function ()
     $log = AuditLog::query()->where('action', 'project.updated')->latest('id')->firstOrFail();
     expect($log->before['budget_minutes'])->toBe(3600)->and($log->after['budget_minutes'])->toBe(750);
 
-    $this->actingAs($manager)->post(route('projects.store'), ['name' => 'Iklan', 'status' => 'active', 'code' => null, 'budget_hours' => 40])
+    $this->actingAs($manager)->post(route('projects.store'), ['name' => 'Iklan', 'status' => 'active', 'code' => null, 'budget_hours' => 40, 'project_type_id' => projectTypeId()])
         ->assertSessionHasNoErrors();
     expect(Project::query()->where('name', 'Iklan')->value('budget_minutes'))->toBe(2400);
 
@@ -99,7 +100,7 @@ it('refuses a budget from someone without projects.budget and keeps the stored o
 
     $this->actingAs($lead)->put(route('projects.update', $this->project), ['name' => 'Film Pendek 2', 'status' => 'active', 'budget_hours' => 1])
         ->assertSessionHasErrors('budget_hours');
-    $this->actingAs($lead)->post(route('projects.store'), ['name' => 'Iklan', 'status' => 'active', 'budget_hours' => 10])
+    $this->actingAs($lead)->post(route('projects.store'), ['name' => 'Iklan', 'status' => 'active', 'budget_hours' => 10, 'project_type_id' => projectTypeId()])
         ->assertSessionHasErrors('budget_hours');
     $this->actingAs($lead)->post(route('projects.sub.store', $this->project), ['name' => 'Episode 2', 'status' => 'active', 'budget_hours' => 10])
         ->assertSessionHasErrors('budget_hours');

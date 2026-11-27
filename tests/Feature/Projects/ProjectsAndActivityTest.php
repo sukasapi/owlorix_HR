@@ -1,7 +1,6 @@
 <?php
 
 use App\Modules\Identity\Access\Role;
-use App\Modules\Identity\Models\User;
 use App\Modules\Projects\Enums\ProjectStatus;
 use App\Modules\Projects\Models\Project;
 use App\Modules\Projects\Models\WorkActivityLog;
@@ -13,6 +12,7 @@ function projectPayload(array $overrides = []): array
         'code' => 'FP-01',
         'status' => ProjectStatus::Active->value,
         'description' => null,
+        'project_type_id' => projectTypeId(),
     ], $overrides);
 }
 

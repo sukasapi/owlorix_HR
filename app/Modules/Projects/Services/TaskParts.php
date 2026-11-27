@@ -80,6 +80,12 @@ class TaskParts
             'completed_at' => $next === TaskStatus::Done ? ($wasDone && $task->completed_at !== null ? $task->completed_at : now()) : null,
         ]);
 
+        // Work that runs again needs the client's approval again (docs/18 section 9.5). The note that came with
+        // that approval goes too; a note from a revision request (no approval) stays for the people working on it.
+        if ($next !== TaskStatus::Done && $task->client_approved_at !== null) {
+            $task->forceFill(['client_approved_at' => null, 'client_approved_by' => null, 'client_note' => null]);
+        }
+
         if ($task->isDirty()) {
             $task->save();
         }

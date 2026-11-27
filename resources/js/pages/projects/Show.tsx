@@ -10,10 +10,14 @@ import { NotePencil, Plus, Trash, X } from '@phosphor-icons/react';
 import { type FormEvent, type KeyboardEvent, type ReactNode, useEffect, useId, useRef, useState } from 'react';
 import { budgetHoursValue, formatHours } from './BudgetMeter';
 import { type Milestone, type MilestoneKind, Milestones } from './Milestones';
+import { ProgramField, programPayload } from './ProgramField';
+import { Overview } from './Overview';
 import { type LinkCategory, type ProjectLink, ProjectLinks } from './ProjectLinks';
+import { ProjectTasks, TASK_PARAMS, type TaskShow } from './ProjectTasks';
+import { StageGrid } from './StageGrid';
 import { SubProjectDialog } from './SubProjectDialog';
-import { SubProjectList } from './SubProjectList';
-import type { BudgetData, PersonOption as LeadOption, SubProjectData } from './taskTypes';
+import { ConditionLine } from './TrackBits';
+import type { AssigneeOption, BudgetData, PersonOption as LeadOption, ProjectSummary, ProjectTypeInfo, ProgramInfo, ProjectTypeWithParts, StageOption, SubProjectData, TrackTask } from './taskTypes';
 
 type ProjectStatus = 'planned' | 'active' | 'done';
 
@@ -39,6 +43,8 @@ interface ProjectDetail {
     name: string;
     code: string | null;
     status: ProjectStatus;
+    type: ProjectTypeWithParts | null;
+    program: ProgramInfo | null;
     description: string | null;
     members_count: number;
     members: Member[];
@@ -51,6 +57,20 @@ interface PageProps {
     statuses: ProjectStatus[];
     is_assigned: boolean;
     sub_projects: SubProjectData[];
+    summary: ProjectSummary;
+    /** Every task but rejected proposals */
+    tasks: TrackTask[];
+    /** Tasks here waiting for the viewer's decision */
+    waiting_ids: number[];
+    stages: StageOption[];
+    /** Types a manager can pick; empty for everyone else */
+    types: ProjectTypeInfo[];
+    /** Every program, for the edit form; empty for everyone else */
+    programs: ProgramInfo[];
+    /** The type is fixed once a sub project uses one of its kinds */
+    type_locked: boolean;
+    /** Project members for the stage tasks of a new sub project; only for managers */
+    assignee_options: AssigneeOption[];
     leads: LeadOption[];
     milestones: Milestone[];
     milestone_kinds: MilestoneKind[];
@@ -62,20 +82,22 @@ interface PageProps {
     budget?: BudgetData;
 }
 
-type Tab = 'subs' | 'milestones' | 'links' | 'members';
-const TABS: Tab[] = ['subs', 'milestones', 'links', 'members'];
+type Tab = 'overview' | 'subs' | 'tasks' | 'milestones' | 'links' | 'members';
+const TABS: Tab[] = ['overview', 'subs', 'tasks', 'milestones', 'links', 'members'];
 const TAB_PARAM = 'bagian';
+const DEFAULT_TAB: Tab = 'overview';
 
 function tabFromUrl(): Tab {
-    if (typeof window === 'undefined') return 'subs';
+    if (typeof window === 'undefined') return DEFAULT_TAB;
     const value = new URLSearchParams(window.location.search).get(TAB_PARAM);
-    return TABS.includes(value as Tab) ? (value as Tab) : 'subs';
+    return TABS.includes(value as Tab) ? (value as Tab) : DEFAULT_TAB;
 }
 
 /**
- * One project, layout A (docs/desainUI_v2): the name and the two actions, three facts in one ruled row, then the
- * parts of the project as tabs so one part shows at a time instead of one long page. The open tab is kept in the
- * address (?bagian=) so a reload or a shared link opens the same part.
+ * One project, layout A (docs/desainUI_v2): the name and the two actions, the facts in one ruled row, then the parts
+ * of the project as tabs so one part shows at a time instead of one long page. Ringkasan opens first: where the
+ * project stands and what needs someone (docs/18). The open tab is kept in the address (?bagian=) so a reload or a
+ * shared link opens the same part.
  */
 export default function ProjectShow() {
     const { props } = usePage<SharedProps & PageProps>();
@@ -83,16 +105,32 @@ export default function ProjectShow() {
     const { project, can_manage, is_assigned } = props;
     const [editing, setEditing] = useState(false);
     const [creatingSub, setCreatingSub] = useState(false);
-    const [tab, setTab] = useState<Tab>('subs');
+    const [tab, setTab] = useState<Tab>(DEFAULT_TAB);
+    const pageUrl = usePage().url;
 
-    useEffect(() => setTab(tabFromUrl()), []);
+    // Visits keep this component (Inertia preserves state on form posts), so read the tab again when the URL the
+    // server answered with changes, for example ?bagian=subs after several sub projects are made at once
+    useEffect(() => setTab(tabFromUrl()), [pageUrl]);
 
     const choose = (next: Tab) => {
         setTab(next);
         const url = new URL(window.location.href);
-        if (next === 'subs') url.searchParams.delete(TAB_PARAM);
+        if (next === DEFAULT_TAB) url.searchParams.delete(TAB_PARAM);
         else url.searchParams.set(TAB_PARAM, next);
+        // Task filters belong to the Tugas tab only
+        if (next !== 'tasks') Object.values(TASK_PARAMS).forEach((key) => url.searchParams.delete(key));
         window.history.replaceState(window.history.state, '', url);
+    };
+
+    /** From Ringkasan to the Tugas tab with one list shown, for example only late tasks. */
+    const showTasks = (show: TaskShow) => {
+        const url = new URL(window.location.href);
+        Object.values(TASK_PARAMS).forEach((key) => url.searchParams.delete(key));
+        url.searchParams.set(TASK_PARAMS.show, show);
+        url.searchParams.set(TAB_PARAM, 'tasks');
+        window.history.replaceState(window.history.state, '', url);
+        setTab('tasks');
+        document.getElementById('tab-tasks')?.focus();
     };
 
     const unassign = (member: Member) => {
@@ -101,17 +139,16 @@ export default function ProjectShow() {
     };
 
     const labels: Record<Tab, string> = {
+        overview: t('projects.tabs.overview'),
         subs: t('tasks.sub.heading'),
+        tasks: t('projects.tabs.tasks'),
         milestones: t('projects.milestones.heading'),
         links: t('projects.links.heading'),
         members: t('projects.members_heading'),
     };
-    const counts: Partial<Record<Tab, number>> = {
-        subs: props.sub_projects.length,
-        milestones: props.milestones.length,
-        links: props.links?.length,
-        members: project.members.length,
-    };
+    const counts: Partial<Record<Tab, number>> = { subs: props.sub_projects.length, tasks: props.tasks.length, milestones: props.milestones.length, links: props.links?.length, members: project.members.length };
+    const parts = project.type?.parts ?? [];
+    const meta = [project.code ?? t('projects.no_code'), t(`projects.status.${project.status}`), project.type?.name ?? t('projects.type.none')].join(' · ');
 
     return (
         <AppShell title={project.name}>
@@ -122,10 +159,15 @@ export default function ProjectShow() {
             </p>
             <header className="mt-1.5 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
                 <div className="min-w-0">
+                    {project.program && (
+                        <p className="m-0 text-sm font-semibold">
+                            <Link href={route('projects.index', { program: project.program.id })} className="link">
+                                {project.program.name}
+                            </Link>
+                        </p>
+                    )}
                     <h1 className="h1 break-words">{project.name}</h1>
-                    <p className="m-0 mt-1 text-muted">
-                        {project.code ?? t('projects.no_code')} · {t(`projects.status.${project.status}`)}
-                    </p>
+                    <p className="m-0 mt-1 text-muted">{meta}</p>
                 </div>
                 <div className="flex flex-wrap gap-2.5 sm:flex-none">
                     {can_manage && (
@@ -143,17 +185,45 @@ export default function ProjectShow() {
             </header>
             {project.description && <p className="m-0 mt-3 max-w-[72ch]">{project.description}</p>}
 
-            <ProjectFacts subs={props.sub_projects} milestones={props.milestones} budget={props.budget} />
+            <ProjectFacts summary={props.summary} budget={props.budget} />
 
             <Tabs tab={tab} onChoose={choose} labels={labels} counts={counts} />
 
             <div role="tabpanel" id={`panel-${tab}`} aria-labelledby={`tab-${tab}`} tabIndex={0} className="pt-6 focus-visible:outline-offset-4">
+                {tab === 'overview' && (
+                    <Overview
+                        summary={props.summary}
+                        tasks={props.tasks}
+                        subs={props.sub_projects}
+                        stages={props.stages}
+                        waitingIds={props.waiting_ids}
+                        parts={parts}
+                        setup={
+                            can_manage && project.status !== 'done'
+                                ? {
+                                      hasType: project.type !== null,
+                                      canPickType: props.types.length > 0,
+                                      hasMembers: project.members.length > 0,
+                                      hasMilestone: props.milestones.length > 0,
+                                      onPickType: () => setEditing(true),
+                                      onMembers: () => choose('members'),
+                                      onAddSub: () => setCreatingSub(true),
+                                      onMilestones: () => choose('milestones'),
+                                  }
+                                : null
+                        }
+                        onShowTasks={showTasks}
+                    />
+                )}
+
+                {tab === 'tasks' && <ProjectTasks tasks={props.tasks} subs={props.sub_projects} stages={props.stages} waitingIds={props.waiting_ids} />}
+
                 {tab === 'subs' && (
                     <section aria-labelledby="subs-heading">
                         <h2 id="subs-heading" className="sr-only">
                             {t('tasks.sub.heading')}
                         </h2>
-                        <PanelLead text={t('tasks.sub.lead')}>
+                        <PanelLead text={parts.length > 0 ? t('projects.grid.lead', { parts: parts.map((part) => part.name).join(', ') }) : t('tasks.sub.lead')}>
                             {can_manage && (
                                 <button type="button" className="btn btn-secondary" onClick={() => setCreatingSub(true)}>
                                     <Plus weight="bold" size={18} aria-hidden />
@@ -161,7 +231,7 @@ export default function ProjectShow() {
                                 </button>
                             )}
                         </PanelLead>
-                        <SubProjectList projectId={project.id} items={props.sub_projects} canManage={can_manage} />
+                        <StageGrid projectId={project.id} type={project.type} subs={props.sub_projects} tasks={props.tasks} waitingIds={props.waiting_ids} canManage={can_manage} />
                     </section>
                 )}
 
@@ -202,9 +272,28 @@ export default function ProjectShow() {
                 )}
             </div>
 
-            {can_manage && editing && <EditProjectDialog project={project} statuses={props.statuses} budgetMinutes={props.budget?.minutes} onClose={() => setEditing(false)} />}
+            {can_manage && editing && (
+                <EditProjectDialog
+                    project={project}
+                    statuses={props.statuses}
+                    types={props.types}
+                    programs={props.programs}
+                    typeLocked={props.type_locked}
+                    budgetMinutes={props.budget?.minutes}
+                    onClose={() => setEditing(false)}
+                />
+            )}
             {can_manage && creatingSub && (
-                <SubProjectDialog projectId={project.id} leads={props.leads} statuses={props.statuses} budgetMinutes={props.can_budget ? null : undefined} onClose={() => setCreatingSub(false)} />
+                <SubProjectDialog
+                    projectId={project.id}
+                    leads={props.leads}
+                    statuses={props.statuses}
+                    parts={parts}
+                    groups={[...new Set(props.sub_projects.map((sub) => sub.group_name).filter((name): name is string => Boolean(name)))]}
+                    people={props.assignee_options}
+                    budgetMinutes={props.can_budget ? null : undefined}
+                    onClose={() => setCreatingSub(false)}
+                />
             )}
         </AppShell>
     );
@@ -220,26 +309,38 @@ function PanelLead({ text, children }: { text: string; children?: ReactNode }) {
     );
 }
 
-/** Tasks done, the hour budget (budget holders only), and the next milestone, in one ruled row. */
-function ProjectFacts({ subs, milestones, budget }: { subs: SubProjectData[]; milestones: Milestone[]; budget?: BudgetData }) {
+/** Condition, tasks done, the next milestone, and the hour budget (budget holders only), in one ruled row. */
+function ProjectFacts({ summary, budget }: { summary: ProjectSummary; budget?: BudgetData }) {
     const t = useT();
     const locale = useLocale();
-    const total = subs.reduce((sum, sub) => sum + (sub.tasks_total ?? 0), 0);
-    const done = subs.reduce((sum, sub) => sum + (sub.tasks_done ?? 0), 0);
-    const next = milestones.find((milestone) => milestone.status !== 'done');
+    const next = summary.next_milestone;
 
     return (
-        <dl className={`m-0 mt-6 grid border-y border-line sm:mt-7 ${budget ? 'sm:grid-cols-3' : 'sm:grid-cols-2'}`}>
+        <dl className={`m-0 mt-6 grid border-y border-line sm:mt-7 ${budget ? 'lg:grid-cols-4' : 'lg:grid-cols-3'}`}>
+            <Fact label={t('projects.facts.condition')}>
+                <ConditionLine summary={summary} />
+            </Fact>
             <Fact label={t('projects.facts.tasks')}>
-                {total === 0 ? (
+                {summary.tasks_total === 0 ? (
                     <span className="text-muted">{t('projects.facts.no_tasks')}</span>
                 ) : (
                     <>
-                        <span className="num">{t('projects.facts.tasks_value', { done, total })}</span>
-                        <span className="meter mt-2.5 block" role="progressbar" aria-valuemin={0} aria-valuemax={total} aria-valuenow={done} aria-label={t('projects.facts.tasks')}>
-                            <span style={{ width: `${Math.round((done / total) * 100)}%` }} />
+                        <span className="num">{t('projects.facts.tasks_value', { done: summary.tasks_done, total: summary.tasks_total })}</span>
+                        <span className="meter mt-2.5 block" role="progressbar" aria-valuemin={0} aria-valuemax={summary.tasks_total} aria-valuenow={summary.tasks_done} aria-label={t('projects.facts.tasks')}>
+                            <span style={{ width: `${Math.round((summary.tasks_done / summary.tasks_total) * 100)}%` }} />
                         </span>
+                        {summary.current_stage && <span className="mt-1.5 block text-sm font-normal text-muted">{t('projects.board.at_stage', { name: summary.current_stage.name })}</span>}
                     </>
+                )}
+            </Fact>
+            <Fact label={t('projects.facts.next_milestone')}>
+                {next ? (
+                    <>
+                        <span className="block break-words">{next.name}</span>
+                        <span className={`num mt-0.5 block text-sm font-normal ${next.status === 'overdue' ? 'text-danger' : 'text-muted'}`}>{formatShortDate(next.due_date, locale)}</span>
+                    </>
+                ) : (
+                    <span className="text-muted">{t('projects.facts.no_milestone')}</span>
                 )}
             </Fact>
             {budget && (
@@ -251,16 +352,6 @@ function ProjectFacts({ subs, milestones, budget }: { subs: SubProjectData[]; mi
                     )}
                 </Fact>
             )}
-            <Fact label={t('projects.facts.next_milestone')}>
-                {next ? (
-                    <>
-                        <span className="block break-words">{next.name}</span>
-                        <span className="num mt-0.5 block text-sm font-normal text-muted">{formatShortDate(next.due_date, locale)}</span>
-                    </>
-                ) : (
-                    <span className="text-muted">{t('projects.facts.no_milestone')}</span>
-                )}
-            </Fact>
         </dl>
     );
 }
@@ -286,9 +377,10 @@ function BudgetFact({ logged, limit }: { logged: number; limit: number }) {
     );
 }
 
+/** Stacked below a wide screen, one ruled row on it. */
 function Fact({ label, children }: { label: string; children: ReactNode }) {
     return (
-        <div className="border-line py-4 not-first:border-t sm:px-6 sm:not-first:border-t-0 sm:not-first:border-l sm:first:pl-0">
+        <div className="border-line py-4 not-first:border-t lg:px-6 lg:first:pl-0 lg:not-first:border-t-0 lg:not-first:border-l">
             <dt className="text-sm text-muted">{label}</dt>
             <dd className="m-0 mt-1 text-[17px] font-semibold">{children}</dd>
         </div>
@@ -374,7 +466,23 @@ function AssignForm({ projectId, people }: { projectId: number; people: PersonOp
 }
 
 /** `budgetMinutes` is passed only to people with projects.budget; without it the budget field is not shown or sent. */
-function EditProjectDialog({ project, statuses, budgetMinutes, onClose }: { project: ProjectDetail; statuses: ProjectStatus[]; budgetMinutes?: number | null; onClose: () => void }) {
+function EditProjectDialog({
+    project,
+    statuses,
+    types,
+    programs,
+    typeLocked,
+    budgetMinutes,
+    onClose,
+}: {
+    project: ProjectDetail;
+    statuses: ProjectStatus[];
+    types: ProjectTypeInfo[];
+    programs: ProgramInfo[];
+    typeLocked: boolean;
+    budgetMinutes?: number | null;
+    onClose: () => void;
+}) {
     const t = useT();
     const titleId = useId();
     const canBudget = budgetMinutes !== undefined;
@@ -382,13 +490,24 @@ function EditProjectDialog({ project, statuses, budgetMinutes, onClose }: { proj
         name: project.name,
         code: project.code ?? '',
         status: project.status,
+        project_type_id: project.type ? String(project.type.id) : '',
+        program: project.program ? String(project.program.id) : '',
+        new_program: '',
         description: project.description ?? '',
         budget_hours: budgetHoursValue(budgetMinutes),
     });
+    const chosen = types.find((type) => String(type.id) === form.data.project_type_id);
+    const errors = form.errors as Record<string, string | undefined>;
 
     const submit = (event: FormEvent) => {
         event.preventDefault();
-        form.transform(({ budget_hours, ...data }) => ({ ...data, ...(canBudget ? { budget_hours: budget_hours === '' ? null : budget_hours } : {}) }));
+        form.transform(({ budget_hours, project_type_id, program, new_program, ...data }) => ({
+            ...data,
+            ...programPayload(program, new_program),
+            // A locked type is not sent, so the server keeps it
+            ...(typeLocked ? {} : { project_type_id: project_type_id === '' ? null : Number(project_type_id) }),
+            ...(canBudget ? { budget_hours: budget_hours === '' ? null : budget_hours } : {}),
+        }));
         form.put(route('projects.update', project.id), { preserveScroll: true, onSuccess: onClose });
     };
 
@@ -405,7 +524,42 @@ function EditProjectDialog({ project, statuses, budgetMinutes, onClose }: { proj
                 </header>
                 <div className="flex flex-col gap-[18px] px-5 py-5 sm:px-7">
                     <TextField label={t('projects.form.name')} name="name" required maxLength={120} value={form.data.name} onChange={(e) => form.setData('name', e.target.value)} error={form.errors.name} />
-                    <TextField label={t('projects.form.code')} name="code" maxLength={40} value={form.data.code} onChange={(e) => form.setData('code', e.target.value)} help={t('projects.form.code_help')} error={form.errors.code} />
+                    {types.length > 0 && (
+                        <SelectField
+                            label={t('projects.type.field')}
+                            name="project_type_id"
+                            required={!typeLocked}
+                            disabled={typeLocked}
+                            help={typeLocked ? t('projects.type.locked') : (chosen?.description ?? t('projects.type.field_help'))}
+                            value={form.data.project_type_id}
+                            onChange={(e) => form.setData('project_type_id', e.target.value)}
+                            error={form.errors.project_type_id}
+                        >
+                            {project.type === null && <option value="">{t('projects.type.pick')}</option>}
+                            {types.map((type) => (
+                                <option key={type.id} value={type.id}>
+                                    {type.is_active ? type.name : t('projects.type.inactive', { name: type.name })}
+                                </option>
+                            ))}
+                        </SelectField>
+                    )}
+                    <ProgramField
+                        programs={programs}
+                        value={form.data.program}
+                        newName={form.data.new_program}
+                        onChange={(value) => form.setData('program', value)}
+                        onNewName={(name) => form.setData('new_program', name)}
+                        error={errors.new_program ?? errors.program_id}
+                    />
+                    <TextField
+                        label={t('projects.form.code')}
+                        name="code"
+                        maxLength={40}
+                        value={form.data.code}
+                        onChange={(e) => form.setData('code', e.target.value)}
+                        help={t('projects.form.code_help')}
+                        error={form.errors.code}
+                    />
                     <SelectField label={t('projects.form.status')} name="status" value={form.data.status} onChange={(e) => form.setData('status', e.target.value as ProjectStatus)} error={form.errors.status}>
                         {statuses.map((status) => (
                             <option key={status} value={status}>

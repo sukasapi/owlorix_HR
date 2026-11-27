@@ -11,7 +11,9 @@ describe('menu layout A (docs/desainUI_v2)', function () {
                 ->where('nav', fn ($nav) => navChildren($nav, 'monitoring')->all() === ['work_monitor', 'workload'])
                 // A menu item with tabs opens its first tab
                 ->where('nav.1.items', fn ($items) => collect($items)->firstWhere('key', 'approvals')['href'] === route('approvals.index', absolute: false))
-                ->where('nav.3.items', fn ($items) => collect($items)->pluck('key')->all() === ['guide']));
+                // Jenis proyek (docs/18) is the one admin page a Team Lead has, so Pengaturan shows for them
+                ->where('nav.3.items', fn ($items) => collect($items)->pluck('key')->all() === ['settings', 'guide'])
+                ->where('nav', fn ($nav) => navChildren($nav, 'settings')->all() === ['project_types']));
     });
 
     it('keeps the menu at twelve pages or fewer for Superadmin, with admin pages on Pengaturan', function () {
@@ -21,7 +23,7 @@ describe('menu layout A (docs/desainUI_v2)', function () {
             ->assertInertia(fn ($page) => $page
                 ->where('nav', fn ($nav) => collect($nav)->reject(fn ($group) => $group['group'] === 'more')->flatMap(fn ($group) => $group['items'])->count() <= 12)
                 ->where('nav', fn ($nav) => navChildren($nav, 'settings')->all() === [
-                    'people', 'teams', 'devices', 'imposter', 'corrections', 'leave_admin', 'pipeline', 'rules', 'app_settings', 'audit', 'activity_monitor',
+                    'people', 'teams', 'devices', 'imposter', 'corrections', 'leave_admin', 'project_types', 'pipeline', 'rules', 'app_settings', 'audit', 'activity_monitor',
                 ])
                 ->where('nav.3.items.0.href', route('settings.index', absolute: false)));
     });
@@ -39,11 +41,11 @@ describe('Pengaturan page', function () {
                 ->where('sections.oversight', fn ($items) => collect($items)->pluck('key')->all() === ['audit', 'activity_monitor']));
     });
 
-    it('shows a Project Director only the pipeline', function () {
+    it('shows a Project Director only the project types and the pipeline', function () {
         $this->actingAs(userWithRole(Role::ProjectDirector))->get(route('settings.index'))
             ->assertOk()
             ->assertInertia(fn ($page) => $page
-                ->where('sections', fn ($sections) => collect($sections)->flatten(1)->pluck('key')->all() === ['pipeline']));
+                ->where('sections', fn ($sections) => collect($sections)->flatten(1)->pluck('key')->all() === ['project_types', 'pipeline']));
     });
 
     it('refuses someone without any admin page, and the menu leaves it out', function () {

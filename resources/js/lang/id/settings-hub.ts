@@ -13,6 +13,7 @@ export default {
         imposter: 'Masuk sebagai orang lain untuk mengecek tampilan',
         corrections: 'Usulan koreksi absen yang perlu diterapkan',
         leave_admin: 'Jenis cuti, kuota, dan semua permintaan',
+        project_types: 'Sub proyek dan tahap tiap jenis proyek',
         pipeline: 'Tahap produksi yang dipakai di proyek',
         rules: 'Jam reguler, lembur, pengingat, dan batas waktu',
         app_settings: 'Nama aplikasi, nama studio, footer, dan logo',

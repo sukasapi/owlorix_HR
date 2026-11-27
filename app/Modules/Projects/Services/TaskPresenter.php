@@ -4,10 +4,15 @@ namespace App\Modules\Projects\Services;
 
 use App\Modules\Identity\Enums\UserStatus;
 use App\Modules\Identity\Models\User;
+use App\Modules\Projects\Enums\TaskStatus;
 use App\Modules\Projects\Models\PipelineStage;
+use App\Modules\Projects\Models\Program;
 use App\Modules\Projects\Models\ProjectLink;
 use App\Modules\Projects\Models\ProjectMember;
 use App\Modules\Projects\Models\ProjectMilestone;
+use App\Modules\Projects\Models\ProjectType;
+use App\Modules\Projects\Models\ProjectTypePart;
+use App\Modules\Projects\Models\ProjectTypePartField;
 use App\Modules\Projects\Models\SubProject;
 use App\Modules\Projects\Models\Task;
 use App\Modules\Projects\Models\TaskSubmission;
@@ -84,12 +89,30 @@ class TaskPresenter
             'due_date' => $task->due_date?->format('Y-m-d'),
             'estimate_minutes' => $task->estimate_minutes,
             'evidence_required' => $task->evidence_required,
+            'client_review' => $task->client_review,
+            // waiting: done by the studio, the client has not approved yet; approved: the client approved it
+            'client' => $task->client_review && $task->status === TaskStatus::Done ? ($task->client_approved_at === null ? 'waiting' : 'approved') : null,
             'assignees' => self::assignees($task),
             'creator' => self::person($task->creator),
             'logged_minutes' => (int) ($task->logged_minutes ?? 0),
             'decision_note' => $task->decision_note,
             'updated_at' => $task->updated_at?->toIso8601String(),
             ...($viewer !== null ? ['my_part' => $task->partOf($viewer)?->part_status->value] : []),
+        ];
+    }
+
+    /**
+     * Task row for the tracking views of one project (Ringkasan, Sub proyek, Tugas): the row plus which sub project
+     * it sits in and its place in that list.
+     *
+     * @return array<string, mixed>
+     */
+    public static function trackRow(Task $task, User $viewer): array
+    {
+        return [
+            ...self::row($task, $viewer),
+            'sub_project_id' => $task->sub_project_id,
+            'position' => $task->position,
         ];
     }
 
@@ -160,18 +183,84 @@ class TaskPresenter
         ];
     }
 
-    /** @return array<string, mixed> */
+    /**
+     * `part` (its kind and stages) is sent only when the caller loaded `part.stages`, so pages that do not need it
+     * run no extra query; `part_id` is always there.
+     *
+     * @return array<string, mixed>
+     */
     public static function subProject(SubProject $subProject): array
     {
         return [
             'id' => $subProject->id,
             'project_id' => $subProject->project_id,
+            'part_id' => $subProject->part_id,
+            'group_name' => $subProject->group_name,
             'name' => $subProject->name,
             'description' => $subProject->description,
             'status' => $subProject->status->value,
             'due_date' => $subProject->due_date?->format('Y-m-d'),
+            // Keyed by field id; an object even when empty so the page reads it the same way
+            'field_values' => (object) ($subProject->field_values ?? []),
             'lead' => self::person($subProject->lead),
+            ...($subProject->relationLoaded('part') ? ['part' => $subProject->part ? self::typePart($subProject->part) : null] : []),
         ];
+    }
+
+    /** @return array{id: int, name: string, description: ?string, is_active: bool} */
+    public static function projectType(ProjectType $type): array
+    {
+        return [
+            'id' => $type->id,
+            'name' => $type->name,
+            'description' => $type->description,
+            'is_active' => $type->is_active,
+        ];
+    }
+
+    /**
+     * A type with its kinds of sub project and their stages. Needs `parts.stages` loaded.
+     *
+     * @return array<string, mixed>
+     */
+    public static function projectTypeWithParts(ProjectType $type): array
+    {
+        return [
+            ...self::projectType($type),
+            'parts' => $type->parts->map(fn (ProjectTypePart $part) => self::typePart($part))->values()->all(),
+        ];
+    }
+
+    /**
+     * One kind of sub project; `stages` in pipeline order, which is also the order of its columns and steps. Each
+     * stage says whether it is optional (not ticked by default) and whether the client approves it after the lead.
+     *
+     * @return array{id: int, name: string, stages: list<array<string, mixed>>, fields: list<array<string, mixed>>}
+     */
+    public static function typePart(ProjectTypePart $part): array
+    {
+        return [
+            'id' => $part->id,
+            'name' => $part->name,
+            'stages' => $part->stages->map(fn (PipelineStage $s) => [
+                ...self::stage($s),
+                'optional' => (bool) $s->pivot?->is_optional,
+                'client' => (bool) $s->pivot?->client_review,
+            ])->values()->all(),
+            'fields' => $part->fields->map(fn (ProjectTypePartField $f) => [
+                'id' => $f->id,
+                'label' => $f->label,
+                'type' => $f->type,
+                'unit' => $f->unit,
+                'options' => $f->options ?? [],
+            ])->values()->all(),
+        ];
+    }
+
+    /** @return array{id: int, name: string, description: ?string} */
+    public static function program(Program $program): array
+    {
+        return ['id' => $program->id, 'name' => $program->name, 'description' => $program->description];
     }
 
     /** @return array<string, mixed> */
