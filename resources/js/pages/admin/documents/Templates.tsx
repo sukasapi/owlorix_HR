@@ -18,6 +18,7 @@ interface TemplateRow {
     is_active: boolean;
     issued_count: number;
     signer_ready: boolean;
+    one_for_all: boolean;
     updated_at: string | null;
 }
 
@@ -63,6 +64,7 @@ export default function DocumentTemplates() {
                                 </p>
                                 <p className="m-0 mt-0.5 text-sm text-muted">
                                     {t(`documents.kind.${tpl.kind}`)} · {t(`documents.audience.${tpl.audience}`)} · {t(`documents.paper.${tpl.paper}`)} {t(`documents.orientation.${tpl.orientation}`).toLowerCase()} ·{' '}
+                                    {tpl.one_for_all && <>{t('documents.templates.one_for_all')} · </>}
                                     {t('documents.templates.issued_count', { count: tpl.issued_count })}
                                 </p>
                                 {!tpl.signer_ready && (

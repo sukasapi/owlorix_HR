@@ -13,7 +13,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 class Internship extends Model
 {
     protected $fillable = [
-        'user_id', 'institution', 'program', 'student_number', 'division', 'starts_on', 'ends_on', 'mentor_id',
+        'user_id', 'institution', 'sender_institution', 'program', 'student_number', 'division', 'starts_on', 'ends_on', 'mentor_id',
         'school_supervisor', 'request_letter_number', 'assessment', 'assessed_by', 'assessed_at',
     ];
 

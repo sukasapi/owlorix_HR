@@ -5,12 +5,15 @@ import { DocumentTabs, type AssessmentMode } from '@/pages/documents/shared';
 import './editor/fonts.css';
 import type { SharedProps } from '@/types';
 import { useForm, usePage } from '@inertiajs/react';
-import { ArrowCounterClockwise, Plus, Trash, WarningCircle } from '@phosphor-icons/react';
-import { type FormEvent, useId } from 'react';
+import { ArrowCounterClockwise, Plus, Trash, UploadSimple, WarningCircle } from '@phosphor-icons/react';
+import { type FormEvent, useId, useRef } from 'react';
+import type { Asset } from './editor/model';
 
 type TextKey = 'legal_name' | 'address' | 'city' | 'phone' | 'email' | 'website' | 'org_code';
+type LetterheadMode = 'text' | 'image';
 
 interface Values extends Record<TextKey, string> {
+    letterhead_mode: LetterheadMode;
     recipient_download: boolean;
     assessment_mode: AssessmentMode;
     assessment_aspects: string[];
@@ -21,6 +24,9 @@ interface PageProps {
     fallback: { legal_name: string; email: string };
     default_aspects: string[];
     number_example: string;
+    /** The saved letterhead image, kept while the letterhead is drawn from text so switching back needs no upload. */
+    letterhead_image: Asset | null;
+    letterhead_min_width: number;
 }
 
 /** Pengaturan > Dokumen > Pengaturan dokumen (Superadmin): what every template shares. */
@@ -67,6 +73,37 @@ export default function DocumentSettings() {
                             </h2>
                             <p className="help m-0 mt-1">{t('documents.settings.letterhead.help')}</p>
                         </div>
+                        <fieldset className="m-0 flex flex-col gap-1 border-0 p-0">
+                            <legend className="label mb-1">{t('documents.settings.letterhead.mode')}</legend>
+                            {(['text', 'image'] as const).map((mode) => (
+                                <label key={mode} className="flex min-h-11 cursor-pointer items-start gap-3">
+                                    <input type="radio" name="letterhead_mode" className="mt-1 size-5 flex-none accent-[var(--primary-bg)]" checked={d.letterhead_mode === mode} onChange={() => form.setData('letterhead_mode', mode)} />
+                                    <span>
+                                        <span className="font-semibold">{t(`documents.settings.letterhead.mode_${mode}`)}</span>
+                                        <span className="help block">{t(`documents.settings.letterhead.mode_${mode}_help`)}</span>
+                                    </span>
+                                </label>
+                            ))}
+                            {form.errors.letterhead_mode && (
+                                <p className="error-text m-0 flex items-center gap-1.5" role="alert">
+                                    <WarningCircle weight="bold" size={15} aria-hidden />
+                                    {form.errors.letterhead_mode}
+                                </p>
+                            )}
+                        </fieldset>
+                        {d.letterhead_mode === 'image' && (
+                            <>
+                                <LetterheadUpload
+                                    image={props.letterhead_image}
+                                    minWidth={props.letterhead_min_width}
+                                    onUploaded={() => {
+                                        form.setData('letterhead_mode', 'image');
+                                        form.clearErrors('letterhead_mode');
+                                    }}
+                                />
+                                <p className="help m-0">{t('documents.settings.letterhead.data_note')}</p>
+                            </>
+                        )}
                         <TextField
                             label={t('documents.settings.letterhead.legal_name')}
                             help={t('documents.settings.letterhead.legal_name_help', { name: props.fallback.legal_name })}
@@ -93,7 +130,13 @@ export default function DocumentSettings() {
                     <figure className="m-0 lg:sticky lg:top-6">
                         <figcaption className="label mb-2">{t('documents.settings.letterhead.preview')}</figcaption>
                         <div className="rounded-md border border-line bg-white px-4 pt-4 pb-3 text-center text-[#13212F]" style={{ fontFamily: 'doctinos, "Times New Roman", serif' }}>
-                            {legalName || d.address.trim() ? (
+                            {d.letterhead_mode === 'image' ? (
+                                props.letterhead_image ? (
+                                    <img src={props.letterhead_image.url} alt={t('documents.settings.letterhead.preview_image_alt')} className="mb-1 block h-auto w-full" />
+                                ) : (
+                                    <p className="m-0 text-sm text-[#4A5565]">{t('documents.settings.letterhead.preview_image_empty')}</p>
+                                )
+                            ) : legalName || d.address.trim() ? (
                                 <>
                                     <p className="m-0 text-[17px] leading-tight font-bold">{legalName}</p>
                                     {d.address.trim() && <p className="m-0 mt-1 text-[12px] leading-snug">{d.address.trim()}</p>}
@@ -217,5 +260,47 @@ export default function DocumentSettings() {
                 </div>
             </form>
         </AppShell>
+    );
+}
+
+/** Upload or replace the finished letterhead image. Saving it switches the letterhead to the image straight away. */
+function LetterheadUpload({ image, minWidth, onUploaded }: { image: Asset | null; minWidth: number; onUploaded: () => void }) {
+    const t = useT();
+    const input = useRef<HTMLInputElement>(null);
+    const form = useForm<{ letterhead: File | null }>({ letterhead: null });
+
+    const upload = (file: File | undefined) => {
+        if (!file) return;
+        form.transform(() => ({ letterhead: file }));
+        form.post(route('admin.documents.settings.letterhead'), {
+            forceFormData: true,
+            preserveScroll: true,
+            onSuccess: onUploaded,
+            onFinish: () => {
+                if (input.current) input.current.value = '';
+            },
+        });
+    };
+
+    return (
+        <div className="flex flex-col gap-2.5 rounded-md border border-line bg-surface px-4 py-3.5">
+            <p className="m-0 text-sm">
+                {image ? t('documents.settings.letterhead.image_current', { name: image.name, width: image.width, height: image.height }) : t('documents.settings.letterhead.image_none')}
+            </p>
+            <input ref={input} type="file" accept="image/png,image/jpeg" className="sr-only" tabIndex={-1} aria-hidden onChange={(e) => upload(e.target.files?.[0])} />
+            <div>
+                <button type="button" className="btn btn-secondary btn-sm min-h-11" disabled={form.processing} onClick={() => input.current?.click()}>
+                    <UploadSimple weight="bold" size={16} aria-hidden />
+                    {form.processing ? t('documents.settings.letterhead.uploading') : t(image ? 'documents.settings.letterhead.replace' : 'documents.settings.letterhead.upload')}
+                </button>
+            </div>
+            <p className="help m-0">{t('documents.settings.letterhead.upload_help', { px: minWidth })}</p>
+            {form.errors.letterhead && (
+                <p className="error-text m-0 flex items-center gap-1.5" role="alert">
+                    <WarningCircle weight="bold" size={15} aria-hidden />
+                    {form.errors.letterhead}
+                </p>
+            )}
+        </div>
     );
 }

@@ -61,6 +61,10 @@ return [
         'phone' => '',
         'email' => '',
         'website' => '',
+        // Letterhead drawn from the text above ('text'), or a finished letterhead image from the design team ('image',
+        // owner 2026-12-15), kept as a document asset
+        'letterhead_mode' => 'text',
+        'letterhead_asset_id' => null,
         // The organization code in letter numbers: 001/SKM/OCL/XII/2026
         'org_code' => 'OCL',
         // Recipients download their own documents on Dokumen saya (owner 2026-12-15: an option, Superadmin decides)

@@ -26,6 +26,8 @@ class DocumentHtml
      * @param  array{data: string, width: int, height: int}|null  $logo
      * @param  Closure(string, string, bool, bool, float, float): float  $measure  text width in points
      * @param  array<string, float>  $heights  font height per point of size, by font key (see DocumentPdf)
+     * @param  array{data: string, width: int, height: int}|null  $letterheadImage  a finished letterhead from
+     *                                                                              Pengaturan dokumen, printed in place of the text
      */
     public function __construct(
         private readonly array $values,
@@ -34,6 +36,7 @@ class DocumentHtml
         private readonly ?string $qr,
         private readonly Closure $measure,
         private readonly array $heights = [],
+        private readonly ?array $letterheadImage = null,
     ) {}
 
     public function render(array $layout, Paper $paper, Orientation $orientation, bool $revoked = false): string
@@ -50,7 +53,7 @@ class DocumentHtml
                 $inner .= sprintf('<img src="%s" style="position:absolute;left:0;top:0;width:%smm;height:%smm">', $this->assets[$bg['asset_id']]['data'], $w, $h);
             }
 
-            foreach ($page['elements'] ?? [] as $el) {
+            foreach (PeopleTable::pullUp($page['elements'] ?? [], (float) $h, $this->values, PeopleTable::labels(), $this->measure) as $el) {
                 if (! ($el['hidden'] ?? false)) {
                     $inner .= $this->element($el);
                 }
@@ -91,6 +94,7 @@ class DocumentHtml
             'letterhead' => $this->letterhead($el, $box),
             'signature' => $this->signature($el),
             'assessment' => $this->assessment($el, $box),
+            'people' => $this->people($el),
             default => '',
         };
     }
@@ -216,6 +220,11 @@ class DocumentHtml
     {
         $v = $this->values;
         $ruleSpace = $el['rule'] === 'none' ? 0 : 3;
+
+        if ($this->letterheadImage !== null) {
+            return $this->letterheadFromImage($el, $ruleSpace);
+        }
+
         $logoCell = '';
         $balance = '';
 
@@ -241,14 +250,35 @@ class DocumentHtml
             .sprintf('<table style="width:100%%;height:%smm"><tr>%s<td style="vertical-align:middle;text-align:%s">%s</td>%s</tr></table>', max(1, $el['h'] - $ruleSpace), $logoCell, $el['align'], $lines, $balance)
             .'</div>';
 
-        if ($el['rule'] !== 'none') {
-            $html .= $this->line([
-                'x' => $el['x'], 'y' => $el['y'] + $el['h'] - 2, 'w' => $el['w'], 'h' => 0,
-                'thickness' => $el['rule'] === 'double' ? 2.25 : 1, 'color' => $el['rule_color'], 'style' => $el['rule'],
-            ]);
+        return $html.$this->letterheadRule($el);
+    }
+
+    /** The finished letterhead image, as large as fits above the rule, placed by the element's alignment. */
+    private function letterheadFromImage(array $el, float $ruleSpace): string
+    {
+        $image = $this->letterheadImage;
+        [$ix, $iy, $iw, $ih] = self::contain($el['x'], $el['y'], $el['w'], max(1, $el['h'] - $ruleSpace), $image['width'], $image['height']);
+
+        if ($el['align'] === 'left') {
+            $ix = $el['x'];
         }
 
-        return $html;
+        $html = sprintf('<img class="el" src="%s" style="left:%smm;top:%smm;width:%smm;height:%smm">', $image['data'], $ix, $iy, $iw, $ih);
+
+        return $html.$this->letterheadRule($el);
+    }
+
+    /** The line under a letterhead, text or image. */
+    private function letterheadRule(array $el): string
+    {
+        if ($el['rule'] === 'none') {
+            return '';
+        }
+
+        return $this->line([
+            'x' => $el['x'], 'y' => $el['y'] + $el['h'] - 2, 'w' => $el['w'], 'h' => 0,
+            'thickness' => $el['rule'] === 'double' ? 2.25 : 1, 'color' => $el['rule_color'], 'style' => $el['rule'],
+        ]);
     }
 
     /** City and date, the signer's title, room to sign (or the signature and stamp), then the name. */
@@ -315,6 +345,39 @@ class DocumentHtml
             .$total($head('average'), $this->values['assessment.average'] ?? '')
             .$total($head('grade'), $this->values['assessment.grade'] ?? '')
             .'</table></div>';
+    }
+
+    /** A recipient list: one table, or two side by side when the names do not fit one (PeopleTable::plan). */
+    private function people(array $el): string
+    {
+        $rows = PeopleTable::rows($this->values);
+        $labels = PeopleTable::labels();
+        $plan = PeopleTable::plan($el, $rows, $labels, $this->measure);
+        $border = $el['borders'] === 'grid' ? 'border:0.5pt solid '.$el['border_color'].';' : '';
+        $cell = fn (int $k, string $c) => 'width:'.max(0.1, $plan['widths'][$k] - 2 * PeopleTable::PAD_X).'mm;padding:'.PeopleTable::PAD_Y.'mm '.PeopleTable::PAD_X.'mm;'
+            .'vertical-align:top;text-align:'.($c === 'no' ? 'center' : 'left').';'.$border;
+        $html = '';
+        $start = 0;
+
+        foreach ($plan['chunks'] as $i => $count) {
+            $table = '';
+
+            if ($el['header']) {
+                $table .= '<tr>'.implode('', array_map(fn (string $c, int $k) => '<th style="'.$cell($k, $c).'font-weight:bold">'.e($labels[$c] ?? '').'</th>', $plan['columns'], array_keys($plan['columns']))).'</tr>';
+            }
+
+            foreach (array_slice($rows, $start, $count) as $j => $row) {
+                $number = $start + $j + 1;
+                $table .= '<tr>'.implode('', array_map(fn (string $c, int $k) => '<td style="'.$cell($k, $c).'">'.e($c === 'no' ? $number.'.' : ($row[$c] ?? '')).'</td>', $plan['columns'], array_keys($plan['columns']))).'</tr>';
+            }
+
+            $box = sprintf('left:%smm;top:%smm;width:%smm;height:%smm;', $el['x'] + $i * ($plan['table_width'] + PeopleTable::GAP), $el['y'], $plan['table_width'], $el['h']);
+            $html .= '<div class="el" style="'.$box.$this->font($el['font'], $plan['size'], (float) $el['line_height'], $el['color']).'">'
+                .'<table style="width:100%">'.$table.'</table></div>';
+            $start += $count;
+        }
+
+        return $html;
     }
 
     private function font(string $key, float $size, float $lineHeight, string $color): string

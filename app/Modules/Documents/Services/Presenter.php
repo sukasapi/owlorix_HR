@@ -28,6 +28,11 @@ class Presenter
             'revoked_at' => $document->revoked_at?->toIso8601String(),
             'revoke_reason' => $document->revoke_reason,
             'recipient' => $document->recipient ? self::person($document->recipient) : null,
+            // Everyone a letter for many people lists, in order; empty for a document for one person
+            'people' => $document->relationLoaded('people') && $document->people->count() > 1
+                ? $document->people->map(fn ($p) => self::person($p->user))->values()->all()
+                : [],
+            'sender_institution' => $document->sender_institution,
             'issuer_name' => $document->issuer?->name,
             'verify_url' => $document->verifyUrl(),
             'pdf_url' => route('documents.download', $document, absolute: false),
@@ -47,6 +52,7 @@ class Presenter
         return [
             'id' => $internship->id,
             'institution' => $internship->institution,
+            'sender_institution' => $internship->sender_institution,
             'program' => $internship->program,
             'student_number' => $internship->student_number,
             'division' => $internship->division,

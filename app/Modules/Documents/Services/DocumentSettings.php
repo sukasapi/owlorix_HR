@@ -3,6 +3,7 @@
 namespace App\Modules\Documents\Services;
 
 use App\Modules\Documents\Enums\AssessmentMode;
+use App\Modules\Documents\Models\DocumentAsset;
 use App\Modules\Shared\Branding\Branding;
 use App\Modules\Shared\Settings\Setting;
 use InvalidArgumentException;
@@ -75,6 +76,26 @@ class DocumentSettings
     public function assessmentMode(): AssessmentMode
     {
         return AssessmentMode::tryFrom((string) $this->get('assessment_mode')) ?? AssessmentMode::Optional;
+    }
+
+    /** 'image' only while a letterhead image is saved; otherwise the letterhead is drawn from the text. */
+    public function letterheadMode(): string
+    {
+        return $this->get('letterhead_mode') === 'image' && $this->letterheadAsset() !== null ? 'image' : 'text';
+    }
+
+    /** The saved letterhead image, whatever the mode, so switching back to it needs no new upload. */
+    public function letterheadAsset(): ?DocumentAsset
+    {
+        $id = $this->get('letterhead_asset_id');
+
+        return $id === null || $id === '' ? null : DocumentAsset::query()->find((int) $id);
+    }
+
+    /** The image the letterhead prints, or null when it is drawn from the text. */
+    public function letterheadImage(): ?DocumentAsset
+    {
+        return $this->letterheadMode() === 'image' ? $this->letterheadAsset() : null;
     }
 
     /** @return list<string> */

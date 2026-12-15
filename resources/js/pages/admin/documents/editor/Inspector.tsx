@@ -5,6 +5,7 @@ import { ArrowDown, ArrowUp, CopySimple, Lock, LockOpen, Plus, TextAlignCenter, 
 import { type ReactNode, useId, useRef } from 'react';
 import { AssetPicker, Check, ColorInput, InsertTarget, InsertVariable, NumberInput, PanelSection, Seg, SelectInput } from './controls';
 import { type Asset, type DocElement, fieldKey, type FontOption, type Meta, type Page, type TextStyle, type VariableGroup } from './model';
+import { PEOPLE_COLUMNS } from './peopleTable';
 
 type Patch = Partial<DocElement>;
 
@@ -13,6 +14,8 @@ interface ElementPanelProps {
     fonts: FontOption[];
     assets: Asset[];
     groups: VariableGroup[];
+    /** Pengaturan dokumen uses a finished letterhead image, so the text styles of a letterhead do not apply. */
+    letterheadIsImage: boolean;
     overflowing: boolean;
     onChange: (patch: Patch, mergeKey?: string) => void;
     onDuplicate: () => void;
@@ -22,7 +25,7 @@ interface ElementPanelProps {
 }
 
 /** What the selected element is and how it looks. Every change is one undo step; typing in a field joins into one. */
-export function ElementPanel({ el, fonts, assets, groups, overflowing, onChange, onDuplicate, onDelete, onMove, onDeselect }: ElementPanelProps) {
+export function ElementPanel({ el, fonts, assets, groups, letterheadIsImage, overflowing, onChange, onDuplicate, onDelete, onMove, onDeselect }: ElementPanelProps) {
     const t = useT();
     const target = useRef<InsertTarget | null>(null);
     const k = (field: string) => `${el.id}.${field}`;
@@ -205,19 +208,23 @@ export function ElementPanel({ el, fonts, assets, groups, overflowing, onChange,
             {el.type === 'letterhead' && (
                 <PanelSection title={t('documents.editor.type.letterhead')}>
                     <p className="help m-0">
-                        {i('letterhead_help')}{' '}
+                        {i(letterheadIsImage ? 'letterhead_image_help' : 'letterhead_help')}{' '}
                         <Link href={route('admin.documents.settings.edit')} className="link">
                             {i('letterhead_settings')}
                         </Link>
                     </p>
-                    <SelectInput label={i('font')} value={el.font} onChange={(v) => set('font', v)}>
-                        {fonts.map((f) => (
-                            <option key={f.key} value={f.key}>
-                                {f.label}
-                            </option>
-                        ))}
-                    </SelectInput>
-                    <ColorInput label={i('color')} value={el.color} onChange={(v) => set('color', v, true)} />
+                    {!letterheadIsImage && (
+                        <>
+                            <SelectInput label={i('font')} value={el.font} onChange={(v) => set('font', v)}>
+                                {fonts.map((f) => (
+                                    <option key={f.key} value={f.key}>
+                                        {f.label}
+                                    </option>
+                                ))}
+                            </SelectInput>
+                            <ColorInput label={i('color')} value={el.color} onChange={(v) => set('color', v, true)} />
+                        </>
+                    )}
                     <Seg
                         label={i('align')}
                         value={el.align}
@@ -227,11 +234,15 @@ export function ElementPanel({ el, fonts, assets, groups, overflowing, onChange,
                             { value: 'center', label: i('align_center') },
                         ]}
                     />
-                    <Check label={i('show_logo')} checked={el.show_logo} onChange={(v) => set('show_logo', v)} />
-                    <div className="grid grid-cols-2 gap-2.5">
-                        <NumberInput label={i('name_size')} value={el.name_size} min={8} max={40} onChange={(n) => set('name_size', n, true)} />
-                        <NumberInput label={i('info_size')} value={el.info_size} min={6} max={20} onChange={(n) => set('info_size', n, true)} />
-                    </div>
+                    {!letterheadIsImage && (
+                        <>
+                            <Check label={i('show_logo')} checked={el.show_logo} onChange={(v) => set('show_logo', v)} />
+                            <div className="grid grid-cols-2 gap-2.5">
+                                <NumberInput label={i('name_size')} value={el.name_size} min={8} max={40} onChange={(n) => set('name_size', n, true)} />
+                                <NumberInput label={i('info_size')} value={el.info_size} min={6} max={20} onChange={(n) => set('info_size', n, true)} />
+                            </div>
+                        </>
+                    )}
                     <SelectInput label={i('rule')} value={el.rule} onChange={(v) => set('rule', v)}>
                         <option value="none">{i('rule_none')}</option>
                         <option value="single">{i('line_single')}</option>
@@ -283,6 +294,37 @@ export function ElementPanel({ el, fonts, assets, groups, overflowing, onChange,
                     <p className="help m-0">{i('assessment_help')}</p>
                     <TextStyleFields el={el} fonts={fonts} set={set} />
                     <ColorInput label={i('border_color')} value={el.border_color} onChange={(v) => set('border_color', v, true)} />
+                </PanelSection>
+            )}
+
+            {el.type === 'people' && (
+                <PanelSection title={t('documents.editor.type.people')}>
+                    <p className="help m-0">{i('people_help')}</p>
+                    <fieldset className="m-0 flex flex-col gap-1 border-0 p-0">
+                        <legend className="label mb-1 p-0">{i('people_columns')}</legend>
+                        {PEOPLE_COLUMNS.map((c) => (
+                            <Check
+                                key={c}
+                                label={t(`documents.editor.inspector.people_column.${c}`)}
+                                checked={el.columns.includes(c)}
+                                onChange={(on) => set('columns', on ? PEOPLE_COLUMNS.filter((x) => x === c || el.columns.includes(x)) : el.columns.filter((x) => x !== c))}
+                            />
+                        ))}
+                    </fieldset>
+                    <TextStyleFields el={el} fonts={fonts} set={set} />
+                    <Check label={i('people_header')} checked={el.header} onChange={(v) => set('header', v)} />
+                    <Seg
+                        label={i('people_borders')}
+                        value={el.borders}
+                        onChange={(v) => set('borders', v)}
+                        options={[
+                            { value: 'grid', label: i('borders_grid') },
+                            { value: 'none', label: i('borders_none') },
+                        ]}
+                    />
+                    {el.borders === 'grid' && <ColorInput label={i('border_color')} value={el.border_color} onChange={(v) => set('border_color', v, true)} />}
+                    <Check label={i('people_split')} checked={el.split} onChange={(v) => set('split', v)} />
+                    <Check label={i('people_pull_up')} help={i('people_pull_up_help')} checked={el.pull_up} onChange={(v) => set('pull_up', v)} />
                 </PanelSection>
             )}
         </div>
@@ -403,6 +445,7 @@ export function TemplatePanel({ meta, errors, nextNumber, page, pageIndex, asset
                     <option value="id">{m('locale_id')}</option>
                     <option value="en">{m('locale_en')}</option>
                 </SelectInput>
+                <Check label={m('one_for_all')} help={m('one_for_all_help')} checked={meta.one_for_all} onChange={(v) => onMeta({ one_for_all: v })} />
             </PanelSection>
 
             <PanelSection title={m('numbering')}>

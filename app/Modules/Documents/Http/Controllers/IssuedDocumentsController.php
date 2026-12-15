@@ -13,6 +13,7 @@ use App\Modules\Documents\Services\DocumentSettings;
 use App\Modules\Documents\Services\DocumentValues;
 use App\Modules\Documents\Services\LetterNumber;
 use App\Modules\Documents\Services\Presenter;
+use App\Modules\Documents\Services\VariableCatalog;
 use App\Modules\Identity\Access\Permission;
 use App\Modules\Identity\Enums\EmploymentType;
 use App\Modules\Identity\Models\User;
@@ -37,10 +38,12 @@ class IssuedDocumentsController extends Controller
         ]);
 
         $documents = IssuedDocument::query()
-            ->with(['recipient', 'issuer'])
+            ->with(['recipient', 'issuer', 'people.user'])
             ->when($filters['q'] ?? null, fn ($q, $text) => $q->where(fn ($w) => $w
                 ->where('number', 'like', '%'.$text.'%')
-                ->orWhereHas('recipient', fn ($r) => $r->where('name', 'like', '%'.$text.'%'))))
+                ->orWhere('sender_institution', 'like', '%'.$text.'%')
+                ->orWhereHas('recipient', fn ($r) => $r->where('name', 'like', '%'.$text.'%'))
+                ->orWhereHas('people.user', fn ($r) => $r->where('name', 'like', '%'.$text.'%'))))
             ->when($filters['template'] ?? null, fn ($q, $id) => $q->where('template_id', $id))
             ->when($filters['status'] ?? null, fn ($q, $status) => $q->where('status', $status))
             ->orderByDesc('issued_on')->orderByDesc('id')
@@ -73,6 +76,7 @@ class IssuedDocumentsController extends Controller
                 'name' => $t->name,
                 'kind' => $t->kind->value,
                 'audience' => $t->audience->value,
+                'one_for_all' => $t->one_for_all,
                 'manual_fields' => $t->manualFields(),
             ])->values(),
             'people' => $people->values(),
@@ -83,7 +87,10 @@ class IssuedDocumentsController extends Controller
         ]);
     }
 
-    /** What each chosen person still lacks for the template, and the next number, before anything is issued. */
+    /**
+     * What each chosen person still lacks for the template, and the next number, before anything is issued. For a
+     * letter for many people also what they must share and the sending institution it starts with.
+     */
     public function check(Request $request, DocumentValues $values, LetterNumber $numbers): JsonResponse
     {
         $data = $request->validate([
@@ -97,6 +104,26 @@ class IssuedDocumentsController extends Controller
         $date = CarbonImmutable::parse($data['issued_on'] ?? now(config('owlorix.display_timezone'))->format('Y-m-d'));
         $required = collect($template->manualFields())->filter(fn ($f) => $f['required'])->map(fn ($f) => 'manual.'.$f['key']);
         $next = $numbers->peek($template->number_series, (int) $date->format('Y'));
+        $firstNumber = $numbers->format($template->number_format, $next, $template->number_series, $date);
+
+        if ($template->one_for_all) {
+            $people = User::query()->whereIn('id', $data['people'])->get()->keyBy('id');
+            $members = collect($data['people'])->unique()->filter(fn ($id) => $people->has($id))
+                ->map(fn ($id) => ['person' => $people->get($id), 'internship' => $values->internshipFor($people->get($id))])->values()->all();
+            $sender = $values->defaultSender($members);
+            $check = $values->missingForGroup($template, $members, [], $sender, $date);
+
+            return response()->json([
+                'people' => collect($check['people'])->map(fn ($missing, $id) => ['user_id' => $id, 'missing' => $missing])->values(),
+                'first_number' => $firstNumber,
+                // Typed fields and the sender are filled on the issue page itself, so they are not reported here
+                'group' => [
+                    'sender' => $sender,
+                    'uses_sender' => in_array('internship.sender_institution', VariableCatalog::used($template->layout), true),
+                    'shared' => collect($check['shared'])->reject(fn ($m) => $m['where'] === 'form')->values(),
+                ],
+            ]);
+        }
 
         $rows = User::query()->whereIn('id', $data['people'])->get()->map(function (User $person) use ($template, $values, $date, $required) {
             $internship = $values->internshipFor($person);
@@ -110,7 +137,8 @@ class IssuedDocumentsController extends Controller
 
         return response()->json([
             'people' => $rows,
-            'first_number' => $numbers->format($template->number_format, $next, $template->number_series, $date),
+            'first_number' => $firstNumber,
+            'group' => null,
         ]);
     }
 
@@ -123,13 +151,18 @@ class IssuedDocumentsController extends Controller
             'recipients.*.user_id' => ['required', 'integer', 'distinct', 'exists:users,id'],
             'recipients.*.manual' => ['nullable', 'array'],
             'recipients.*.manual.*' => ['nullable', 'string', 'max:300'],
+            'sender_institution' => ['nullable', 'string', 'max:300'],
         ]);
 
         $template = DocumentTemplate::query()->findOrFail($data['template_id']);
-        $documents = $issue($request->user(), $template, $data['recipients'], CarbonImmutable::parse($data['issued_on']));
+        $sender = $template->one_for_all ? ($data['sender_institution'] ?? null) : null;
+        $documents = $issue($request->user(), $template, $data['recipients'], CarbonImmutable::parse($data['issued_on']), $sender);
+        $status = $template->one_for_all
+            ? __('documents::messages.issued_group', ['count' => count($data['recipients'])])
+            : trans_choice('documents::messages.issued', count($documents), ['count' => count($documents)]);
 
         return redirect()->route('documents.index')
-            ->with('status', trans_choice('documents::messages.issued', count($documents), ['count' => count($documents)]))
+            ->with('status', $status)
             ->with('issued_ids', array_map(fn ($d) => $d->id, $documents));
     }
 
@@ -143,14 +176,14 @@ class IssuedDocumentsController extends Controller
     }
 
     /**
-     * The PDF: issuers any document (a revoked one with the revoked stamp), the recipient their own while Pengaturan
-     * dokumen allows it and it is not revoked.
+     * The PDF: issuers any document (a revoked one with the revoked stamp), the recipient and anyone a letter lists
+     * their own while Pengaturan dokumen allows it and it is not revoked.
      */
     public function download(Request $request, IssuedDocument $document, DocumentFiles $files, DocumentSettings $settings): HttpResponse
     {
         $user = $request->user();
         $issuer = $user->hasPermission(Permission::IssueDocuments);
-        $recipient = $document->recipient_id === $user->id && $settings->recipientDownload() && ! $document->isRevoked();
+        $recipient = $settings->recipientDownload() && ! $document->isRevoked() && $document->isReceivedBy($user->id);
 
         abort_unless($issuer || $recipient, 403);
 

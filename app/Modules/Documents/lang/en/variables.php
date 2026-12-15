@@ -11,7 +11,7 @@ return [
         'birth_place_date' => 'Place and date of birth', 'address' => 'Address', 'email' => 'Email', 'phone' => 'Phone',
     ],
     'internship' => [
-        'institution' => 'Campus or school', 'program' => 'Study program', 'student_number' => 'Student number',
+        'institution' => 'Campus or school', 'sender_institution' => 'Sending institution', 'program' => 'Study program', 'student_number' => 'Student number',
         'division' => 'Division', 'starts_on' => 'Start date', 'ends_on' => 'End date', 'period' => 'Period',
         'duration' => 'Length', 'mentor_name' => 'Studio mentor', 'mentor_title' => 'Mentor job title',
         'school_supervisor' => 'Campus supervisor', 'request_letter_number' => 'Campus letter number',

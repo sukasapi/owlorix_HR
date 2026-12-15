@@ -4,7 +4,7 @@ import type { DocumentKind, ManualField } from '@/pages/documents/shared';
  * The layout the editor works on. It mirrors App\Modules\Documents\Services\LayoutRules: sizes in millimetres, font
  * sizes in points. The server cleans every saved layout again, so these types are a convenience, not the guard.
  */
-export type ElementType = 'text' | 'rows' | 'image' | 'line' | 'rect' | 'qr' | 'letterhead' | 'signature' | 'assessment';
+export type ElementType = 'text' | 'rows' | 'image' | 'line' | 'rect' | 'qr' | 'letterhead' | 'signature' | 'assessment' | 'people';
 
 interface Base {
     id: string;
@@ -97,7 +97,20 @@ export interface AssessmentElement extends Base, TextStyle {
     border_color: string;
 }
 
-export type DocElement = TextElement | RowsElement | ImageElement | LineElement | RectElement | QrElement | LetterheadElement | SignatureElement | AssessmentElement;
+export type PeopleColumn = 'student_number' | 'program' | 'institution' | 'division' | 'period';
+
+/** Recipient list (PeopleTable on the server): number and name always, the other columns as chosen. */
+export interface PeopleElement extends Base, TextStyle {
+    type: 'people';
+    columns: PeopleColumn[];
+    header: boolean;
+    borders: 'grid' | 'none';
+    border_color: string;
+    split: boolean;
+    pull_up: boolean;
+}
+
+export type DocElement = TextElement | RowsElement | ImageElement | LineElement | RectElement | QrElement | LetterheadElement | SignatureElement | AssessmentElement | PeopleElement;
 
 export interface Page {
     background: { color: string; asset_id: number | null };
@@ -123,6 +136,7 @@ export interface Meta {
     signer_name: string;
     signer_title: string;
     manual_fields: ManualField[];
+    one_for_all: boolean;
 }
 
 export interface Asset {
@@ -178,7 +192,7 @@ export function mm(value: number) {
 const INK = '#1D2939';
 const HEADING = '#13212F';
 
-export type AddKind = 'text' | 'rows' | 'asset' | 'logo' | 'line' | 'rect' | 'qr' | 'letterhead' | 'signature' | 'assessment';
+export type AddKind = 'text' | 'rows' | 'asset' | 'logo' | 'line' | 'rect' | 'qr' | 'letterhead' | 'signature' | 'assessment' | 'people';
 
 /** A new element of the given kind, centred on the page. Defaults match LayoutRules so a save changes nothing. */
 export function createElement(kind: AddKind, page: [number, number], labels: { text: string; rowLabel: string; name: string }, font: string): DocElement {
@@ -220,6 +234,8 @@ export function createElement(kind: AddKind, page: [number, number], labels: { t
             return { ...base(80, 45), ...text, type: 'signature', align: 'center', show_date: true, mode: 'wet', signature_asset_id: null, stamp_asset_id: null, space: 22 };
         case 'assessment':
             return { ...base(160, 75), ...text, size: 11, line_height: 1.3, type: 'assessment', border_color: '#5B6676' };
+        case 'people':
+            return { ...base(160, 70), ...text, line_height: 1.3, type: 'people', columns: ['student_number'], header: true, borders: 'grid', border_color: '#5B6676', split: true, pull_up: true };
     }
 }
 

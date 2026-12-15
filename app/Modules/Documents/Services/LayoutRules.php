@@ -12,7 +12,7 @@ use Illuminate\Support\Str;
  */
 class LayoutRules
 {
-    public const TYPES = ['text', 'rows', 'image', 'line', 'rect', 'qr', 'letterhead', 'signature', 'assessment'];
+    public const TYPES = ['text', 'rows', 'image', 'line', 'rect', 'qr', 'letterhead', 'signature', 'assessment', 'people'];
 
     public const MAX_PAGES = 5;
 
@@ -132,6 +132,15 @@ class LayoutRules
             ],
             'assessment' => $text() + [
                 'border_color' => self::color($el['border_color'] ?? null, '#5B6676'),
+            ],
+            // Recipient list: number and name always, other columns as chosen (docs/20 section 12.8)
+            'people' => $text() + [
+                'columns' => array_values(array_intersect(PeopleTable::COLUMNS, is_array($el['columns'] ?? null) ? $el['columns'] : ['student_number'])),
+                'header' => (bool) ($el['header'] ?? true),
+                'borders' => self::pick($el['borders'] ?? null, ['grid', 'none'], 'grid'),
+                'border_color' => self::color($el['border_color'] ?? null, '#5B6676'),
+                'split' => (bool) ($el['split'] ?? true),
+                'pull_up' => (bool) ($el['pull_up'] ?? true),
             ],
         };
     }

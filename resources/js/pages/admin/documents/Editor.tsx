@@ -26,6 +26,7 @@ import {
     Table,
     TextT,
     Trash,
+    UsersThree,
 } from '@phosphor-icons/react';
 import { type KeyboardEvent, useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { Canvas } from './editor/Canvas';
@@ -51,6 +52,7 @@ import {
     validNumberFormat,
     type VariableGroup,
 } from './editor/model';
+import { type Column, PEOPLE_COLUMNS, sampleRows } from './editor/peopleTable';
 import { useHistory } from './editor/useHistory';
 
 interface EditorProps {
@@ -60,7 +62,7 @@ interface EditorProps {
     variables: VariableGroup[];
     assets: Asset[];
     logo: Logo;
-    letterhead: { legal_name: string; address: string; phone: string; email: string; website: string };
+    letterhead: { legal_name: string; address: string; phone: string; email: string; website: string; image: Asset | null };
     org_code: string;
     next_number: number;
     people: { id: number; name: string; is_intern: boolean }[];
@@ -85,10 +87,11 @@ const ADD: { kind: AddKind; icon: typeof TextT }[] = [
     { kind: 'line', icon: LineSegment },
     { kind: 'rect', icon: Square },
     { kind: 'assessment', icon: Table },
+    { kind: 'people', icon: UsersThree },
 ];
 
 const JSON_HEADERS = { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' };
-const META_KEYS: (keyof Meta)[] = ['name', 'kind', 'audience', 'paper', 'orientation', 'locale', 'number_series', 'number_format', 'signer_name', 'signer_title', 'manual_fields'];
+const META_KEYS: (keyof Meta)[] = ['name', 'kind', 'audience', 'paper', 'orientation', 'locale', 'number_series', 'number_format', 'signer_name', 'signer_title', 'manual_fields', 'one_for_all'];
 
 /**
  * The drag-and-drop template editor (docs/20 section 4). The page is drawn in millimetres exactly as DocumentHtml
@@ -200,8 +203,11 @@ export default function TemplateEditor() {
         if (meta.name.trim()) v['document.title'] = meta.name.trim();
         if (nextNumber) v['document.number'] = nextNumber;
         for (const field of meta.manual_fields) if (!(`manual.${field.key}` in v)) v[`manual.${field.key}`] = `[${field.label}]`;
+        // A letter for many shows a few rows while no person is chosen, also before the switch is saved
+        if (meta.one_for_all && person === null && !v._people) v._people = sampleRows(v);
+        if (!meta.one_for_all) delete v._people;
         return v;
-    }, [sample.values, props.letterhead, meta.signer_name, meta.signer_title, meta.name, meta.manual_fields, nextNumber]);
+    }, [sample.values, props.letterhead, meta.signer_name, meta.signer_title, meta.name, meta.manual_fields, meta.one_for_all, person, nextNumber]);
 
     const onOverflow = useCallback((id: string, on: boolean) => {
         setOverflow((current) => {
@@ -220,6 +226,7 @@ export default function TemplateEditor() {
             values,
             assets: assetMap,
             logo: props.logo,
+            letterheadImage: props.letterhead.image,
             fonts: props.fonts,
             labels: { qr: t('documents.editor.canvas.qr'), noImage: t('documents.editor.canvas.no_image'), noLogo: t('documents.editor.canvas.no_logo') },
             print: {
@@ -229,11 +236,12 @@ export default function TemplateEditor() {
                 score: p('documents.print.score'),
                 average: p('documents.print.average'),
                 grade: p('documents.print.grade'),
+                people: Object.fromEntries((['no', 'name', ...PEOPLE_COLUMNS] as Column[]).map((c) => [c, p(`documents.print.people.${c}`)])) as Record<Column, string>,
             },
             onOverflow,
             fontsReady,
         };
-    }, [values, assetMap, props.logo, props.fonts, meta.locale, onOverflow, fontsReady, t]);
+    }, [values, assetMap, props.logo, props.letterhead.image, props.fonts, meta.locale, onOverflow, fontsReady, t]);
 
     const groups = useMemo<VariableGroup[]>(() => {
         const manual = meta.manual_fields.filter((f) => f.key !== '');
@@ -543,6 +551,7 @@ export default function TemplateEditor() {
                                 fonts={props.fonts}
                                 assets={props.assets}
                                 groups={groups}
+                                letterheadIsImage={props.letterhead.image !== null}
                                 overflowing={overflow.has(selected.id)}
                                 onChange={(patch, mergeKey) => editElement(selected.id, patch, mergeKey)}
                                 onDuplicate={() => duplicate(selected)}

@@ -9,6 +9,7 @@ use chillerlan\QRCode\Common\EccLevel;
 use chillerlan\QRCode\Output\QROutputInterface;
 use chillerlan\QRCode\QRCode;
 use chillerlan\QRCode\QROptions;
+use Closure;
 use Dompdf\Dompdf;
 use Dompdf\Options;
 use Illuminate\Support\Facades\File;
@@ -39,8 +40,38 @@ class DocumentPdf
         }
     }
 
+    /**
+     * Text width in points as the PDF prints it, for checks made before printing (does a recipient list fit).
+     *
+     * @return Closure(string, string, bool, bool, float, float): float
+     */
+    public function measurer(): Closure
+    {
+        return $this->engine()[1];
+    }
+
     /** @param  array<string, string>  $values */
     private function print(array $layout, Paper $paper, Orientation $orientation, array $values, ?string $verifyUrl, bool $revoked): string
+    {
+        [$dompdf, $measure, $heights] = $this->engine();
+
+        $html = (new DocumentHtml($values, $this->assets($layout), $this->logo(), $verifyUrl ? $this->qr($verifyUrl) : null, $measure, $heights, $this->letterheadImage()))
+            ->render($layout, $paper, $orientation, $revoked);
+
+        [$w, $h] = $paper->sizeFor($orientation);
+        $dompdf->setPaper([0, 0, $w * DocumentHtml::PT_PER_MM, $h * DocumentHtml::PT_PER_MM]);
+        $dompdf->loadHtml($html, 'UTF-8');
+        $dompdf->render();
+
+        return (string) $dompdf->output();
+    }
+
+    /**
+     * dompdf with the document fonts, a text measurer, and each font's line height.
+     *
+     * @return array{0: Dompdf, 1: Closure(string, string, bool, bool, float, float): float, 2: array<string, float>}
+     */
+    private function engine(): array
     {
         $fontCache = storage_path('fonts/dompdf');
         File::ensureDirectoryExists($fontCache);
@@ -78,15 +109,7 @@ class DocumentPdf
             $heights[$key] = $file === null ? 1.0 : max(0.5, (float) $metrics->getFontHeight($file, 100) / 100);
         }
 
-        $html = (new DocumentHtml($values, $this->assets($layout), $this->logo(), $verifyUrl ? $this->qr($verifyUrl) : null, $measure, $heights))
-            ->render($layout, $paper, $orientation, $revoked);
-
-        [$w, $h] = $paper->sizeFor($orientation);
-        $dompdf->setPaper([0, 0, $w * DocumentHtml::PT_PER_MM, $h * DocumentHtml::PT_PER_MM]);
-        $dompdf->loadHtml($html, 'UTF-8');
-        $dompdf->render();
-
-        return (string) $dompdf->output();
+        return [$dompdf, $measure, $heights];
     }
 
     /** @return array<int, array{data: string, width: int, height: int}> */
@@ -106,6 +129,22 @@ class DocumentPdf
                 'height' => $a->height,
             ]])
             ->all();
+    }
+
+    /** The letterhead image from Pengaturan dokumen, when the letterhead is an image. @return array{data: string, width: int, height: int}|null */
+    private function letterheadImage(): ?array
+    {
+        $asset = $this->settings->letterheadImage();
+
+        if ($asset === null || ! Storage::disk(DocumentAsset::DISK)->exists($asset->path)) {
+            return null;
+        }
+
+        return [
+            'data' => 'data:'.$asset->mime.';base64,'.base64_encode((string) Storage::disk(DocumentAsset::DISK)->get($asset->path)),
+            'width' => $asset->width,
+            'height' => $asset->height,
+        ];
     }
 
     /** The studio logo from Pengaturan aplikasi, as on the letterhead. @return array{data: string, width: int, height: int}|null */

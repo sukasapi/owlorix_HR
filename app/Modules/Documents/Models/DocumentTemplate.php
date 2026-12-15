@@ -17,7 +17,7 @@ class DocumentTemplate extends Model
 {
     protected $fillable = [
         'name', 'kind', 'audience', 'paper', 'orientation', 'locale', 'layout', 'number_series', 'number_format',
-        'signer_name', 'signer_title', 'manual_fields', 'is_active', 'created_by', 'updated_by',
+        'signer_name', 'signer_title', 'manual_fields', 'one_for_all', 'is_active', 'created_by', 'updated_by',
     ];
 
     protected function casts(): array
@@ -29,6 +29,7 @@ class DocumentTemplate extends Model
             'orientation' => Orientation::class,
             'layout' => 'array',
             'manual_fields' => 'array',
+            'one_for_all' => 'boolean',
             'is_active' => 'boolean',
         ];
     }

@@ -17,7 +17,7 @@ class MyDocumentsController extends Controller
     {
         abort_unless($settings->recipientDownload(), 404);
 
-        $documents = IssuedDocument::query()->where('recipient_id', $request->user()->id)
+        $documents = IssuedDocument::query()->receivedBy($request->user()->id)->with('people.user')
             ->orderByDesc('issued_on')->orderByDesc('id')->get()
             ->map(fn (IssuedDocument $d) => [...Presenter::document($d), 'recipient' => null]);
 

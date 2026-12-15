@@ -11,6 +11,9 @@ interface PageProps {
         title: string;
         number: string;
         recipient: string | null;
+        /** A letter for many people: every name it lists, and where they came from */
+        people: string[];
+        sender: string | null;
         period: string;
         issued_on: string;
         status: DocumentStatus;
@@ -43,15 +46,17 @@ export default function VerifyDocument() {
             };
     const Icon = verdict.icon;
 
-    const rows: [string, string][] = doc
+    const group = (doc?.people.length ?? 0) > 1;
+    const rows: [string, string | string[]][] = doc
         ? ([
               [t('documents.verify.document'), doc.title],
               [t('documents.verify.number'), doc.number],
-              [t('documents.verify.recipient'), doc.recipient ?? ''],
+              group ? [t('documents.verify.sender'), doc.sender ?? ''] : null,
+              group ? [t('documents.verify.people', { count: doc.people.length }), doc.people] : [t('documents.verify.recipient'), doc.recipient ?? ''],
               [t('documents.verify.period'), doc.period],
               [t('documents.verify.issued_on'), formatDocDate(doc.issued_on, locale)],
               [t('documents.verify.issuer'), studio],
-          ].filter(([, value]) => value !== '') as [string, string][])
+          ].filter((row): row is [string, string | string[]] => row !== null && row[1].length > 0))
         : [];
 
     return (
@@ -80,7 +85,17 @@ export default function VerifyDocument() {
                             {rows.map(([label, value]) => (
                                 <div key={label} className="contents">
                                     <dt className="text-sm text-muted sm:pt-px">{label}</dt>
-                                    <dd className="m-0 -mt-2 font-semibold break-words sm:mt-0">{value}</dd>
+                                    <dd className="m-0 -mt-2 font-semibold break-words sm:mt-0">
+                                        {Array.isArray(value) ? (
+                                            <ol className="m-0 flex list-decimal flex-col gap-0.5 pl-5">
+                                                {value.map((name, i) => (
+                                                    <li key={i}>{name}</li>
+                                                ))}
+                                            </ol>
+                                        ) : (
+                                            value
+                                        )}
+                                    </dd>
                                 </div>
                             ))}
                         </dl>

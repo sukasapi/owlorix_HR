@@ -7,7 +7,7 @@ import type { SharedProps } from '@/types';
 import { Link, router, useForm, usePage } from '@inertiajs/react';
 import { ArrowCounterClockwise, CaretLeft, CaretRight, DownloadSimple, FilePdf, MagnifyingGlass, Plus, Prohibit, QrCode, X } from '@phosphor-icons/react';
 import { type FormEvent, useEffect, useId, useRef, useState } from 'react';
-import { DocumentTabs, formatDocDate, formatDocMoment, type IssuedDocument, StatusChip } from './shared';
+import { DocumentTabs, formatDocDate, formatDocMoment, type IssuedDocument, recipientLabel, StatusChip } from './shared';
 
 interface Filters {
     q: string;
@@ -229,7 +229,9 @@ function DocumentList({ documents, highlight, locale, onRevoke }: { documents: I
                                     {isNew(d) && <span className="chip chip-info ml-2">{t('documents.index.new_badge')}</span>}
                                 </td>
                                 <td>{d.title}</td>
-                                <td>{d.recipient?.name}</td>
+                                <td>
+                                    <Recipient document={d} showSender />
+                                </td>
                                 <td className="whitespace-nowrap">
                                     {formatDocDate(d.issued_on, locale)}
                                     {d.issuer_name && <span className="block text-[13px] text-muted">{t('documents.index.issued_by', { name: d.issuer_name })}</span>}
@@ -252,7 +254,9 @@ function DocumentList({ documents, highlight, locale, onRevoke }: { documents: I
                             {isNew(d) && <span className="chip chip-info">{t('documents.index.new_badge')}</span>}
                         </div>
                         <p className="m-0">
-                            <span className="font-semibold">{d.recipient?.name}</span>
+                            <span className="font-semibold">
+                                <Recipient document={d} />
+                            </span>
                             <span className="text-muted"> · {d.title}</span>
                         </p>
                         <p className="m-0 text-sm text-muted">{formatDocDate(d.issued_on, locale)}</p>
@@ -261,6 +265,20 @@ function DocumentList({ documents, highlight, locale, onRevoke }: { documents: I
                     </li>
                 ))}
             </ul>
+        </>
+    );
+}
+
+/** The recipient, or for a letter for many people the first name and how many more; every name for screen readers. */
+function Recipient({ document: d, showSender = false }: { document: IssuedDocument; showSender?: boolean }) {
+    const t = useT();
+    if (d.people.length <= 1) return <>{d.recipient?.name}</>;
+
+    return (
+        <>
+            {recipientLabel(d, t)}
+            <span className="sr-only">. {t('documents.index.people_all', { names: d.people.map((p) => p.name).join(', ') })}</span>
+            {showSender && d.sender_institution && <span className="block text-[13px] break-words text-muted">{d.sender_institution}</span>}
         </>
     );
 }
