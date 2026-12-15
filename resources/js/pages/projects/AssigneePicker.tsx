@@ -14,13 +14,15 @@ interface Props {
     max: number;
     help?: string;
     error?: string;
+    /** Where the strings live: the task form by default, `schedules.form.pic` for the PIC of a jadwal. */
+    textsFrom?: string;
 }
 
 /**
  * Pengerja for a task (docs/15): a checkbox per project member, so several people can share the task. A native
  * checkbox list keeps keyboard use (Tab, Space) and screen readers working without a custom widget.
  */
-export function AssigneePicker({ people, value, onChange, max, help, error }: Props) {
+export function AssigneePicker({ people, value, onChange, max, help, error, textsFrom = 'tasks.form' }: Props) {
     const t = useT();
     const id = useId();
     const [query, setQuery] = useState('');
@@ -36,18 +38,18 @@ export function AssigneePicker({ people, value, onChange, max, help, error }: Pr
 
     return (
         <fieldset className="field m-0 min-w-0 border-0 p-0" aria-describedby={`${id}-help ${error ? `${id}-error` : ''}`.trim()}>
-            <legend className="label mb-1.5 p-0">{t('tasks.form.assignees')}</legend>
+            <legend className="label mb-1.5 p-0">{t(`${textsFrom}.assignees`)}</legend>
             <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-1">
                 <p id={`${id}-help`} className="help m-0 max-w-[60ch] flex-1">
-                    {help ?? t('tasks.form.assignees_help')} {value.length === 0 && people.length > 0 && t('tasks.form.assignees_none')}
+                    {help ?? t(`${textsFrom}.assignees_help`)} {value.length === 0 && people.length > 0 && t(`${textsFrom}.assignees_none`)}
                 </p>
                 <span className="num text-sm font-semibold" aria-live="polite">
-                    {t('tasks.form.assignees_count', { count: value.length })}
+                    {t(`${textsFrom}.assignees_count`, { count: value.length })}
                 </span>
             </div>
 
             {people.length === 0 ? (
-                <p className="m-0 rounded-[var(--radius-sm)] border border-line px-3 py-3 text-sm">{t('tasks.form.assignees_empty')}</p>
+                <p className="m-0 rounded-[var(--radius-sm)] border border-line px-3 py-3 text-sm">{t(`${textsFrom}.assignees_empty`)}</p>
             ) : (
                 <>
                     {people.length > SEARCH_FROM && (
@@ -56,8 +58,8 @@ export function AssigneePicker({ people, value, onChange, max, help, error }: Pr
                             <input
                                 type="search"
                                 className="input pl-9"
-                                aria-label={t('tasks.form.assignees_search')}
-                                placeholder={t('tasks.form.assignees_search')}
+                                aria-label={t(`${textsFrom}.assignees_search`)}
+                                placeholder={t(`${textsFrom}.assignees_search`)}
                                 value={query}
                                 onChange={(e) => setQuery(e.target.value)}
                                 // Enter in a search box means "search", not "save the task" or "approve the proposal"
@@ -85,20 +87,20 @@ export function AssigneePicker({ people, value, onChange, max, help, error }: Pr
                                             <span className="block truncate text-sm font-semibold">{person.name}</span>
                                             <span className="block truncate text-[13px] text-muted">
                                                 {person.username}
-                                                {!person.active && ` · ${t('tasks.form.assignee_inactive')}`}
+                                                {!person.active && ` · ${t(`${textsFrom}.assignee_inactive`)}`}
                                             </span>
                                         </span>
                                     </label>
                                 </li>
                             );
                         })}
-                        {visible.length === 0 && <li className="px-3 py-3 text-sm text-muted">{t('tasks.form.assignees_search_empty', { q: query.trim() })}</li>}
+                        {visible.length === 0 && <li className="px-3 py-3 text-sm text-muted">{t(`${textsFrom}.assignees_search_empty`, { q: query.trim() })}</li>}
                     </ul>
                     <div className="flex flex-wrap items-center justify-between gap-2">
-                        {full ? <p className="help m-0">{t('tasks.form.assignees_max', { max })}</p> : <span />}
+                        {full ? <p className="help m-0">{t(`${textsFrom}.assignees_max`, { max })}</p> : <span />}
                         {value.length > 0 && (
                             <button type="button" className="btn btn-quiet btn-sm min-h-11" onClick={() => onChange([])}>
-                                {t('tasks.form.assignees_clear')}
+                                {t(`${textsFrom}.assignees_clear`)}
                             </button>
                         )}
                     </div>

@@ -93,6 +93,8 @@ class Navigation
                     ['key' => 'activity_monitor', 'section' => 'system', 'route' => 'admin.activity.index', 'permissions' => [Permission::ViewActivityMonitor]],
                     ['key' => 'project_types', 'section' => 'project', 'route' => 'admin.project-types.index', 'permissions' => [Permission::ManageProjects]],
                     ['key' => 'pipeline', 'section' => 'project', 'route' => 'admin.pipeline.index', 'permissions' => [Permission::ManagePipeline]],
+                    // Kinds of jadwal on the week board (docs/21): Superadmin decides them (owner, 2026-12-15)
+                    ['key' => 'schedule_types', 'section' => 'project', 'route' => 'admin.schedule-types.index', 'permissions' => [Permission::ManageSettings]],
                 ]],
                 // No permissions: everyone who is signed in reads the guide
                 ['key' => 'guide', 'route' => 'guide.index', 'permissions' => []],

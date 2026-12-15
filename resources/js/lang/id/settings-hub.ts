@@ -15,6 +15,7 @@ export default {
         leave_admin: 'Jenis cuti, kuota, dan semua permintaan',
         project_types: 'Sub proyek dan tahap tiap jenis proyek',
         pipeline: 'Tahap produksi yang dipakai di proyek',
+        schedule_types: 'Jenis jadwal yang bisa dipilih PM dan PD, dengan atau tanpa jam',
         rules: 'Jam reguler, lembur, pengingat, dan batas waktu',
         app_settings: 'Nama aplikasi, nama studio, footer, dan logo',
         audit: 'Catatan setiap perubahan penting',

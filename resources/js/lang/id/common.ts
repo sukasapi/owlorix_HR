@@ -33,6 +33,7 @@ export default {
         leave_admin: 'Cuti & izin',
         project_types: 'Jenis proyek',
         pipeline: 'Pipeline produksi',
+        schedule_types: 'Jenis jadwal',
         activity_monitor: 'Monitor aktivitas',
         documents: 'Dokumen terbit',
         interns: 'Pemagang',

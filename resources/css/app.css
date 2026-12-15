@@ -418,6 +418,10 @@
   .seg button[aria-pressed='true'] {
     background: var(--selected);
   }
+  /* .seg clips its children (overflow: hidden), so the ring is drawn inside the button */
+  .seg button:focus-visible {
+    outline-offset: -2px;
+  }
 
   .nav-item {
     display: flex;

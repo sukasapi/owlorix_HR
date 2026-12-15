@@ -33,6 +33,7 @@ export default {
         leave_admin: 'Leave',
         project_types: 'Project types',
         pipeline: 'Production pipeline',
+        schedule_types: 'Schedule kinds',
         activity_monitor: 'Activity monitor',
         documents: 'Issued documents',
         interns: 'Interns',

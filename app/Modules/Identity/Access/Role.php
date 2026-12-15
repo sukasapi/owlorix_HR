@@ -38,8 +38,8 @@ enum Role: string
         return match ($this) {
             self::Employee => $work,
             self::TeamLead => $management,
-            self::ProjectManager => [...$management, Permission::ApproveAnyOvertime, Permission::OverseeProjects, Permission::ApproveAnyLeave, Permission::ManageBudgets],
-            self::ProjectDirector => [...$management, Permission::ApproveAnyOvertime, Permission::ChangeOvertimeDecisions, Permission::OverseeProjects, Permission::ApproveAnyLeave, Permission::ManageBudgets, Permission::ManagePipeline, Permission::IssueDocuments],
+            self::ProjectManager => [...$management, Permission::ApproveAnyOvertime, Permission::OverseeProjects, Permission::ApproveAnyLeave, Permission::ManageBudgets, Permission::ManageSchedules],
+            self::ProjectDirector => [...$management, Permission::ApproveAnyOvertime, Permission::ChangeOvertimeDecisions, Permission::OverseeProjects, Permission::ApproveAnyLeave, Permission::ManageBudgets, Permission::ManagePipeline, Permission::ManageSchedules, Permission::IssueDocuments],
             self::Superadmin => [
                 Permission::ClockIn,
                 Permission::ViewTeamBoard,
@@ -50,6 +50,7 @@ enum Role: string
                 Permission::RequestLeave,
                 Permission::ManageBudgets,
                 Permission::ManagePipeline,
+                Permission::ManageSchedules,
                 Permission::ViewWorkMonitor,
                 Permission::ManageUsers,
                 Permission::ImpersonateUsers,

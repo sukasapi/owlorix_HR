@@ -13,6 +13,7 @@ import { type Milestone, type MilestoneKind, Milestones } from './Milestones';
 import { ProgramField, programPayload } from './ProgramField';
 import { Overview } from './Overview';
 import { type LinkCategory, type ProjectLink, ProjectLinks } from './ProjectLinks';
+import { ProjectSchedules } from './ProjectSchedules';
 import { ProjectTasks, TASK_PARAMS, type TaskShow } from './ProjectTasks';
 import { StageGrid } from './StageGrid';
 import { SubProjectDialog } from './SubProjectDialog';
@@ -82,8 +83,8 @@ interface PageProps {
     budget?: BudgetData;
 }
 
-type Tab = 'overview' | 'subs' | 'tasks' | 'milestones' | 'links' | 'members';
-const TABS: Tab[] = ['overview', 'subs', 'tasks', 'milestones', 'links', 'members'];
+type Tab = 'overview' | 'subs' | 'tasks' | 'milestones' | 'schedules' | 'links' | 'members';
+const TABS: Tab[] = ['overview', 'subs', 'tasks', 'milestones', 'schedules', 'links', 'members'];
 const TAB_PARAM = 'bagian';
 const DEFAULT_TAB: Tab = 'overview';
 
@@ -143,6 +144,7 @@ export default function ProjectShow() {
         subs: t('tasks.sub.heading'),
         tasks: t('projects.tabs.tasks'),
         milestones: t('projects.milestones.heading'),
+        schedules: t('schedules.project_tab.heading'),
         links: t('projects.links.heading'),
         members: t('projects.members_heading'),
     };
@@ -236,6 +238,9 @@ export default function ProjectShow() {
                 )}
 
                 {tab === 'milestones' && <Milestones projectId={project.id} items={props.milestones} kinds={props.milestone_kinds} canManage={can_manage} inTab />}
+
+                {/* Jadwal live in the Schedules module and load when the tab opens (docs/21) */}
+                {tab === 'schedules' && <ProjectSchedules project={{ id: project.id, name: project.name, code: project.code }} />}
 
                 {tab === 'links' && <ProjectLinks projectId={project.id} items={props.links} categories={props.link_categories} canManage={can_manage} inTab />}
 

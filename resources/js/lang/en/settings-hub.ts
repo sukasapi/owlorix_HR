@@ -15,6 +15,7 @@ export default {
         leave_admin: 'Leave types, quotas, and every request',
         project_types: 'Sub projects and stages of each project type',
         pipeline: 'Production stages used in projects',
+        schedule_types: 'Kinds of schedule PMs and PDs can choose, with or without a time',
         rules: 'Regular hours, overtime, reminders, and deadlines',
         app_settings: 'App name, studio name, footer, and logo',
         audit: 'A record of every important change',

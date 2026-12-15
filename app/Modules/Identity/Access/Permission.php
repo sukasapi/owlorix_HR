@@ -27,6 +27,8 @@ enum Permission: string
     case ManageBudgets = 'projects.budget';
     // Studio production pipeline: the stages tasks move through (docs/14)
     case ManagePipeline = 'pipeline.manage';
+    // Jadwal on the studio's week, with or without a project (docs/21): Project Manager, Project Director, Superadmin
+    case ManageSchedules = 'schedules.manage';
 
     // Leave (docs/14): everyone who clocks in asks, a Team Lead decides for their team, PM and PD for anyone
     case RequestLeave = 'leave.request';

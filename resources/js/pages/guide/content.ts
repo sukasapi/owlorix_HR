@@ -556,6 +556,38 @@ export const articles: Article[] = [
         ],
     },
     {
+        id: 'agenda',
+        chapter: 'proyek',
+        title: 'Agenda: pekerjaan dan jadwal sampai 7 hari ke depan',
+        summary: 'Di Hari ini, di bawah jam, ada daftar yang jatuh tempo hari ini sampai 6 hari lagi: tugas, milestone, sub proyek, dan jadwal, lengkap dengan PIC-nya. Yang lewat tenggat ada di paling atas.',
+        audience: ['projects.view', 'projects.manage'],
+        keywords: ['minggu ini', 'hari ini', 'board', 'agenda', 'jadwal', 'pengingat', 'reminder', 'tenggat', 'deadline', 'pic', 'rapat', 'review klien', 'render', 'periode produksi', 'lewat tenggat'],
+        questions: ['Pekerjaan saya hari ini apa saja?', 'Apa yang jatuh tempo minggu ini?', 'Cara menambah jadwal rapat', 'Di mana jadwal proyek?', 'Kenapa jadwal tidak muncul di board saya?'],
+        blocks: [
+            { type: 'p', text: 'Buka **Hari ini**. Di bawah jam ada **Agenda**: satu baris per hari, mulai hari ini sampai 6 hari lagi. Hari tanpa apa pun dilewati, kecuali hari ini. **Lewat tenggat** ada di paling atas, dan tugasmu yang belum punya tenggat ada di paling bawah.' },
+            {
+                type: 'table',
+                head: ['Pilihan', 'Isinya'],
+                rows: [
+                    ['Punya saya', 'Tugas yang kamu kerjakan, sub proyek yang kamu pimpin, milestone proyek tempat kamu jadi anggota, dan jadwal yang PIC-nya kamu, yang kamu buat, atau yang untuk semua orang.'],
+                    ['Proyek saya', 'Semua tugas, milestone, dan sub proyek yang jatuh tempo di proyek tempat kamu terlibat, ditambah semua jadwal studio. PM, PD, dan Superadmin melihat semua proyek yang belum selesai (**Semua proyek**).'],
+                ],
+            },
+            { type: 'p', text: 'Setiap baris menulis jenisnya (Tugas, Milestone, Sub proyek, Jadwal), proyeknya, dan PIC-nya: pengerja tugas, lead sub proyek, atau PIC jadwal. Tekan judulnya untuk membuka tugas, sub proyek, atau milestone. Jadwal terbuka sebagai jendela kecil berisi waktu, proyek, PIC, dan catatan.' },
+            {
+                type: 'steps',
+                items: [
+                    'Untuk Project Manager, Project Director, dan Superadmin: tekan **Tambah jadwal** di Agenda, atau buka proyeknya lalu tab **Jadwal**.',
+                    'Pilih **Jenis**. Jenis menentukan apakah jadwal memakai jam dan apakah bisa beberapa hari.',
+                    'Isi judul, tanggal, dan jam bila diminta. Proyek boleh dikosongkan, misalnya untuk rapat studio.',
+                    'Centang **PIC** bila jadwal ini untuk orang tertentu. Kosongkan PIC kalau jadwal ini untuk semua orang.',
+                    'Tekan **Tambah jadwal**. Jadwal langsung tampil di board semua orang yang membuka **Proyek saya**, dan di **Punya saya** untuk PIC-nya dan untuk kamu yang membuatnya.',
+                ],
+            },
+            { type: 'note', title: 'Jenis jadwal', text: 'Superadmin mengatur jenisnya di **Pengaturan**, bagian Proyek, **Jenis jadwal**. Jenis yang sudah dipakai tidak bisa dihapus, tetapi bisa tidak ditawarkan lagi.' },
+        ],
+    },
+    {
         id: 'usul-tugas',
         chapter: 'proyek',
         title: 'Mengusulkan tugas',

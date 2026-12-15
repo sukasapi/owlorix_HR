@@ -2,8 +2,8 @@ import AppShell from '@/layouts/AppShell';
 import { formatLongDate, formatMinutes, formatTime } from '@/lib/format';
 import { useLocale, useT } from '@/lib/i18n';
 import { WeekTargetCard } from '@/components/WeekTarget';
-import type { DayVerdict } from '@/types';
-import { usePoll } from '@inertiajs/react';
+import type { DayVerdict, SharedProps } from '@/types';
+import { usePage, usePoll } from '@inertiajs/react';
 import { CheckCircle, HourglassMedium, Warning } from '@phosphor-icons/react';
 import { useEffect } from 'react';
 import { ClockPanel } from './ClockPanel';
@@ -12,11 +12,13 @@ import { NeedsYou } from './NeedsYou';
 import { useNotificationPermission, useNow, useRepeatingReminder, useWebHeartbeat } from './hooks';
 import { PresenceCard, PromptCard, presenceDue } from './PromptCards';
 import type { MyDayProps, Shift } from './types';
+import { WeekBoard } from './WeekBoard';
 
 /**
  * Hari ini, layout A (docs/desainUI_v2). The date is the page title; the clock panel is the focal point, with
  * Perlu kamu next to it on a wide screen and under it on a phone. Questions that need an answer now (8-hour prompt,
  * "Masih lembur?") sit above both while they wait. Clocking in works here and in the desktop app (docs/02 3.11).
+ * Agenda follows the day line: tasks, milestones, sub projects, and jadwal of the coming week (docs/21).
  */
 export default function MyDay({ summary, day, week, idle_questions }: MyDayProps) {
     const t = useT();
@@ -56,6 +58,8 @@ export default function MyDay({ summary, day, week, idle_questions }: MyDayProps
     );
 
     const hasShifts = summary.shifts.length > 0;
+    const permissions = usePage<SharedProps>().props.auth?.permissions ?? [];
+    const seesProjects = permissions.includes('projects.view') || permissions.includes('projects.manage');
 
     return (
         <AppShell title={t('my-day.title')}>
@@ -83,6 +87,9 @@ export default function MyDay({ summary, day, week, idle_questions }: MyDayProps
             </div>
 
             <DayLine summary={summary} />
+
+            {/* What is due this week, right under the clock: the reason people open Hari ini in the morning (docs/21) */}
+            {seesProjects && <WeekBoard />}
 
             {(week || hasShifts) && (
                 <div className="mt-10 grid items-start gap-10 lg:grid-cols-2 lg:gap-14">
