@@ -33,6 +33,7 @@ export default {
         previous: 'Previous',
         next: 'Next',
         turn: 'Turn the page',
+        image_full: 'Open the full-size image',
     },
     flow: {
         lead: 'The main flows. Each one has a page that explains its steps.',

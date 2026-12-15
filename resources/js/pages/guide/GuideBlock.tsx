@@ -1,3 +1,4 @@
+import { useT } from '@/lib/i18n';
 import { Info } from '@phosphor-icons/react';
 import { Fragment, type ReactNode } from 'react';
 import { FlowDiagram } from './FlowDiagram';
@@ -99,11 +100,23 @@ export function GuideBlock({ block, flows }: { block: Block; flows: Flow[] }): R
             return flow ? <FlowDiagram flow={flow} /> : null;
         }
         case 'image':
-            return (
-                <figure className={`m-0 ${block.wide ? 'max-w-[640px]' : 'max-w-[320px]'}`}>
-                    <img src={block.src} alt={block.alt} loading="lazy" decoding="async" className="block h-auto w-full rounded-md border border-line bg-surface" />
-                    <figcaption className="mt-1.5 text-sm text-muted">{block.caption}</figcaption>
-                </figure>
-            );
+            return <GuideImage block={block} />;
     }
+}
+
+/** A screenshot shrinks to the column, so whole web pages get small: the link under it opens it at full size. */
+function GuideImage({ block }: { block: Extract<Block, { type: 'image' }> }) {
+    const t = useT();
+
+    return (
+        <figure className={`m-0 ${block.wide ? 'max-w-[640px]' : 'max-w-[320px]'}`}>
+            <img src={block.src} alt={block.alt} loading="lazy" decoding="async" className="block h-auto w-full rounded-md border border-line bg-surface" />
+            <figcaption className="mt-1.5 text-sm text-muted">
+                {block.caption}{' '}
+                <a href={block.src} target="_blank" rel="noopener" className="link">
+                    {t('guide.book.image_full')}
+                </a>
+            </figcaption>
+        </figure>
+    );
 }

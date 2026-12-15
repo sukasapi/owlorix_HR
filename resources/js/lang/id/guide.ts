@@ -33,6 +33,7 @@ export default {
         previous: 'Sebelumnya',
         next: 'Berikutnya',
         turn: 'Pindah halaman',
+        image_full: 'Buka gambar ukuran penuh',
     },
     flow: {
         lead: 'Gambar alur utama. Setiap alur punya halaman yang menjelaskan langkahnya.',
