@@ -20,6 +20,11 @@ beforeEach(function () {
     $this->team = Team::factory()->create(['name' => 'Animation', 'lead_user_id' => $this->lead->id]);
     $this->team->members()->attach([$this->person->id, $this->lead->id]);
     $this->person->forceFill(['employee_code' => 'OWL-017'])->save();
+
+    // A recap lists only accounts that existed during the month, so the accounts predate the months reported here
+    foreach ([$this->lead, $this->person, $this->manager, $this->admin] as $user) {
+        $user->forceFill(['created_at' => Desk::time('2026-08-01 08:00')])->save();
+    }
 });
 
 /** Downloads the real file and opens it. */

@@ -3,24 +3,35 @@
 namespace App\Modules\Projects;
 
 use App\Modules\Projects\Models\PipelineStage;
+use App\Modules\Projects\Models\Program;
 use App\Modules\Projects\Models\Project;
 use App\Modules\Projects\Models\ProjectLink;
 use App\Modules\Projects\Models\ProjectMilestone;
+use App\Modules\Projects\Models\ProjectType;
 use App\Modules\Projects\Models\SubProject;
 use App\Modules\Projects\Models\Task;
 use App\Modules\Projects\Models\WorkActivityLog;
 use App\Modules\Projects\Policies\PipelineStagePolicy;
+use App\Modules\Projects\Policies\ProgramPolicy;
 use App\Modules\Projects\Policies\ProjectLinkPolicy;
 use App\Modules\Projects\Policies\ProjectMilestonePolicy;
 use App\Modules\Projects\Policies\ProjectPolicy;
+use App\Modules\Projects\Policies\ProjectTypePolicy;
 use App\Modules\Projects\Policies\SubProjectPolicy;
 use App\Modules\Projects\Policies\TaskPolicy;
 use App\Modules\Projects\Policies\WorkActivityLogPolicy;
+use App\Modules\Projects\Services\TaskNotifier;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\ServiceProvider;
 
 class ProjectsServiceProvider extends ServiceProvider
 {
+    public function register(): void
+    {
+        // One per request: a batch started by a controller must collect what TaskParts::sync adds
+        $this->app->scoped(TaskNotifier::class);
+    }
+
     public function boot(): void
     {
         $this->loadTranslationsFrom(__DIR__.'/lang', 'projects');
@@ -32,5 +43,7 @@ class ProjectsServiceProvider extends ServiceProvider
         Gate::policy(ProjectMilestone::class, ProjectMilestonePolicy::class);
         Gate::policy(PipelineStage::class, PipelineStagePolicy::class);
         Gate::policy(ProjectLink::class, ProjectLinkPolicy::class);
+        Gate::policy(ProjectType::class, ProjectTypePolicy::class);
+        Gate::policy(Program::class, ProgramPolicy::class);
     }
 }

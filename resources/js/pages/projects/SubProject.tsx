@@ -8,13 +8,17 @@ import { Link, router, usePage } from '@inertiajs/react';
 import { Check, Plus } from '@phosphor-icons/react';
 import { useEffect, useId, useRef, useState } from 'react';
 import { BudgetMeter } from './BudgetMeter';
+import { AddStagesDialog } from './AddStagesDialog';
 import { SubProjectDialog } from './SubProjectDialog';
 import { PersonLine, TaskListItem } from './TaskBits';
+import { CellChip } from './TrackBits';
 import { TaskDialog } from './TaskDialog';
 import { ReorderGroup } from './TaskReorder';
 import {
     type AssigneeOption,
     type BudgetData,
+    cellState,
+    formatFieldValue,
     PHASES,
     type PersonOption,
     type ProjectStatus,
@@ -24,6 +28,7 @@ import {
     type TaskPriority,
     type TaskRow,
     type TaskStatus,
+    type TypePart,
 } from './taskTypes';
 
 interface PageProps {
@@ -38,8 +43,21 @@ interface PageProps {
     statuses: ProjectStatus[];
     priorities: TaskPriority[];
     stages: StageOption[];
+    /** Stages of the kind with no task yet; only for someone who may add tasks here */
+    missing_stages: (StageOption & { optional: boolean })[];
+    /** Kinds of sub project of the project type, for the edit form; empty without a type or right to edit */
+    parts: TypePart[];
+    /** The kind is fixed once the sub project has tasks */
+    part_locked: boolean;
     /** Only for people with projects.budget; absent for everyone else. */
     budget?: BudgetData;
+}
+
+const STAGE_PARAM = 'tahap';
+
+function stageFromUrl(): string {
+    if (typeof window === 'undefined') return 'all';
+    return new URLSearchParams(window.location.search).get(STAGE_PARAM) ?? 'all';
 }
 
 /** 'all', 'none' (tasks without a stage), or a stage id as text */
@@ -54,7 +72,7 @@ export default function SubProjectShow() {
     const t = useT();
     const locale = useLocale();
     const { project, sub_project: sub, tasks, can } = props;
-    const [dialog, setDialog] = useState<'task' | 'edit' | null>(null);
+    const [dialog, setDialog] = useState<'task' | 'edit' | 'stages' | null>(null);
     const [showRejected, setShowRejected] = useState(false);
     const [stageFilter, setStageFilter] = useState<StageFilter>('all');
     const [reordering, setReordering] = useState(false);
@@ -63,6 +81,20 @@ export default function SubProjectShow() {
     const [announce, setAnnounce] = useState('');
     const [focusAfterMove, setFocusAfterMove] = useState<{ id: number; direction: 'up' | 'down' } | null>(null);
     const groupsRef = useRef<HTMLDivElement>(null);
+    const partStages = sub.part?.stages ?? [];
+    const allowedStageIds = partStages.length > 0 ? partStages.map((stage) => stage.id) : null;
+    const requiredMissing = props.missing_stages.filter((stage) => !stage.optional).length;
+
+    // A cell of the project's stage grid links here with ?tahap=<id>
+    useEffect(() => setStageFilter(stageFromUrl()), []);
+
+    const chooseStage = (value: string) => {
+        setStageFilter(value);
+        const url = new URL(window.location.href);
+        if (value === 'all') url.searchParams.delete(STAGE_PARAM);
+        else url.searchParams.set(STAGE_PARAM, value);
+        window.history.replaceState(window.history.state, '', url);
+    };
 
     // The filter lists only stages that tasks here use, in pipeline order
     const usedIds = new Set(tasks.map((task) => task.stage?.id).filter((id): id is number => id !== undefined));
@@ -119,7 +151,7 @@ export default function SubProjectShow() {
     };
 
     const toggleReorder = () => {
-        setStageFilter('all');
+        chooseStage('all');
         setMoveFailed(false);
         setReordering((on) => !on);
     };
@@ -138,15 +170,36 @@ export default function SubProjectShow() {
 
             <div className="mt-1 flex flex-wrap items-start justify-between gap-3">
                 <div className="min-w-0">
+                    {sub.group_name && <p className="m-0 text-sm font-semibold text-muted">{sub.group_name}</p>}
                     <h1 className="h1 break-words">{sub.name}</h1>
                     <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-sm text-muted">
                         <PersonLine person={sub.lead} fallback={t('tasks.sub.no_lead')} />
                         <span>{t(`projects.status.${sub.status}`)}</span>
                         {sub.due_date && <span className="num">{t('tasks.sub.due', { date: formatShortDate(sub.due_date, locale) })}</span>}
                     </div>
+                    {(sub.part?.fields ?? []).length > 0 && (
+                        <dl className="m-0 mt-2 flex flex-wrap gap-x-5 gap-y-1 text-sm">
+                            {(sub.part?.fields ?? []).map((field) => {
+                                const value = formatFieldValue(field, sub.field_values?.[String(field.id)], locale, t('projects.fields.yes'));
+                                return (
+                                    <div key={field.id} className="flex gap-1.5">
+                                        <dt className="text-muted">{field.label}</dt>
+                                        <dd className="num m-0 font-semibold">{value || <span className="font-normal text-muted">{t('projects.fields.empty')}</span>}</dd>
+                                    </div>
+                                );
+                            })}
+                        </dl>
+                    )}
                     {sub.description && <p className="m-0 mt-3 max-w-[70ch] whitespace-pre-line">{sub.description}</p>}
                 </div>
                 <div className="flex flex-wrap gap-2">
+                    {props.missing_stages.length > 0 && !showReorder && (
+                        // Only optional stages left (FX on a shot without simulation): offered, but quietly
+                        <button type="button" className={requiredMissing > 0 ? 'btn btn-secondary' : 'btn btn-quiet'} onClick={() => setDialog('stages')}>
+                            <Plus weight="bold" size={18} aria-hidden />
+                            {requiredMissing > 0 ? t('projects.steps.add_missing', { count: requiredMissing }) : t('projects.steps.add_optional')}
+                        </button>
+                    )}
                     {canReorder && (
                         <button type="button" className="btn btn-secondary" aria-pressed={showReorder} onClick={toggleReorder}>
                             {showReorder ? (
@@ -172,6 +225,8 @@ export default function SubProjectShow() {
                     )}
                 </div>
             </div>
+
+            {partStages.length > 0 && <StageStrip part={sub.part as TypePart} tasks={tasks} active={stageFilter} onChoose={(id) => chooseStage(stageFilter === id ? 'all' : id)} />}
 
             {props.budget && (
                 <div className="mt-5 max-w-[560px]">
@@ -218,7 +273,7 @@ export default function SubProjectShow() {
             ) : (
                 <div ref={groupsRef} className="mt-6 flex flex-col gap-7">
                     {usedStages.length > 0 && !showReorder && (
-                        <SelectField className="w-full sm:max-w-[320px]" label={t('tasks.list.filter_stage')} value={stageFilter} onChange={(e) => setStageFilter(e.target.value)}>
+                        <SelectField className="w-full sm:max-w-[320px]" label={t('tasks.list.filter_stage')} value={stageFilter} onChange={(e) => chooseStage(e.target.value)}>
                             <option value="all">{t('tasks.list.filter_all')}</option>
                             {hasUnstaged && <option value="none">{t('tasks.list.filter_none')}</option>}
                             {PHASES.map((phase) => {
@@ -239,7 +294,7 @@ export default function SubProjectShow() {
                     {visible.length === 0 && (
                         <div className="card px-5 py-5">
                             <p className="m-0 font-semibold">{t('tasks.list.filter_empty')}</p>
-                            <button type="button" className="btn btn-quiet btn-sm mt-1 min-h-11 px-0" onClick={() => setStageFilter('all')}>
+                            <button type="button" className="btn btn-quiet btn-sm mt-1 min-h-11 px-0" onClick={() => chooseStage('all')}>
                                 {t('tasks.list.filter_reset')}
                             </button>
                         </div>
@@ -271,13 +326,67 @@ export default function SubProjectShow() {
                     maxAssignees={props.max_assignees}
                     priorities={props.priorities}
                     stages={props.stages}
+                    allowedStageIds={allowedStageIds}
+                    defaultStageId={stageFilter !== 'all' && stageFilter !== 'none' ? Number(stageFilter) : null}
+                    clientStageIds={partStages.filter((stage) => stage.client).map((stage) => stage.id)}
                     onClose={() => setDialog(null)}
                 />
             )}
             {dialog === 'edit' && (
-                <SubProjectDialog projectId={project.id} subProject={sub} leads={props.leads} statuses={props.statuses} budgetMinutes={props.budget?.minutes} onClose={() => setDialog(null)} />
+                <SubProjectDialog
+                    projectId={project.id}
+                    subProject={sub}
+                    leads={props.leads}
+                    statuses={props.statuses}
+                    parts={props.parts}
+                    partLocked={props.part_locked}
+                    budgetMinutes={props.budget?.minutes}
+                    onClose={() => setDialog(null)}
+                />
             )}
+            {dialog === 'stages' && <AddStagesDialog projectId={project.id} subProjectId={sub.id} stages={props.missing_stages} people={props.people} onClose={() => setDialog(null)} />}
         </AppShell>
+    );
+}
+
+/**
+ * The stages of this sub project in pipeline order with where each stands: the clear sequence of steps (docs/18
+ * section 5). "Berikutnya" marks the first stage still to do: not done, not only waiting for the client, and not an
+ * optional stage this sub project does not use. Pressing a stage filters the list to it.
+ */
+function StageStrip({ part, tasks, active, onChoose }: { part: TypePart; tasks: TaskRow[]; active: string; onChoose: (stageId: string) => void }) {
+    const t = useT();
+    const headingId = useId();
+    const live = tasks.filter((task) => task.status !== 'rejected');
+    const states = part.stages.map((stage) => ({ stage, state: cellState(live.filter((task) => task.stage?.id === stage.id)) }));
+    const next = states.find((item) => item.state !== 'done' && item.state !== 'client' && !(item.stage.optional && item.state === 'none'))?.stage.id;
+
+    return (
+        <section aria-labelledby={headingId} className="mt-6">
+            <h2 id={headingId} className="m-0 text-base font-semibold">
+                {t('projects.strip.heading', { part: part.name })}
+            </h2>
+            <ol className="m-0 mt-2 flex list-none flex-wrap gap-2 p-0">
+                {states.map(({ stage, state }, i) => {
+                    const pressed = active === String(stage.id);
+                    return (
+                        <li key={stage.id}>
+                            <button
+                                type="button"
+                                aria-pressed={pressed}
+                                onClick={() => onChoose(String(stage.id))}
+                                className={`flex min-h-11 items-center gap-2 rounded-[var(--radius-sm)] border px-3 py-1.5 text-left ${pressed ? 'border-[var(--primary-bg)] bg-[var(--selected)]' : 'border-line'}`}
+                            >
+                                <span className="num text-sm text-muted">{i + 1}</span>
+                                <span className="text-sm font-semibold">{stage.name}</span>
+                                <CellChip state={state} compact optional={stage.optional} />
+                                {stage.id === next && <span className="text-sm font-semibold text-teal-text">{t('projects.strip.next')}</span>}
+                            </button>
+                        </li>
+                    );
+                })}
+            </ol>
+        </section>
     );
 }
 

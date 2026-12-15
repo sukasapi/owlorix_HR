@@ -4,6 +4,7 @@ namespace App\Modules\Shared\Navigation;
 
 use App\Modules\Identity\Access\Permission;
 use App\Modules\Identity\Models\User;
+use Closure;
 use Illuminate\Support\Facades\Route;
 
 /**
@@ -17,6 +18,18 @@ use Illuminate\Support\Facades\Route;
  */
 class Navigation
 {
+    /** @var array<string, Closure(User): bool> */
+    private static array $conditions = [];
+
+    /**
+     * A module adds a check for one of its items, for a page that depends on more than a permission (Dokumen saya
+     * shows only while recipients may download and the person has a document). Registered in the module's provider.
+     */
+    public static function condition(string $key, Closure $check): void
+    {
+        self::$conditions[$key] = $check;
+    }
+
     /**
      * @return list<array{group: string, items: list<array<string, mixed>>}>
      */
@@ -30,6 +43,8 @@ class Navigation
                 ['key' => 'overtime', 'route' => 'overtime.mine', 'permissions' => [Permission::ClockIn]],
                 ['key' => 'leave', 'route' => 'leave.mine', 'permissions' => [Permission::RequestLeave]],
                 ['key' => 'activity_log', 'route' => 'activity.index', 'permissions' => [Permission::LogActivity]],
+                // Documents issued to the person; shown only while the Documents module says so (see condition())
+                ['key' => 'my_documents', 'route' => 'documents.mine', 'permissions' => []],
             ]],
             ['group' => 'team', 'items' => [
                 // Tabs: the live board, PC diam with the lead's review, and the team's work logs
@@ -58,19 +73,28 @@ class Navigation
                 ]],
             ]],
             ['group' => 'more', 'items' => [
+                // Pengaturan in three blocks (owner 2026-12-15): Dokumen, Sistem, Proyek. Issuing documents sits here too:
+                // it is occasional office work, and the three groups above already hold twelve pages (DESIGN.md)
                 ['key' => 'settings', 'route' => 'settings.index', 'children' => [
-                    ['key' => 'people', 'section' => 'people', 'route' => 'admin.people.index', 'permissions' => [Permission::ManageUsers]],
-                    ['key' => 'teams', 'section' => 'people', 'route' => 'admin.teams.index', 'permissions' => [Permission::ManageTeams]],
-                    ['key' => 'devices', 'section' => 'people', 'route' => 'admin.devices.index', 'permissions' => [Permission::ManageDevices]],
+                    ['key' => 'documents', 'section' => 'documents', 'route' => 'documents.index', 'permissions' => [Permission::IssueDocuments]],
+                    ['key' => 'interns', 'section' => 'documents', 'route' => 'documents.interns', 'permissions' => [Permission::IssueDocuments]],
+                    ['key' => 'document_templates', 'section' => 'documents', 'route' => 'documents.templates.index', 'permissions' => [Permission::ManageDocumentTemplates]],
+                    ['key' => 'document_settings', 'section' => 'documents', 'route' => 'admin.documents.settings.edit', 'permissions' => [Permission::ManageSettings]],
+                    ['key' => 'people', 'section' => 'system', 'route' => 'admin.people.index', 'permissions' => [Permission::ManageUsers]],
+                    ['key' => 'teams', 'section' => 'system', 'route' => 'admin.teams.index', 'permissions' => [Permission::ManageTeams]],
+                    ['key' => 'devices', 'section' => 'system', 'route' => 'admin.devices.index', 'permissions' => [Permission::ManageDevices]],
                     // Only while IMPOSTER_MODE is on; otherwise the route answers 404 and the item would lead nowhere
-                    ['key' => 'imposter', 'section' => 'people', 'route' => 'imposter.index', 'permissions' => [Permission::ImpersonateUsers], 'config' => 'owlorix.imposter.enabled'],
-                    ['key' => 'corrections', 'section' => 'work', 'route' => 'corrections.index', 'permissions' => [Permission::ApplyCorrections]],
-                    ['key' => 'leave_admin', 'section' => 'work', 'route' => 'admin.leave.index', 'permissions' => [Permission::ManageLeave]],
-                    ['key' => 'pipeline', 'section' => 'work', 'route' => 'admin.pipeline.index', 'permissions' => [Permission::ManagePipeline]],
-                    ['key' => 'rules', 'section' => 'work', 'route' => 'admin.settings.edit', 'permissions' => [Permission::ManageSettings]],
-                    ['key' => 'app_settings', 'section' => 'work', 'route' => 'admin.app-settings.edit', 'permissions' => [Permission::ManageSettings]],
-                    ['key' => 'audit', 'section' => 'oversight', 'route' => 'admin.audit.index', 'permissions' => [Permission::ViewAuditLog]],
-                    ['key' => 'activity_monitor', 'section' => 'oversight', 'route' => 'admin.activity.index', 'permissions' => [Permission::ViewActivityMonitor]],
+                    ['key' => 'imposter', 'section' => 'system', 'route' => 'imposter.index', 'permissions' => [Permission::ImpersonateUsers], 'config' => 'owlorix.imposter.enabled'],
+                    ['key' => 'corrections', 'section' => 'system', 'route' => 'corrections.index', 'permissions' => [Permission::ApplyCorrections]],
+                    ['key' => 'leave_admin', 'section' => 'system', 'route' => 'admin.leave.index', 'permissions' => [Permission::ManageLeave]],
+                    ['key' => 'rules', 'section' => 'system', 'route' => 'admin.settings.edit', 'permissions' => [Permission::ManageSettings]],
+                    ['key' => 'app_settings', 'section' => 'system', 'route' => 'admin.app-settings.edit', 'permissions' => [Permission::ManageSettings]],
+                    ['key' => 'audit', 'section' => 'system', 'route' => 'admin.audit.index', 'permissions' => [Permission::ViewAuditLog]],
+                    ['key' => 'activity_monitor', 'section' => 'system', 'route' => 'admin.activity.index', 'permissions' => [Permission::ViewActivityMonitor]],
+                    ['key' => 'project_types', 'section' => 'project', 'route' => 'admin.project-types.index', 'permissions' => [Permission::ManageProjects]],
+                    ['key' => 'pipeline', 'section' => 'project', 'route' => 'admin.pipeline.index', 'permissions' => [Permission::ManagePipeline]],
+                    // Kinds of jadwal on the week board (docs/21): Superadmin decides them (owner, 2026-12-15)
+                    ['key' => 'schedule_types', 'section' => 'project', 'route' => 'admin.schedule-types.index', 'permissions' => [Permission::ManageSettings]],
                 ]],
                 // No permissions: everyone who is signed in reads the guide
                 ['key' => 'guide', 'route' => 'guide.index', 'permissions' => []],
@@ -138,7 +162,8 @@ class Navigation
         return Route::has($item['route'])
             && ($item['permissions'] === [] || collect($item['permissions'])->contains(fn (Permission $p) => $user->hasPermission($p)))
             && ! (isset($item['unless']) && $user->hasPermission($item['unless']))
-            && (! isset($item['config']) || (bool) config($item['config']));
+            && (! isset($item['config']) || (bool) config($item['config']))
+            && (! isset(self::$conditions[$item['key']]) || (self::$conditions[$item['key']])($user));
     }
 
     /**

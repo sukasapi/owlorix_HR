@@ -18,6 +18,11 @@ beforeEach(function () {
 
     $this->team = Team::factory()->create(['name' => 'Animation', 'lead_user_id' => $this->lead->id]);
     $this->team->members()->attach([$this->person->id, $this->lead->id]);
+
+    // A recap lists only accounts that existed during the month, so the accounts predate the months reported here
+    foreach ([$this->lead, $this->person, $this->admin] as $user) {
+        $user->forceFill(['created_at' => Desk::time('2026-08-01 08:00')])->save();
+    }
 });
 
 function reportRowFor(MonthlyRecap $recap, $viewer, string $month, int $userId, string $at): PersonRow

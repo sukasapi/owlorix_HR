@@ -27,6 +27,8 @@ enum Permission: string
     case ManageBudgets = 'projects.budget';
     // Studio production pipeline: the stages tasks move through (docs/14)
     case ManagePipeline = 'pipeline.manage';
+    // Jadwal on the studio's week, with or without a project (docs/21): Project Manager, Project Director, Superadmin
+    case ManageSchedules = 'schedules.manage';
 
     // Leave (docs/14): everyone who clocks in asks, a Team Lead decides for their team, PM and PD for anyone
     case RequestLeave = 'leave.request';
@@ -35,6 +37,9 @@ enum Permission: string
 
     // Monitor kerja and Beban kerja; OverseeProjects widens the scope from own teams to the whole studio
     case ViewWorkMonitor = 'monitoring.work';
+
+    // Documents (docs/20): interns' data and scores, issuing, downloading, and revoking documents (owner: Superadmin and Project Director)
+    case IssueDocuments = 'documents.issue';
 
     // Superadmin
     case ManageUsers = 'users.manage';
@@ -53,4 +58,6 @@ enum Permission: string
     case ViewAppUsage = 'monitoring.app_usage';
     // Leave types, yearly quotas, and every request
     case ManageLeave = 'leave.manage';
+    // Templates and images of the document builder (docs/20)
+    case ManageDocumentTemplates = 'documents.templates';
 }

@@ -4,6 +4,7 @@ namespace App\Modules\Projects\Http\Requests;
 
 use App\Modules\Projects\Enums\TaskPriority;
 use App\Modules\Projects\Models\PipelineStage;
+use App\Modules\Projects\Models\SubProject;
 use App\Modules\Projects\Models\Task;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -34,24 +35,47 @@ class TaskRequest extends FormRequest
             'due_date' => ['nullable', 'date_format:Y-m-d'],
             'estimate_hours' => ['nullable', 'numeric', 'min:0.25', 'max:999'],
             'evidence_required' => ['sometimes', 'boolean'],
+            'client_review' => ['sometimes', 'boolean'],
             'stage_id' => ['nullable', 'integer', Rule::exists('pipeline_stages', 'id')],
         ];
     }
 
-    /** New stage values must be active; a task may keep a stage that was switched off after it was set. */
+    /**
+     * New stage values must be active; a task may keep a stage that was switched off after it was set. In a sub
+     * project whose kind has stages (docs/18) the stage is required and must be one of the kind's; an edit without
+     * the field keeps the stage.
+     */
     public function after(): array
     {
         return [function (Validator $validator) {
-            $stageId = $this->input('stage_id');
-
-            if ($validator->errors()->has('stage_id') || blank($stageId)) {
+            if ($validator->errors()->has('stage_id')) {
                 return;
             }
 
+            $stageId = $this->input('stage_id');
             /** @var Task|null $task */
             $task = $this->route('task');
+            $keeps = $task !== null && ! blank($stageId) && (int) $task->stage_id === (int) $stageId;
 
-            if ($task !== null && (int) $task->stage_id === (int) $stageId) {
+            /** @var SubProject|null $subProject */
+            $subProject = $this->route('subProject') ?? $task?->subProject;
+            $allowed = $subProject?->allowedStageIds();
+
+            if ($allowed !== null && ($task === null || $this->has('stage_id'))) {
+                if (blank($stageId)) {
+                    $validator->errors()->add('stage_id', __('projects::messages.stage_required'));
+
+                    return;
+                }
+
+                if (! $keeps && ! in_array((int) $stageId, $allowed, true)) {
+                    $validator->errors()->add('stage_id', __('projects::messages.stage_not_in_part', ['part' => $subProject->part->name]));
+
+                    return;
+                }
+            }
+
+            if (blank($stageId) || $keeps) {
                 return;
             }
 

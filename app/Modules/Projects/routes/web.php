@@ -4,8 +4,10 @@ use App\Modules\Identity\Access\Permission;
 use App\Modules\Projects\Http\Controllers\ActivityLogController;
 use App\Modules\Projects\Http\Controllers\MilestoneController;
 use App\Modules\Projects\Http\Controllers\PipelineStageController;
+use App\Modules\Projects\Http\Controllers\ProgramController;
 use App\Modules\Projects\Http\Controllers\ProjectController;
 use App\Modules\Projects\Http\Controllers\ProjectLinkController;
+use App\Modules\Projects\Http\Controllers\ProjectTypeController;
 use App\Modules\Projects\Http\Controllers\SubProjectController;
 use App\Modules\Projects\Http\Controllers\TaskController;
 use Illuminate\Support\Facades\Route;
@@ -24,9 +26,15 @@ Route::middleware(['auth', 'password.changed'])->group(function () {
             Route::scopeBindings()->group(function () {
                 Route::get('/{project}/sub/{subProject}', [SubProjectController::class, 'show'])->name('sub.show');
                 Route::post('/{project}/sub/{subProject}/tugas', [TaskController::class, 'store'])->name('tasks.store');
+                // One task per missing stage of the sub project's kind (docs/18); the policy allows the lead
+                Route::post('/{project}/sub/{subProject}/tahap', [SubProjectController::class, 'addStages'])->name('sub.stages');
             });
 
             Route::middleware('permission:'.Permission::ManageProjects->value)->group(function () {
+                // Programs are made from the project form (docs/18 section 9.1)
+                Route::put('/program/{program}', [ProgramController::class, 'update'])->name('programs.update');
+                Route::delete('/program/{program}', [ProgramController::class, 'destroy'])->name('programs.destroy');
+
                 Route::post('/', [ProjectController::class, 'store'])->name('store');
                 Route::put('/{project}', [ProjectController::class, 'update'])->name('update');
                 Route::post('/{project}/anggota', [ProjectController::class, 'assign'])->name('assign');
@@ -70,7 +78,20 @@ Route::middleware(['auth', 'password.changed'])->group(function () {
                 Route::post('/{task}/mulai', [TaskController::class, 'start'])->name('start');
                 Route::post('/{task}/kirim', [TaskController::class, 'submit'])->middleware('throttle:30,1')->name('submit');
                 Route::post('/{task}/review', [TaskController::class, 'review'])->name('review');
+                // The client's decision on work the lead approved (docs/18 section 9.5)
+                Route::post('/{task}/klien', [TaskController::class, 'client'])->name('client');
             });
+        });
+
+    // Jenis proyek (docs/18): Team Lead and up
+    Route::middleware('permission:'.Permission::ManageProjects->value)
+        ->prefix('admin/jenis-proyek')
+        ->name('admin.project-types.')
+        ->group(function () {
+            Route::get('/', [ProjectTypeController::class, 'index'])->name('index');
+            Route::post('/', [ProjectTypeController::class, 'store'])->name('store');
+            Route::put('/{type}', [ProjectTypeController::class, 'update'])->name('update');
+            Route::delete('/{type}', [ProjectTypeController::class, 'destroy'])->name('destroy');
         });
 
     // Pipeline produksi (docs/14 3.1): Project Director and Superadmin

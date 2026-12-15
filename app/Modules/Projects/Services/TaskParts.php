@@ -19,7 +19,10 @@ use Carbon\CarbonImmutable;
  */
 class TaskParts
 {
-    public function __construct(private readonly Auditor $auditor) {}
+    public function __construct(
+        private readonly Auditor $auditor,
+        private readonly TaskNotifier $notifier,
+    ) {}
 
     /**
      * The status table of docs/15 section 2, first matching row wins.
@@ -80,6 +83,12 @@ class TaskParts
             'completed_at' => $next === TaskStatus::Done ? ($wasDone && $task->completed_at !== null ? $task->completed_at : now()) : null,
         ]);
 
+        // Work that runs again needs the client's approval again (docs/18 section 9.5). The note that came with
+        // that approval goes too; a note from a revision request (no approval) stays for the people working on it.
+        if ($next !== TaskStatus::Done && $task->client_approved_at !== null) {
+            $task->forceFill(['client_approved_at' => null, 'client_approved_by' => null, 'client_note' => null]);
+        }
+
         if ($task->isDirty()) {
             $task->save();
         }
@@ -90,6 +99,7 @@ class TaskParts
     /**
      * Makes the assignees exactly $userIds. A new person gets an open part (a finished task runs again); a removed
      * person loses their part and their running timer on this task stops now. Their sessions stay, without a log.
+     * Everyone added is told, except the person who added them (docs/19 section 2).
      *
      * @param  list<int>  $userIds
      * @return bool whether the list changed
@@ -125,6 +135,7 @@ class TaskParts
 
         $task->unsetRelation('assignees');
         $this->recompute($task);
+        $this->notifier->assigned($task, $added, $by);
 
         if ($audit) {
             $this->auditor->record('task.assignees_changed', $task, ['assignee_ids' => $before], [

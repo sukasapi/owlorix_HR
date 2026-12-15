@@ -6,8 +6,10 @@ import { Link, usePage } from '@inertiajs/react';
 import { ArrowCounterClockwise, CaretDoubleUp, CaretUp, CheckCircle, CircleDashed, HourglassMedium, Paperclip } from '@phosphor-icons/react';
 import { type AssigneeName, PART_CHIP, STATUS_CHIP, studioToday, type PartStatus, type TaskPriority, type TaskRow, type TaskStatus } from './taskTypes';
 
-export function StatusChip({ status }: { status: TaskStatus }) {
+/** A done task the client still has to approve reads "Menunggu klien" instead of "Selesai" (docs/18 section 9.5). */
+export function StatusChip({ status, client = null }: { status: TaskStatus; client?: 'waiting' | 'approved' | null }) {
     const t = useT();
+    if (status === 'done' && client === 'waiting') return <span className="chip chip-info">{t('tasks.client.status_waiting')}</span>;
     return <span className={`chip ${STATUS_CHIP[status]}`}>{t(`tasks.status.${status}`)}</span>;
 }
 
@@ -139,7 +141,7 @@ export function TaskListItem({ task, showPlace = false, showStatus = true }: { t
             </div>
             <div className="flex flex-wrap items-center gap-3 sm:flex-none sm:justify-end">
                 <AssigneeStack people={task.assignees} fallback={t('tasks.list.unassigned')} />
-                {showStatus && <StatusChip status={task.status} />}
+                {showStatus && <StatusChip status={task.status} client={task.client} />}
                 {showMine && task.my_part && <PartChip status={task.my_part} label={t('tasks.list.my_part')} />}
             </div>
         </li>

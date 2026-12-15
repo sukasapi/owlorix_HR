@@ -25,9 +25,12 @@ function stageOrder(string $phase): array
 
 describe('pipeline admin', function () {
     it('seeds the default stages in pipeline order', function () {
-        expect(PipelineStage::query()->count())->toBe(16)
-            ->and(stageOrder('pre_production'))->toBe(['Naskah', 'Desain karakter', 'Storyboard', 'Animatic'])
-            ->and(stageOrder('post_production'))->toBe(['Compositing', 'Editing', 'Sound', 'Color grading']);
+        // 16 animation stages (docs/14) plus the 14 the project types brought (docs/18), the studio ones placed
+        // where the studio trackers have them
+        expect(PipelineStage::query()->count())->toBe(30)
+            ->and(stageOrder('pre_production'))->toBe(['Naskah', 'Standar produksi', 'Shotlist', 'Desain karakter', 'Storyboard', 'Animatic', 'Scoring', 'Brief', 'Konsep', 'Wireframe'])
+            ->and(stageOrder('production'))->toBe(['Modeling', 'Texturing', 'Rigging', 'Layout', 'Animasi', 'FX', 'Lighting', 'Render', 'LRC', 'Desain', 'Desain UI', 'Development'])
+            ->and(stageOrder('post_production'))->toBe(['Compositing', 'Editing', 'Sound', 'Color grading', 'QC', 'Revisi', 'QA', 'File final']);
     });
 
     it('is open to Project Directors and Superadmins only', function () {
@@ -42,7 +45,7 @@ describe('pipeline admin', function () {
                 ->assertInertia(fn ($page) => $page->component('admin/pipeline/Index')
                     ->has('phases', 3)
                     ->where('phases.0.key', 'pre_production')
-                    ->has('phases.1.stages', 8)
+                    ->has('phases.1.stages', 12)
                     ->where('phases.1.stages.0.name', 'Modeling')
                     ->where('phases.1.stages.0.tasks_count', 0));
         }
@@ -54,8 +57,8 @@ describe('pipeline admin', function () {
         $this->actingAs($director)->post(route('admin.pipeline.store'), ['name' => '  Previz ', 'phase' => 'pre_production'])
             ->assertSessionHasNoErrors();
 
-        expect(stageOrder('pre_production'))->toBe(['Naskah', 'Desain karakter', 'Storyboard', 'Animatic', 'Previz'])
-            ->and(AuditLog::query()->where('action', 'pipeline.stage_created')->first()->after)->toMatchArray(['phase' => 'pre_production', 'name' => 'Previz', 'sort' => 5]);
+        expect(stageOrder('pre_production'))->toBe(['Naskah', 'Standar produksi', 'Shotlist', 'Desain karakter', 'Storyboard', 'Animatic', 'Scoring', 'Brief', 'Konsep', 'Wireframe', 'Previz'])
+            ->and(AuditLog::query()->where('action', 'pipeline.stage_created')->first()->after)->toMatchArray(['phase' => 'pre_production', 'name' => 'Previz', 'sort' => 11]);
 
         $this->actingAs($director)->post(route('admin.pipeline.store'), ['name' => 'Rigging', 'phase' => 'post_production'])
             ->assertSessionHasErrors('name');
@@ -87,19 +90,19 @@ describe('pipeline admin', function () {
         $admin = userWithRole(Role::Superadmin);
 
         $this->actingAs($admin)->post(route('admin.pipeline.move', stageNamed('Storyboard')), ['direction' => 'up'])->assertRedirect();
-        expect(stageOrder('pre_production'))->toBe(['Naskah', 'Storyboard', 'Desain karakter', 'Animatic']);
+        expect(stageOrder('pre_production'))->toBe(['Naskah', 'Standar produksi', 'Shotlist', 'Storyboard', 'Desain karakter', 'Animatic', 'Scoring', 'Brief', 'Konsep', 'Wireframe']);
 
         $this->actingAs($admin)->post(route('admin.pipeline.move', stageNamed('Naskah')), ['direction' => 'down']);
-        expect(stageOrder('pre_production'))->toBe(['Storyboard', 'Naskah', 'Desain karakter', 'Animatic']);
+        expect(stageOrder('pre_production'))->toBe(['Standar produksi', 'Naskah', 'Shotlist', 'Storyboard', 'Desain karakter', 'Animatic', 'Scoring', 'Brief', 'Konsep', 'Wireframe']);
 
         $log = AuditLog::query()->where('action', 'pipeline.stage_reordered')->latest('id')->firstOrFail();
         expect($log->after['phase'])->toBe('pre_production')
             ->and($log->after['order'])->toBe(PipelineStage::query()->where('phase', 'pre_production')->orderBy('sort')->pluck('id')->all());
 
         // The edges stay put, and other phases are untouched
-        $this->actingAs($admin)->post(route('admin.pipeline.move', stageNamed('Storyboard')), ['direction' => 'up']);
-        $this->actingAs($admin)->post(route('admin.pipeline.move', stageNamed('Animatic')), ['direction' => 'down']);
-        expect(stageOrder('pre_production'))->toBe(['Storyboard', 'Naskah', 'Desain karakter', 'Animatic'])
+        $this->actingAs($admin)->post(route('admin.pipeline.move', stageNamed('Standar produksi')), ['direction' => 'up']);
+        $this->actingAs($admin)->post(route('admin.pipeline.move', stageNamed('Wireframe')), ['direction' => 'down']);
+        expect(stageOrder('pre_production'))->toBe(['Standar produksi', 'Naskah', 'Shotlist', 'Storyboard', 'Desain karakter', 'Animatic', 'Scoring', 'Brief', 'Konsep', 'Wireframe'])
             ->and(stageOrder('production')[0])->toBe('Modeling')
             ->and(AuditLog::query()->where('action', 'pipeline.stage_reordered')->count())->toBe(2);
 
@@ -220,9 +223,9 @@ describe('stages on tasks', function () {
         $expected = ['id' => $stage->id, 'name' => 'Animasi', 'phase' => 'production', 'is_active' => true];
 
         $this->actingAs($this->member)->get(route('projects.sub.show', [$this->project, $this->sub]))
-            ->assertInertia(fn ($page) => $page->where('tasks.0.stage', $expected)->has('stages', 16)->where('stages.0.name', 'Naskah'));
+            ->assertInertia(fn ($page) => $page->where('tasks.0.stage', $expected)->has('stages', 30)->where('stages.0.name', 'Naskah'));
         $this->actingAs($this->member)->get(route('tasks.show', $task))
-            ->assertInertia(fn ($page) => $page->where('task.stage', $expected)->has('stages', 16));
+            ->assertInertia(fn ($page) => $page->where('task.stage', $expected)->has('stages', 30));
         $this->actingAs($this->member)->get(route('projects.mine'))
             ->assertInertia(fn ($page) => $page->where('my_tasks.0.stage', $expected));
     });

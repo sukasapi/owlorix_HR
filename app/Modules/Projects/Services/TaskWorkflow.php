@@ -38,6 +38,7 @@ class TaskWorkflow
         private readonly TaskTimer $timer,
         private readonly TaskParts $parts,
         private readonly Auditor $auditor,
+        private readonly TaskNotifier $notifier,
     ) {}
 
     /**
@@ -68,6 +69,7 @@ class TaskWorkflow
                 'status' => $task->status->value,
                 'assignee_ids' => $this->parts->ids($task),
             ]);
+            $this->notifier->proposalDecided($task, $lead, true, $note);
         });
     }
 
@@ -84,6 +86,7 @@ class TaskWorkflow
                 'decision_note' => $note,
             ])->save();
             $this->auditor->record('task.proposal_rejected', $task, ['status' => TaskStatus::Proposed->value], ['status' => $task->status->value, 'note' => $note]);
+            $this->notifier->proposalDecided($task, $lead, false, $note);
         });
     }
 
@@ -159,6 +162,7 @@ class TaskWorkflow
                     'submission_id' => $submission->id,
                     'work_logs' => $logs,
                 ]);
+                $this->notifier->readyForReview($task, $user);
 
                 return $logs;
             });
@@ -208,6 +212,45 @@ class TaskWorkflow
                 'submission_id' => $locked->id,
                 'note' => $note,
             ]);
+            $this->notifier->reviewed($task, (int) $locked->submitted_by, $lead, $review === ReviewStatus::Approved, $note);
+        });
+    }
+
+    /** The client approved work the lead had approved; the task stays done (docs/18 section 9.5). */
+    public function clientApprove(User $lead, Task $task, ?string $note): void
+    {
+        DB::transaction(function () use ($lead, $task, $note) {
+            $this->parts->lock($task);
+            abort_unless(Gate::forUser($lead)->allows('client', $task), 403);
+
+            $task->forceFill(['client_approved_at' => now(), 'client_approved_by' => $lead->id, 'client_note' => $note])->save();
+            $this->auditor->record('task.client_approved', $task, ['client' => 'waiting'], ['client' => 'approved', 'note' => $note]);
+            $this->notifier->client($task, $lead, true, $note);
+        });
+    }
+
+    /**
+     * The client asked for changes: every approved part goes back to changes requested, so the people on the task
+     * work on it and send evidence again, and the lead reviews it before it goes to the client again.
+     */
+    public function clientChanges(User $lead, Task $task, string $note): void
+    {
+        DB::transaction(function () use ($lead, $task, $note) {
+            $this->parts->lock($task);
+            abort_unless(Gate::forUser($lead)->allows('client', $task), 403);
+
+            $task->forceFill(['client_note' => $note])->save();
+            TaskAssignee::query()->where('task_id', $task->id)->where('part_status', PartStatus::Approved)
+                ->update(['part_status' => PartStatus::ChangesRequested->value, 'updated_at' => now()]);
+            $task->unsetRelation('assignees');
+            $this->parts->recompute($task);
+
+            $this->auditor->record('task.client_changes', $task, ['status' => TaskStatus::Done->value, 'client' => 'waiting'], [
+                'status' => $task->status->value,
+                'client' => 'changes',
+                'note' => $note,
+            ]);
+            $this->notifier->client($task, $lead, false, $note);
         });
     }
 

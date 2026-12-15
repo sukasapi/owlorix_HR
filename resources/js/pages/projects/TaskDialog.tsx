@@ -17,6 +17,7 @@ export interface TaskFormValues {
     due_date: string | null;
     estimate_minutes: number | null;
     evidence_required: boolean;
+    client_review: boolean;
 }
 
 interface Props {
@@ -33,17 +34,28 @@ interface Props {
     priorities: TaskPriority[];
     /** Every pipeline stage; the picker offers active ones plus the task's own stage if it was switched off. */
     stages: StageOption[];
+    /**
+     * The stages of the sub project's kind (docs/18). When set, a stage is required and only these (plus the task's
+     * current one) are offered; null leaves the stage free, as in sub projects without a kind.
+     */
+    allowedStageIds?: number[] | null;
+    /** Preselected stage for a new task, for example the stage the list is filtered to */
+    defaultStageId?: number | null;
+    /** Stages of the kind the client approves after the lead; picking one ticks "client approves" */
+    clientStageIds?: number[];
     onClose: () => void;
 }
 
-export function TaskDialog({ mode, lead, projectId, subProjectId, task, people, maxAssignees, priorities, stages, onClose }: Props) {
+export function TaskDialog({ mode, lead, projectId, subProjectId, task, people, maxAssignees, priorities, stages, allowedStageIds = null, defaultStageId = null, clientStageIds = [], onClose }: Props) {
     const t = useT();
     const titleId = useId();
+    const initialStage = task?.stage_id ? String(task.stage_id) : defaultStageId !== null && (allowedStageIds === null || allowedStageIds.includes(defaultStageId)) ? String(defaultStageId) : '';
     const form = useForm({
         title: task?.title ?? '',
         description: task?.description ?? '',
         priority: task?.priority ?? ('normal' as TaskPriority),
-        stage_id: task?.stage_id ? String(task.stage_id) : '',
+        stage_id: initialStage,
+        client_review: task?.client_review ?? clientStageIds.includes(Number(initialStage)),
         assignee_ids: task?.assignee_ids ?? ([] as number[]),
         due_date: task?.due_date ?? '',
         estimate_hours: task?.estimate_minutes ? String(Math.round((task.estimate_minutes / 60) * 100) / 100) : '',
@@ -52,9 +64,11 @@ export function TaskDialog({ mode, lead, projectId, subProjectId, task, people, 
 
     const submit = (event: FormEvent) => {
         event.preventDefault();
-        form.transform(({ assignee_ids, ...data }) => ({
+        form.transform(({ assignee_ids, client_review, ...data }) => ({
             ...data,
             ...(lead && (mode !== 'edit' || !sameIds(assignee_ids, task?.assignee_ids ?? [])) ? { assignee_ids } : {}),
+            // A proposer does not choose it; the server takes what the kind says for the stage
+            ...(lead ? { client_review } : {}),
             stage_id: data.stage_id === '' ? null : Number(data.stage_id),
             due_date: data.due_date || null,
             estimate_hours: data.estimate_hours === '' ? null : data.estimate_hours,
@@ -64,7 +78,8 @@ export function TaskDialog({ mode, lead, projectId, subProjectId, task, people, 
         else form.post(route('projects.tasks.store', [projectId, subProjectId]), options);
     };
 
-    const pickable = stages.filter((stage) => stage.is_active || stage.id === task?.stage_id);
+    const required = allowedStageIds !== null;
+    const pickable = stages.filter((stage) => stage.id === task?.stage_id || (stage.is_active && (allowedStageIds === null || allowedStageIds.includes(stage.id))));
 
     const heading = mode === 'edit' ? t('tasks.form.edit_title') : mode === 'propose' ? t('tasks.form.propose_title') : t('tasks.form.create_title');
     const submitLabel = mode === 'edit' ? t('tasks.form.submit_edit') : mode === 'propose' ? t('tasks.form.submit_propose') : t('tasks.form.submit_create');
@@ -104,9 +119,20 @@ export function TaskDialog({ mode, lead, projectId, subProjectId, task, people, 
                         onChange={(e) => form.setData('description', e.target.value)}
                         error={form.errors.description}
                     />
-                    {pickable.length > 0 && (
-                        <SelectField label={t('tasks.form.stage')} help={t('tasks.form.stage_help')} value={form.data.stage_id} onChange={(e) => form.setData('stage_id', e.target.value)} error={form.errors.stage_id}>
-                            <option value="">{t('tasks.form.stage_none')}</option>
+                    {(pickable.length > 0 || required) && (
+                        <SelectField
+                            label={required ? t('tasks.form.stage_required') : t('tasks.form.stage')}
+                            help={required ? t('tasks.form.stage_required_help') : t('tasks.form.stage_help')}
+                            required={required}
+                            value={form.data.stage_id}
+                            onChange={(e) => {
+                                const value = e.target.value;
+                                // A new stage brings what the kind says about client approval; the lead can still change it
+                                form.setData((data) => ({ ...data, stage_id: value, client_review: clientStageIds.length > 0 ? clientStageIds.includes(Number(value)) : data.client_review }));
+                            }}
+                            error={form.errors.stage_id}
+                        >
+                            <option value="">{required ? t('tasks.form.stage_pick') : t('tasks.form.stage_none')}</option>
                             {PHASES.map((phase) => {
                                 const inPhase = pickable.filter((stage) => stage.phase === phase);
                                 if (inPhase.length === 0) return null;
@@ -158,6 +184,13 @@ export function TaskDialog({ mode, lead, projectId, subProjectId, task, people, 
                                 <span>
                                     <span className="font-semibold">{t('tasks.form.evidence_required')}</span>
                                     <span className="help block">{t('tasks.form.evidence_required_help')}</span>
+                                </span>
+                            </label>
+                            <label className="flex min-h-11 cursor-pointer items-start gap-3">
+                                <input type="checkbox" className="mt-1 size-5 flex-none accent-[var(--primary-bg)]" checked={form.data.client_review} onChange={(e) => form.setData('client_review', e.target.checked)} />
+                                <span>
+                                    <span className="font-semibold">{t('tasks.form.client_review')}</span>
+                                    <span className="help block">{t('tasks.form.client_review_help')}</span>
                                 </span>
                             </label>
                         </>

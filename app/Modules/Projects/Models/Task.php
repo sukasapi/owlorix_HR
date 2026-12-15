@@ -31,6 +31,7 @@ class Task extends Model
         'due_date',
         'estimate_minutes',
         'evidence_required',
+        'client_review',
         'decided_by',
         'decided_at',
         'decision_note',
@@ -45,6 +46,8 @@ class Task extends Model
             'position' => 'integer',
             'due_date' => 'date:Y-m-d',
             'evidence_required' => 'boolean',
+            'client_review' => 'boolean',
+            'client_approved_at' => 'datetime',
             'decided_at' => 'datetime',
             'completed_at' => 'datetime',
         ];
@@ -91,6 +94,20 @@ class Task extends Model
         }
 
         return $this->parts()->where('user_id', $id)->first();
+    }
+
+    /**
+     * Done by the studio but not yet approved by the client (docs/18 section 9.5). Leaving done clears the client's
+     * approval (TaskParts::recompute), so a task that runs again waits for the client again.
+     */
+    public function awaitsClient(): bool
+    {
+        return $this->client_review && $this->status === TaskStatus::Done && $this->client_approved_at === null;
+    }
+
+    public function clientApprover(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'client_approved_by');
     }
 
     public function creator(): BelongsTo

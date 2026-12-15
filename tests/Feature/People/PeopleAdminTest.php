@@ -43,7 +43,7 @@ describe('authorization', function () {
             ->assertOk()
             ->assertInertia(fn ($page) => $page
                 ->component('admin/people/Index')
-                ->where('nav', fn ($nav) => navChildren($nav, 'settings')->first() === 'people'));
+                ->where('nav', fn ($nav) => navChildren($nav, 'settings')->contains('people')));
     });
 
     it('refuses employees and management everywhere on the people pages', function (Role $role) {

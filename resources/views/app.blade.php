@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 @php
-    $theme = auth()->user()?->theme ?? 'system';
+    $theme = auth()->user()?->theme ?? 'light';
     $brand = app(\App\Modules\Shared\Branding\Branding::class);
     $appName = $brand->get('app_name');
 @endphp

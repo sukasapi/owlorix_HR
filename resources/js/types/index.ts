@@ -73,6 +73,8 @@ export interface SharedProps {
     nav: NavGroup[];
     /** Counts next to nav items, keyed by nav item key (for example `approvals`). */
     nav_badges?: Partial<Record<string, number>>;
+    /** Unread notifications, the number on the bell (docs/19) */
+    inbox_unread?: number;
     flash: { status?: string; issued_credentials?: IssuedCredentials };
     errors: Record<string, string>;
     [key: string]: unknown;

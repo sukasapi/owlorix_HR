@@ -30,7 +30,7 @@ class UserFactory extends Factory
             'must_change_password' => false,
             'password_changed_at' => now(),
             'locale' => 'id',
-            'theme' => 'system',
+            'theme' => 'light',
             'status' => UserStatus::Active,
             'remember_token' => Str::random(10),
         ];

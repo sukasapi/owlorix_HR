@@ -61,6 +61,8 @@ class HandleInertiaRequests extends Middleware
                     'my_tasks' => $user->hasPermission(Permission::ViewProjects) ? app(TaskInbox::class)->decisionsWaitingFor($user) : 0,
                 ])
                 : new \stdClass,
+            // Unread notifications, the number on the bell (docs/19); the panel itself loads when opened
+            'inbox_unread' => fn () => $user && ! $user->must_change_password ? $user->unreadNotifications()->count() : 0,
             // Running task timer, shown in the top bar on every page
             'task_timer' => fn () => $user && ! $user->must_change_password && $user->hasPermission(Permission::LogActivity)
                 ? TaskPresenter::timer(app(TaskTimer::class)->running($user)?->load('task'))

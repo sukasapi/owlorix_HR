@@ -17,7 +17,7 @@ export function applyTheme(pref: ThemePreference) {
 /** Keeps <html data-theme> in sync with the saved preference and, for "system", with the OS setting. */
 export function useThemeSync() {
     const { auth, app } = usePage<SharedProps>().props;
-    const pref = auth?.user.theme ?? 'system';
+    const pref = auth?.user.theme ?? 'light';
 
     // Inertia visits do not re-render <html>, so keep its lang in step with the chosen language.
     useEffect(() => {
