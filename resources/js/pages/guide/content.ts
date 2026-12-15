@@ -109,6 +109,19 @@ export const articles: Article[] = [
             { type: 'p', text: 'Username, email, kode karyawan, jenis karyawan, peran, dan tim diatur Superadmin. Profil menampilkannya supaya kamu bisa mengecek. Aplikasi tidak menyimpan NIK, NPWP, atau rekening bank.' },
         ],
     },
+    {
+        id: 'dokumen-saya',
+        chapter: 'mulai',
+        title: 'Dokumen saya: sertifikat dan surat untukmu',
+        summary: 'Sertifikat magang dan surat yang studio terbitkan untukmu, bila Superadmin mengizinkan penerima mengunduhnya.',
+        keywords: ['sertifikat', 'surat keterangan', 'surat magang', 'unduh sertifikat', 'pdf', 'dokumen saya', 'qr', 'keaslian', 'kampus'],
+        questions: ['Di mana sertifikat magang saya?', 'Cara mengunduh surat keterangan magang', 'Bagaimana kampus mengecek sertifikat saya?'],
+        blocks: [
+            { type: 'p', text: 'Menu **Dokumen saya** muncul setelah studio menerbitkan dokumen untukmu dan Superadmin mengizinkan penerima mengunduh dokumennya sendiri. Kalau menunya tidak ada, minta dokumennya ke Superadmin atau Project Director.' },
+            { type: 'p', text: 'Tekan **Buka PDF** untuk melihatnya di browser atau **Unduh** untuk menyimpannya. Dokumen yang sudah dicabut tetap tampil di daftar, tapi tidak bisa diunduh lagi.' },
+            { type: 'p', text: 'Setiap dokumen punya kode QR. Kampus atau sekolah bisa memindainya untuk membuka halaman cek keaslian tanpa perlu masuk. Halaman itu hanya menampilkan jenis dokumen, nomor, nama, periode magang, tanggal terbit, dan apakah dokumen masih berlaku.' },
+        ],
+    },
 
     // Absen harian
     {
@@ -873,6 +886,31 @@ export const articles: Article[] = [
             { type: 'p', text: 'Batasan: shift yang masih berjalan baru bisa dikoreksi setelah selesai, hari tanpa absen belum bisa ditambahkan, dan tidak ada yang bisa mengoreksi catatannya sendiri.' },
         ],
     },
+    {
+        id: 'terbitkan-dokumen',
+        chapter: 'manajemen',
+        title: 'Menerbitkan sertifikat dan surat magang',
+        summary: 'Isi data magang sekali, pilih template dan penerima, lalu terbitkan. Nomor surat dan kode QR dibuat otomatis.',
+        audience: ['documents.issue'],
+        keywords: ['sertifikat magang', 'surat keterangan', 'surat penerimaan', 'pemagang', 'magang', 'internship', 'nomor surat', 'cabut', 'qr', 'nilai magang', 'pdf'],
+        questions: ['Cara membuat sertifikat magang', 'Cara menerbitkan surat keterangan selesai magang', 'Cara mencabut sertifikat yang salah', 'Kenapa tombol Terbitkan tidak bisa ditekan?'],
+        blocks: [
+            { type: 'p', text: 'Halaman dokumen ada di **Pengaturan**, bagian **Dokumen**. Superadmin dan Project Director bisa menerbitkan. Hanya Superadmin yang mengubah template dan Pengaturan dokumen.' },
+            {
+                type: 'steps',
+                items: [
+                    'Buka **Pengaturan > Pemagang**. Orang dengan jenis kerja Magang muncul di sini. Tekan **Data magang**, lalu isi kampus, jurusan, divisi, periode, dan pembimbing.',
+                    'Bila penilaian dinyalakan, tekan **Nilai** dan isi angka 0 sampai 100 untuk setiap aspek. Rata-rata dan predikat dihitung sendiri.',
+                    'Tekan **Terbitkan** di baris orang itu, atau buka **Dokumen terbit > Terbitkan dokumen**.',
+                    'Pilih template, penerima, dan tanggal terbit. Bagian **Kesiapan data** menulis **Siap**, atau menyebut data yang belum ada beserta tautan ke tempat mengisinya.',
+                    'Tekan **Terbitkan dokumen**. Nomor surat dibuat berurutan dan PDF-nya disimpan.',
+                ],
+            },
+            { type: 'p', text: 'Tombol terbit tetap mati selama ada data yang kurang. Lengkapi datanya, atau keluarkan orang itu dari daftar penerima.' },
+            { type: 'p', text: '**PDF tersimpan:** dokumen tidak dibuat ulang setiap dibuka. Kalau data magang, profil penerima, atau kop surat berubah, PDF dibuat ulang saat dibuka berikutnya dengan nomor, tanggal, dan penanda tangan yang sama, dan perubahannya tercatat di Log audit. Mengubah template tidak mengubah dokumen yang sudah terbit.' },
+            { type: 'p', text: '**Mencabut:** di **Dokumen terbit**, tekan **Cabut** dan tulis alasannya. Nomornya tidak dipakai ulang, halaman cek menulis dokumen sudah dicabut, dan penerima tidak bisa mengunduhnya lagi. Terbitkan dokumen baru bila perlu pengganti.' },
+        ],
+    },
 
     // Superadmin
     {
@@ -1059,6 +1097,67 @@ export const articles: Article[] = [
             { type: 'p', text: '**Pengajuan**: semua pengajuan dengan saringan status, orang, dan bulan. Superadmin bisa memutuskan siapa saja dan membatalkan cuti yang disetujui dengan catatan.' },
             { type: 'p', text: '**Kuota**: jatah per orang per tahun. Tanpa isian khusus, kuota mengikuti **Aturan > Cuti** (bawaan 12 hari). Pengajuan yang melebihi kuota tetap bisa dikirim dan diputuskan; sisa kuota adalah catatan untuk Superadmin dan tidak ditampilkan ke karyawan atau Team Lead. Saat memutuskan cuti tahunan, dialognya menunjukkan sisa kuota orang itu, merah bila melebihi. Setiap perubahan kuota tercatat di Log audit.' },
             { type: 'p', text: '**Jenis cuti**: tambah, ganti nama, atur apakah memotong kuota dan wajib alasan, atau nonaktifkan. Jenis tidak pernah dihapus. Mengubah **memotong kuota** ikut mengubah saldo pengajuan yang sudah ada.' },
+        ],
+    },
+    {
+        id: 'template-dokumen',
+        chapter: 'admin',
+        title: 'Membuat dan mengubah template dokumen',
+        summary: 'Editor seret-dan-lepas untuk sertifikat, surat, dan formulir. Data penerima diisi otomatis saat terbit.',
+        audience: ['documents.templates'],
+        keywords: ['template', 'editor', 'desain sertifikat', 'seret', 'drag', 'kop surat', 'format nomor', 'kode seri', 'tanda tangan', 'stempel', 'latar', 'data'],
+        questions: ['Cara membuat template surat baru', 'Cara memasang desain sertifikat', 'Cara mengatur format nomor surat', 'Cara memasang tanda tangan dan stempel'],
+        blocks: [
+            { type: 'p', text: 'Buka **Pengaturan > Template dokumen**. Ada empat template bawaan: Sertifikat magang, Surat keterangan selesai magang, Surat penerimaan magang, dan Lembar penilaian magang. Tekan **Ubah** untuk membuka editor, **Salin** untuk membuat variasinya, atau **Template baru** untuk mulai dari halaman kosong.' },
+            {
+                type: 'steps',
+                items: [
+                    'Tambah elemen dari daftar di atas halaman: Teks, Baris data, Kop surat, Tanda tangan, Kode QR, Gambar, Logo, Garis, Kotak, atau Tabel nilai.',
+                    'Seret elemen untuk memindahkannya, tarik kotak kecil di tepinya untuk mengubah ukuran. Garis bantu muncul saat elemen sejajar dengan tepi, tengah halaman, atau elemen lain. Tahan Alt untuk menggeser tanpa garis bantu.',
+                    'Pilih elemen untuk mengubahnya di panel kanan. Di isi teks, tekan **Sisipkan data** untuk memasukkan data seperti nama, kampus, atau periode magang.',
+                    'Pilih nama orang di **Isi contoh** untuk melihat halaman dengan datanya. Kotak bergaris putus merah berarti teksnya tidak muat.',
+                    'Tekan **Simpan**, lalu **Pratinjau PDF** untuk melihat hasil cetaknya.',
+                ],
+            },
+            {
+                type: 'table',
+                head: ['Tombol', 'Fungsi'],
+                rows: [
+                    ['Panah', 'Geser elemen 1 mm, dengan Shift 5 mm'],
+                    ['Ctrl+Z dan Ctrl+Y', 'Urungkan dan ulangi'],
+                    ['Ctrl+D', 'Gandakan elemen'],
+                    ['Delete', 'Hapus elemen'],
+                    ['Esc', 'Kembali ke pengaturan template'],
+                    ['Ctrl+S', 'Simpan'],
+                ],
+            },
+            { type: 'p', text: '**Pengaturan template** tampil saat tidak ada elemen yang dipilih: nama, jenis, kertas, bahasa tanggal, kode seri dan format nomor, penanda tangan, kolom isian saat terbit, dan latar halaman. Template belum bisa dipakai menerbitkan sebelum nama dan jabatan penanda tangan diisi.' },
+            { type: 'p', text: '**Cara tanda tangan** dipilih per template di elemen Tanda tangan. **Tanda tangan basah** menyisakan ruang untuk ditandatangani setelah dicetak. **Gambar tanda tangan** mencetak gambar tanda tangan dan stempel yang diunggah; pakai PNG berlatar transparan.' },
+            { type: 'p', text: '**Desain dari tim desain:** ekspor desain sertifikat sebagai PNG atau JPG seukuran kertas, pasang di **Latar halaman > Gambar latar**, lalu taruh teks dan data di atasnya.' },
+            { type: 'note', title: 'Format nomor surat', text: 'Bawaan: {n:3}/{seri}/{kode}/{romawi}/{tahun}, misalnya 007/SERT-MAG/OCL/XII/2026. Nomor urut berjalan sendiri untuk setiap kode seri dan mulai dari 1 lagi setiap tahun. Bagian {kode} diatur di Pengaturan dokumen.' },
+        ],
+    },
+    {
+        id: 'pengaturan-dokumen',
+        chapter: 'admin',
+        title: 'Pengaturan dokumen: kop surat, nomor, unduhan, dan penilaian',
+        summary: 'Berlaku untuk semua template. Diisi sekali sebelum dokumen pertama terbit.',
+        audience: ['settings.manage'],
+        keywords: ['kop surat', 'kepala surat', 'alamat studio', 'kode instansi', 'nomor surat', 'unduh dokumen', 'penilaian magang', 'aspek nilai', 'predikat'],
+        questions: ['Cara mengisi kop surat', 'Cara mengizinkan pemagang mengunduh sertifikatnya', 'Cara mengubah aspek penilaian magang'],
+        blocks: [
+            { type: 'p', text: 'Buka **Pengaturan > Pengaturan dokumen**. Isinya berlaku untuk semua template.' },
+            {
+                type: 'table',
+                head: ['Bagian', 'Isinya'],
+                rows: [
+                    ['Kop surat', 'Nama resmi studio, alamat, kota, telepon, email, dan situs. Logo diambil dari Pengaturan aplikasi. Contoh kop berubah langsung saat kamu mengetik.'],
+                    ['Nomor surat', 'Kode instansi, yaitu bagian {kode} di nomor surat.'],
+                    ['Unduhan penerima', 'Bila nyala, penerima melihat menu Dokumen saya dan bisa mengunduh dokumennya yang masih berlaku. Bawaan: mati.'],
+                    ['Penilaian magang', 'Mati, Boleh diisi (bawaan), atau Wajib. Wajib berarti sertifikat magang baru bisa terbit setelah nilai diisi. Aspek yang dinilai bisa sampai 12.'],
+                ],
+            },
+            { type: 'p', text: 'Predikat dari rata-rata nilai: 85 ke atas Sangat baik, 75 ke atas Baik, 60 ke atas Cukup, di bawahnya Kurang. Setiap perubahan pengaturan tercatat di Log audit.' },
         ],
     },
     {

@@ -1,0 +1,82 @@
+<?php
+
+namespace App\Modules\Documents\Models;
+
+use App\Modules\Documents\Enums\DocumentStatus;
+use App\Modules\Documents\Enums\Orientation;
+use App\Modules\Documents\Enums\Paper;
+use App\Modules\Documents\Enums\TemplateKind;
+use App\Modules\Identity\Models\User;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+
+/**
+ * A document given to a person (docs/20). The number, date, layout, and signer are fixed when issued. The values
+ * from People, the internship, and Pengaturan dokumen are read again on each download, and a new PDF replaces the
+ * stored one when they changed (owner 2026-12-15).
+ */
+class IssuedDocument extends Model
+{
+    protected $fillable = [
+        'template_id', 'recipient_id', 'internship_id', 'title', 'number', 'series', 'year', 'sequence', 'issued_on',
+        'kind', 'locale', 'paper', 'orientation', 'layout', 'signer_name', 'signer_title', 'manual_values', 'values',
+        'values_hash', 'pdf_path', 'pdf_rendered_at', 'verify_code', 'status', 'revoked_at', 'revoked_by',
+        'revoke_reason', 'issued_by',
+    ];
+
+    protected function casts(): array
+    {
+        return [
+            'issued_on' => 'date:Y-m-d',
+            'kind' => TemplateKind::class,
+            'paper' => Paper::class,
+            'orientation' => Orientation::class,
+            'layout' => 'array',
+            'manual_values' => 'array',
+            'values' => 'array',
+            'pdf_rendered_at' => 'datetime',
+            'status' => DocumentStatus::class,
+            'revoked_at' => 'datetime',
+            'year' => 'integer',
+            'sequence' => 'integer',
+        ];
+    }
+
+    public function template(): BelongsTo
+    {
+        return $this->belongsTo(DocumentTemplate::class, 'template_id');
+    }
+
+    public function recipient(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'recipient_id');
+    }
+
+    public function internship(): BelongsTo
+    {
+        return $this->belongsTo(Internship::class);
+    }
+
+    public function issuer(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'issued_by');
+    }
+
+    public function isRevoked(): bool
+    {
+        return $this->status === DocumentStatus::Revoked;
+    }
+
+    public function verifyUrl(): string
+    {
+        return route('documents.verify', ['code' => $this->verify_code]);
+    }
+
+    /** File name for the download: number and recipient, without characters Windows refuses. */
+    public function fileName(): string
+    {
+        $base = $this->title.' '.$this->number.' '.$this->recipient?->name;
+
+        return trim(preg_replace('/[^\pL\pN\-_. ]+/u', '-', $base) ?? 'dokumen', ' -').'.pdf';
+    }
+}

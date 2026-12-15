@@ -2,9 +2,9 @@ export default {
     title: 'Pengaturan',
     lead: 'Semua pengaturan studio ada di sini. Pilih yang ingin kamu ubah.',
     sections: {
-        people: 'Orang & akses',
-        work: 'Aturan & data kerja',
-        oversight: 'Pantauan',
+        documents: 'Dokumen',
+        system: 'Sistem',
+        project: 'Proyek',
     },
     items: {
         people: 'Akun, peran, dan status setiap orang',
@@ -19,5 +19,9 @@ export default {
         app_settings: 'Nama aplikasi, nama studio, footer, dan logo',
         audit: 'Catatan setiap perubahan penting',
         activity_monitor: 'Siapa sedang aktif dan apa yang perlu dicek',
+        documents: 'Sertifikat dan surat yang sudah terbit, dan menerbitkan yang baru',
+        interns: 'Data magang dan nilai untuk sertifikat',
+        document_templates: 'Rancangan sertifikat dan surat dengan editor tarik dan geser',
+        document_settings: 'Kop surat, kode nomor surat, unduhan, dan penilaian',
     },
 };

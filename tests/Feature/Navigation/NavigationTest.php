@@ -23,29 +23,33 @@ describe('menu layout A (docs/desainUI_v2)', function () {
             ->assertInertia(fn ($page) => $page
                 ->where('nav', fn ($nav) => collect($nav)->reject(fn ($group) => $group['group'] === 'more')->flatMap(fn ($group) => $group['items'])->count() <= 12)
                 ->where('nav', fn ($nav) => navChildren($nav, 'settings')->all() === [
-                    'people', 'teams', 'devices', 'imposter', 'corrections', 'leave_admin', 'project_types', 'pipeline', 'rules', 'app_settings', 'audit', 'activity_monitor',
+                    'documents', 'interns', 'document_templates', 'document_settings',
+                    'people', 'teams', 'devices', 'imposter', 'corrections', 'leave_admin', 'rules', 'app_settings', 'audit', 'activity_monitor',
+                    'project_types', 'pipeline',
                 ])
                 ->where('nav.3.items.0.href', route('settings.index', absolute: false)));
     });
 });
 
 describe('Pengaturan page', function () {
-    it('lists the admin pages a person can open, by section', function () {
+    it('lists the admin pages a person can open in three sections: Dokumen, Sistem, Proyek', function () {
         $this->actingAs(userWithRole(Role::Superadmin))->get(route('settings.index'))
             ->assertOk()
             ->assertInertia(fn ($page) => $page
                 ->component('settings/Index')
-                ->where('sections.people.0.key', 'people')
-                ->where('sections.people.0.href', route('admin.people.index', absolute: false))
-                ->where('sections.work', fn ($items) => collect($items)->pluck('key')->contains('rules'))
-                ->where('sections.oversight', fn ($items) => collect($items)->pluck('key')->all() === ['audit', 'activity_monitor']));
+                ->where('sections', fn ($sections) => collect($sections)->keys()->all() === ['documents', 'system', 'project'])
+                ->where('sections.documents', fn ($items) => collect($items)->pluck('key')->all() === ['documents', 'interns', 'document_templates', 'document_settings'])
+                ->where('sections.system.0.key', 'people')
+                ->where('sections.system.0.href', route('admin.people.index', absolute: false))
+                ->where('sections.system', fn ($items) => collect($items)->pluck('key')->contains('rules'))
+                ->where('sections.project', fn ($items) => collect($items)->pluck('key')->all() === ['project_types', 'pipeline']));
     });
 
-    it('shows a Project Director only the project types and the pipeline', function () {
+    it('shows a Project Director the documents they issue, the project types, and the pipeline', function () {
         $this->actingAs(userWithRole(Role::ProjectDirector))->get(route('settings.index'))
             ->assertOk()
             ->assertInertia(fn ($page) => $page
-                ->where('sections', fn ($sections) => collect($sections)->flatten(1)->pluck('key')->all() === ['project_types', 'pipeline']));
+                ->where('sections', fn ($sections) => collect($sections)->flatten(1)->pluck('key')->all() === ['documents', 'interns', 'project_types', 'pipeline']));
     });
 
     it('refuses someone without any admin page, and the menu leaves it out', function () {

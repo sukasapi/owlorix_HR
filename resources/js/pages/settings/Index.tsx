@@ -6,11 +6,11 @@ import { Link } from '@inertiajs/react';
 import { CaretRight } from '@phosphor-icons/react';
 
 interface Props {
-    /** Admin pages this person can open, by section (people, work, oversight) */
+    /** Admin pages this person can open, by section (documents, system, project) */
     sections: Record<string, NavItem[]>;
 }
 
-const ORDER = ['people', 'work', 'oversight'];
+const ORDER = ['documents', 'system', 'project'];
 
 /** Pengaturan: one door to every admin page, so the menu stays short (docs/desainUI_v2, layout A). */
 export default function SettingsHub({ sections }: Props) {

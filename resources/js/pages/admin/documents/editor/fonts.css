@@ -1,0 +1,92 @@
+/* Fonts of the document builder: the same files dompdf prints with (app/Modules/Documents/Services/Fonts.php). */
+@font-face {
+  font-family: 'docjakarta';
+  src: url('/fonts/documents/PlusJakartaSans-Regular.ttf') format('truetype');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'docjakarta';
+  src: url('/fonts/documents/PlusJakartaSans-Bold.ttf') format('truetype');
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'docjakarta';
+  src: url('/fonts/documents/PlusJakartaSans-Italic.ttf') format('truetype');
+  font-weight: 400;
+  font-style: italic;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'docjakarta';
+  src: url('/fonts/documents/PlusJakartaSans-BoldItalic.ttf') format('truetype');
+  font-weight: 700;
+  font-style: italic;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'doctinos';
+  src: url('/fonts/documents/Tinos-Regular.ttf') format('truetype');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'doctinos';
+  src: url('/fonts/documents/Tinos-Bold.ttf') format('truetype');
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'doctinos';
+  src: url('/fonts/documents/Tinos-Italic.ttf') format('truetype');
+  font-weight: 400;
+  font-style: italic;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'doctinos';
+  src: url('/fonts/documents/Tinos-BoldItalic.ttf') format('truetype');
+  font-weight: 700;
+  font-style: italic;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'docplayfair';
+  src: url('/fonts/documents/PlayfairDisplay-Regular.ttf') format('truetype');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'docplayfair';
+  src: url('/fonts/documents/PlayfairDisplay-Bold.ttf') format('truetype');
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'docplayfair';
+  src: url('/fonts/documents/PlayfairDisplay-Italic.ttf') format('truetype');
+  font-weight: 400;
+  font-style: italic;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'docplayfair';
+  src: url('/fonts/documents/PlayfairDisplay-BoldItalic.ttf') format('truetype');
+  font-weight: 700;
+  font-style: italic;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'docgreatvibes';
+  src: url('/fonts/documents/GreatVibes-Regular.ttf') format('truetype');
+  font-weight: 400 700;
+  font-style: normal italic;
+  font-display: swap;
+}

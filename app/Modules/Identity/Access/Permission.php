@@ -36,6 +36,9 @@ enum Permission: string
     // Monitor kerja and Beban kerja; OverseeProjects widens the scope from own teams to the whole studio
     case ViewWorkMonitor = 'monitoring.work';
 
+    // Documents (docs/20): interns' data and scores, issuing, downloading, and revoking documents (owner: Superadmin and Project Director)
+    case IssueDocuments = 'documents.issue';
+
     // Superadmin
     case ManageUsers = 'users.manage';
     case ImpersonateUsers = 'users.impersonate';
@@ -53,4 +56,6 @@ enum Permission: string
     case ViewAppUsage = 'monitoring.app_usage';
     // Leave types, yearly quotas, and every request
     case ManageLeave = 'leave.manage';
+    // Templates and images of the document builder (docs/20)
+    case ManageDocumentTemplates = 'documents.templates';
 }

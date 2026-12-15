@@ -52,6 +52,24 @@ return [
         'logo_path' => null,
     ],
 
+    // Defaults for Pengaturan dokumen (docs/20). Rows `documents.<key>` in the `settings` table override these.
+    'documents' => [
+        // Letterhead (kop surat). An empty legal name or email falls back to the studio name and contact email.
+        'legal_name' => '',
+        'address' => '',
+        'city' => '',
+        'phone' => '',
+        'email' => '',
+        'website' => '',
+        // The organization code in letter numbers: 001/SKM/OCL/XII/2026
+        'org_code' => 'OCL',
+        // Recipients download their own documents on Dokumen saya (owner 2026-12-15: an option, Superadmin decides)
+        'recipient_download' => false,
+        // Intern scores: off, optional (owner default), or required before an intern certificate is issued
+        'assessment_mode' => 'optional',
+        'assessment_aspects' => ['Disiplin', 'Tanggung jawab', 'Kerja sama', 'Inisiatif', 'Kemampuan teknis', 'Komunikasi'],
+    ],
+
     'login' => [
         // Failures per username before the first wait, and the waits in minutes after each further block of failures.
         'failures_per_step' => 5,

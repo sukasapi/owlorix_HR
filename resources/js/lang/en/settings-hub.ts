@@ -2,9 +2,9 @@ export default {
     title: 'Settings',
     lead: 'Every studio setting lives here. Pick the one you want to change.',
     sections: {
-        people: 'People and access',
-        work: 'Work rules and data',
-        oversight: 'Oversight',
+        documents: 'Documents',
+        system: 'System',
+        project: 'Projects',
     },
     items: {
         people: 'Accounts, roles, and status of each person',
@@ -19,5 +19,9 @@ export default {
         app_settings: 'App name, studio name, footer, and logo',
         audit: 'A record of every important change',
         activity_monitor: 'Who is active now and what needs a look',
+        documents: 'Certificates and letters already issued, and issuing new ones',
+        interns: 'Internship data and scores for certificates',
+        document_templates: 'Certificate and letter designs, with a drag and drop editor',
+        document_settings: 'Letterhead, letter number code, downloads, and scores',
     },
 };

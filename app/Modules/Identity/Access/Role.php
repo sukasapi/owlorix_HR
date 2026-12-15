@@ -39,7 +39,7 @@ enum Role: string
             self::Employee => $work,
             self::TeamLead => $management,
             self::ProjectManager => [...$management, Permission::ApproveAnyOvertime, Permission::OverseeProjects, Permission::ApproveAnyLeave, Permission::ManageBudgets],
-            self::ProjectDirector => [...$management, Permission::ApproveAnyOvertime, Permission::ChangeOvertimeDecisions, Permission::OverseeProjects, Permission::ApproveAnyLeave, Permission::ManageBudgets, Permission::ManagePipeline],
+            self::ProjectDirector => [...$management, Permission::ApproveAnyOvertime, Permission::ChangeOvertimeDecisions, Permission::OverseeProjects, Permission::ApproveAnyLeave, Permission::ManageBudgets, Permission::ManagePipeline, Permission::IssueDocuments],
             self::Superadmin => [
                 Permission::ClockIn,
                 Permission::ViewTeamBoard,
@@ -65,6 +65,8 @@ enum Role: string
                 Permission::ViewActivityMonitor,
                 Permission::ViewAppUsage,
                 Permission::ManageLeave,
+                Permission::IssueDocuments,
+                Permission::ManageDocumentTemplates,
             ],
         };
     }
