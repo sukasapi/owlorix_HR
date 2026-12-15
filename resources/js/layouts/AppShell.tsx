@@ -95,7 +95,7 @@ export default function AppShell({ title, children }: Props) {
             </a>
 
             <div className={`min-h-dvh md:grid md:h-dvh md:overflow-hidden ${shellCols}`}>
-                <aside className="hidden border-r border-line bg-paper md:flex md:h-full md:min-h-0 md:flex-col" aria-label={t('common.nav.main')}>
+                <aside className="hidden border-r border-line bg-surface md:flex md:h-full md:min-h-0 md:flex-col" aria-label={t('common.nav.main')}>
                     <div className={`flex flex-none items-center gap-1 pt-4 pb-3 ${collapsed ? 'flex-col px-2' : 'px-3'}`}>
                         <BrandLink collapsed={collapsed} />
                         {props.auth && (
@@ -106,7 +106,7 @@ export default function AppShell({ title, children }: Props) {
                         <button
                             type="button"
                             onClick={toggleCollapsed}
-                            className={`inline-flex size-10 flex-none cursor-pointer items-center justify-center rounded-sm text-muted hover:bg-surface hover:text-ink ${collapsed || props.auth ? '' : 'ml-auto'}`}
+                            className={`inline-flex size-10 flex-none cursor-pointer items-center justify-center rounded-sm text-muted hover:bg-paper hover:text-ink ${collapsed || props.auth ? '' : 'ml-auto'}`}
                             aria-pressed={collapsed}
                             aria-label={collapsed ? t('common.shell.sidebar_expand') : t('common.shell.sidebar_collapse')}
                             title={collapsed ? t('common.shell.sidebar_expand') : t('common.shell.sidebar_collapse')}
@@ -218,7 +218,7 @@ function MobileTopBar({ title, unread, onUnread }: { title: string; unread: numb
     const { props } = usePage<SharedProps>();
 
     return (
-        <header className="sticky top-0 z-20 flex h-14 flex-none items-center gap-2.5 border-b border-line bg-paper pr-2 pl-4 md:hidden">
+        <header className="sticky top-0 z-20 flex h-14 flex-none items-center gap-2.5 border-b border-line bg-surface pr-2 pl-4 md:hidden">
             <OwlEyes state="open" size={32} />
             <span className="min-w-0 flex-1 truncate font-display text-[18px] font-bold text-heading">{title}</span>
             {props.task_timer && <TimerChip timer={props.task_timer} />}
@@ -527,7 +527,7 @@ function AccountMenu({ variant }: { variant: 'sidebar' | 'rail' | 'top' }) {
                 type="button"
                 className={
                     variant === 'sidebar'
-                        ? 'flex min-h-[52px] w-full cursor-pointer items-center gap-3 rounded-md px-2 py-1.5 text-left hover:bg-surface'
+                        ? 'flex min-h-[52px] w-full cursor-pointer items-center gap-3 rounded-md px-2 py-1.5 text-left hover:bg-paper'
                         : 'inline-flex min-h-11 min-w-11 cursor-pointer items-center justify-center rounded-full'
                 }
                 aria-expanded={open}

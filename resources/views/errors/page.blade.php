@@ -13,17 +13,17 @@
         <title>{{ $page['title'] }} · {{ config('app.name') }}</title>
         <style>
             :root {
-                --paper: #FBFAF7;
+                --paper: #F7F9FA;
                 --surface: #FFFFFF;
-                --panel: #DCEEEE;
-                --ink: #1A1A2E;
-                --heading: #1E4461;
-                --muted: #55607A;
-                --line: #E4E1D8;
-                --line-strong: #CFCABC;
-                --primary-bg: #1E4461;
+                --panel: #E3F2F4;
+                --ink: #1D2939;
+                --heading: #13212F;
+                --muted: #5B6676;
+                --line: #E3E8EC;
+                --line-strong: #CBD3DA;
+                --primary-bg: #0F7383;
                 --primary-fg: #FFFFFF;
-                --focus: #1E4461;
+                --focus: #0F7383;
                 --eye-socket: #DCEEEE;
                 --eye-brow: #1E4461;
                 --eye-lid: #1E4461;
@@ -31,20 +31,20 @@
             }
             @media (prefers-color-scheme: dark) {
                 :root {
-                    --paper: #10121F;
-                    --surface: #1A1A2E;
-                    --panel: #1B2B45;
-                    --ink: #EDEFF5;
-                    --heading: #EDEFF5;
-                    --muted: #9AA3B8;
-                    --line: #2A2D45;
-                    --line-strong: #3A3E5C;
-                    --primary-bg: #5BA6B4;
-                    --primary-fg: #10121F;
-                    --focus: #5BA6B4;
-                    --eye-brow: #5BA6B4;
-                    --eye-lid: #5BA6B4;
-                    --eye-outline: #10121F;
+                    --paper: #0F1419;
+                    --surface: #161D24;
+                    --panel: #1A2E35;
+                    --ink: #E6EBF0;
+                    --heading: #F2F5F8;
+                    --muted: #9AA6B2;
+                    --line: #26313B;
+                    --line-strong: #36434F;
+                    --primary-bg: #5BB3C1;
+                    --primary-fg: #0F1419;
+                    --focus: #5BB3C1;
+                    --eye-brow: #5BB3C1;
+                    --eye-lid: #5BB3C1;
+                    --eye-outline: #0F1419;
                 }
             }
             * { box-sizing: border-box; }
@@ -58,7 +58,7 @@
                 padding: 24px 16px;
                 background: var(--paper);
                 color: var(--ink);
-                font: 16px/1.55 "Instrument Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+                font: 16px/1.55 "Plus Jakarta Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
             }
             .panel { background: var(--panel); border-radius: 24px 24px 8px 8px; padding: 28px 24px 24px; }
             .eyes { display: block; margin-bottom: 24px; }

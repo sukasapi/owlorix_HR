@@ -1,5 +1,4 @@
-import '@fontsource-variable/bricolage-grotesque';
-import '@fontsource-variable/instrument-sans';
+import '@fontsource-variable/plus-jakarta-sans';
 
 import { createInertiaApp } from '@inertiajs/react';
 
