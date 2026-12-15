@@ -104,6 +104,8 @@ class TemplatesController extends Controller
                 'phone' => $settings->text('phone'),
                 'email' => $settings->email(),
                 'website' => $settings->text('website'),
+                // A finished letterhead image prints in place of the text (Pengaturan dokumen)
+                'image' => $settings->letterheadImage()?->toClient(),
             ],
             'org_code' => $settings->text('org_code'),
             'next_number' => $numbers->peek($template->number_series, $year),

@@ -26,6 +26,8 @@ class DocumentHtml
      * @param  array{data: string, width: int, height: int}|null  $logo
      * @param  Closure(string, string, bool, bool, float, float): float  $measure  text width in points
      * @param  array<string, float>  $heights  font height per point of size, by font key (see DocumentPdf)
+     * @param  array{data: string, width: int, height: int}|null  $letterheadImage  a finished letterhead from
+     *                                                                              Pengaturan dokumen, printed in place of the text
      */
     public function __construct(
         private readonly array $values,
@@ -34,6 +36,7 @@ class DocumentHtml
         private readonly ?string $qr,
         private readonly Closure $measure,
         private readonly array $heights = [],
+        private readonly ?array $letterheadImage = null,
     ) {}
 
     public function render(array $layout, Paper $paper, Orientation $orientation, bool $revoked = false): string
@@ -216,6 +219,11 @@ class DocumentHtml
     {
         $v = $this->values;
         $ruleSpace = $el['rule'] === 'none' ? 0 : 3;
+
+        if ($this->letterheadImage !== null) {
+            return $this->letterheadFromImage($el, $ruleSpace);
+        }
+
         $logoCell = '';
         $balance = '';
 
@@ -241,14 +249,35 @@ class DocumentHtml
             .sprintf('<table style="width:100%%;height:%smm"><tr>%s<td style="vertical-align:middle;text-align:%s">%s</td>%s</tr></table>', max(1, $el['h'] - $ruleSpace), $logoCell, $el['align'], $lines, $balance)
             .'</div>';
 
-        if ($el['rule'] !== 'none') {
-            $html .= $this->line([
-                'x' => $el['x'], 'y' => $el['y'] + $el['h'] - 2, 'w' => $el['w'], 'h' => 0,
-                'thickness' => $el['rule'] === 'double' ? 2.25 : 1, 'color' => $el['rule_color'], 'style' => $el['rule'],
-            ]);
+        return $html.$this->letterheadRule($el);
+    }
+
+    /** The finished letterhead image, as large as fits above the rule, placed by the element's alignment. */
+    private function letterheadFromImage(array $el, float $ruleSpace): string
+    {
+        $image = $this->letterheadImage;
+        [$ix, $iy, $iw, $ih] = self::contain($el['x'], $el['y'], $el['w'], max(1, $el['h'] - $ruleSpace), $image['width'], $image['height']);
+
+        if ($el['align'] === 'left') {
+            $ix = $el['x'];
         }
 
-        return $html;
+        $html = sprintf('<img class="el" src="%s" style="left:%smm;top:%smm;width:%smm;height:%smm">', $image['data'], $ix, $iy, $iw, $ih);
+
+        return $html.$this->letterheadRule($el);
+    }
+
+    /** The line under a letterhead, text or image. */
+    private function letterheadRule(array $el): string
+    {
+        if ($el['rule'] === 'none') {
+            return '';
+        }
+
+        return $this->line([
+            'x' => $el['x'], 'y' => $el['y'] + $el['h'] - 2, 'w' => $el['w'], 'h' => 0,
+            'thickness' => $el['rule'] === 'double' ? 2.25 : 1, 'color' => $el['rule_color'], 'style' => $el['rule'],
+        ]);
     }
 
     /** City and date, the signer's title, room to sign (or the signature and stamp), then the name. */

@@ -35,6 +35,12 @@ class VariableCatalog
     /** Internal value with the scores for the score table; part of the hash, never offered in the editor. */
     public const SCORES = '_scores';
 
+    /**
+     * Internal value naming the letterhead image, so a new image makes stored PDFs again. Only present in image mode:
+     * documents issued with the text letterhead keep the hash they were stored with.
+     */
+    public const LETTERHEAD = '_letterhead';
+
     public function __construct(private readonly DocumentSettings $settings) {}
 
     /**
@@ -130,6 +136,11 @@ class VariableCatalog
 
             self::SCORES => json_encode($scores, JSON_UNESCAPED_UNICODE) ?: '[]',
         ];
+
+        $letterhead = $this->settings->letterheadImage();
+        if ($letterhead !== null) {
+            $values[self::LETTERHEAD] = 'asset:'.$letterhead->id.':'.substr(md5($letterhead->path), 0, 12);
+        }
 
         foreach ($c->manual as $key => $value) {
             $values['manual.'.$key] = trim((string) $value);

@@ -60,7 +60,7 @@ interface EditorProps {
     variables: VariableGroup[];
     assets: Asset[];
     logo: Logo;
-    letterhead: { legal_name: string; address: string; phone: string; email: string; website: string };
+    letterhead: { legal_name: string; address: string; phone: string; email: string; website: string; image: Asset | null };
     org_code: string;
     next_number: number;
     people: { id: number; name: string; is_intern: boolean }[];
@@ -220,6 +220,7 @@ export default function TemplateEditor() {
             values,
             assets: assetMap,
             logo: props.logo,
+            letterheadImage: props.letterhead.image,
             fonts: props.fonts,
             labels: { qr: t('documents.editor.canvas.qr'), noImage: t('documents.editor.canvas.no_image'), noLogo: t('documents.editor.canvas.no_logo') },
             print: {
@@ -233,7 +234,7 @@ export default function TemplateEditor() {
             onOverflow,
             fontsReady,
         };
-    }, [values, assetMap, props.logo, props.fonts, meta.locale, onOverflow, fontsReady, t]);
+    }, [values, assetMap, props.logo, props.letterhead.image, props.fonts, meta.locale, onOverflow, fontsReady, t]);
 
     const groups = useMemo<VariableGroup[]>(() => {
         const manual = meta.manual_fields.filter((f) => f.key !== '');
@@ -543,6 +544,7 @@ export default function TemplateEditor() {
                                 fonts={props.fonts}
                                 assets={props.assets}
                                 groups={groups}
+                                letterheadIsImage={props.letterhead.image !== null}
                                 overflowing={overflow.has(selected.id)}
                                 onChange={(patch, mergeKey) => editElement(selected.id, patch, mergeKey)}
                                 onDuplicate={() => duplicate(selected)}

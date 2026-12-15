@@ -13,6 +13,8 @@ interface ElementPanelProps {
     fonts: FontOption[];
     assets: Asset[];
     groups: VariableGroup[];
+    /** Pengaturan dokumen uses a finished letterhead image, so the text styles of a letterhead do not apply. */
+    letterheadIsImage: boolean;
     overflowing: boolean;
     onChange: (patch: Patch, mergeKey?: string) => void;
     onDuplicate: () => void;
@@ -22,7 +24,7 @@ interface ElementPanelProps {
 }
 
 /** What the selected element is and how it looks. Every change is one undo step; typing in a field joins into one. */
-export function ElementPanel({ el, fonts, assets, groups, overflowing, onChange, onDuplicate, onDelete, onMove, onDeselect }: ElementPanelProps) {
+export function ElementPanel({ el, fonts, assets, groups, letterheadIsImage, overflowing, onChange, onDuplicate, onDelete, onMove, onDeselect }: ElementPanelProps) {
     const t = useT();
     const target = useRef<InsertTarget | null>(null);
     const k = (field: string) => `${el.id}.${field}`;
@@ -205,19 +207,23 @@ export function ElementPanel({ el, fonts, assets, groups, overflowing, onChange,
             {el.type === 'letterhead' && (
                 <PanelSection title={t('documents.editor.type.letterhead')}>
                     <p className="help m-0">
-                        {i('letterhead_help')}{' '}
+                        {i(letterheadIsImage ? 'letterhead_image_help' : 'letterhead_help')}{' '}
                         <Link href={route('admin.documents.settings.edit')} className="link">
                             {i('letterhead_settings')}
                         </Link>
                     </p>
-                    <SelectInput label={i('font')} value={el.font} onChange={(v) => set('font', v)}>
-                        {fonts.map((f) => (
-                            <option key={f.key} value={f.key}>
-                                {f.label}
-                            </option>
-                        ))}
-                    </SelectInput>
-                    <ColorInput label={i('color')} value={el.color} onChange={(v) => set('color', v, true)} />
+                    {!letterheadIsImage && (
+                        <>
+                            <SelectInput label={i('font')} value={el.font} onChange={(v) => set('font', v)}>
+                                {fonts.map((f) => (
+                                    <option key={f.key} value={f.key}>
+                                        {f.label}
+                                    </option>
+                                ))}
+                            </SelectInput>
+                            <ColorInput label={i('color')} value={el.color} onChange={(v) => set('color', v, true)} />
+                        </>
+                    )}
                     <Seg
                         label={i('align')}
                         value={el.align}
@@ -227,11 +233,15 @@ export function ElementPanel({ el, fonts, assets, groups, overflowing, onChange,
                             { value: 'center', label: i('align_center') },
                         ]}
                     />
-                    <Check label={i('show_logo')} checked={el.show_logo} onChange={(v) => set('show_logo', v)} />
-                    <div className="grid grid-cols-2 gap-2.5">
-                        <NumberInput label={i('name_size')} value={el.name_size} min={8} max={40} onChange={(n) => set('name_size', n, true)} />
-                        <NumberInput label={i('info_size')} value={el.info_size} min={6} max={20} onChange={(n) => set('info_size', n, true)} />
-                    </div>
+                    {!letterheadIsImage && (
+                        <>
+                            <Check label={i('show_logo')} checked={el.show_logo} onChange={(v) => set('show_logo', v)} />
+                            <div className="grid grid-cols-2 gap-2.5">
+                                <NumberInput label={i('name_size')} value={el.name_size} min={8} max={40} onChange={(n) => set('name_size', n, true)} />
+                                <NumberInput label={i('info_size')} value={el.info_size} min={6} max={20} onChange={(n) => set('info_size', n, true)} />
+                            </div>
+                        </>
+                    )}
                     <SelectInput label={i('rule')} value={el.rule} onChange={(v) => set('rule', v)}>
                         <option value="none">{i('rule_none')}</option>
                         <option value="single">{i('line_single')}</option>

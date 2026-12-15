@@ -49,6 +49,7 @@ Route::middleware(['auth', 'password.changed'])->group(function () {
     Route::middleware('permission:'.Permission::ManageSettings->value)->prefix('admin/dokumen/pengaturan')->name('admin.documents.settings.')->group(function () {
         Route::get('/', [DocumentSettingsController::class, 'edit'])->name('edit');
         Route::put('/', [DocumentSettingsController::class, 'update'])->name('update');
+        Route::post('/kop', [DocumentSettingsController::class, 'letterhead'])->middleware('throttle:20,1')->name('letterhead');
     });
 });
 

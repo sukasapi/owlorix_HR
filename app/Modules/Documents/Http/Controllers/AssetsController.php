@@ -6,13 +6,14 @@ use App\Http\Controllers\Controller;
 use App\Modules\Documents\Models\DocumentAsset;
 use App\Modules\Documents\Models\DocumentTemplate;
 use App\Modules\Documents\Models\IssuedDocument;
+use App\Modules\Documents\Services\DocumentAssets;
+use App\Modules\Documents\Services\DocumentSettings;
 use App\Modules\Documents\Services\LayoutRules;
 use App\Modules\Identity\Access\Permission;
 use App\Modules\Shared\Audit\Auditor;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
-use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
@@ -22,33 +23,11 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
  */
 class AssetsController extends Controller
 {
-    public const MAX_KB = 4096;
-
-    public function store(Request $request, Auditor $auditor): RedirectResponse
+    public function store(Request $request, DocumentAssets $assets, Auditor $auditor): RedirectResponse
     {
-        $request->validate([
-            'file' => ['required', 'file', 'image', 'mimes:png,jpg,jpeg', 'max:'.self::MAX_KB, 'dimensions:min_width=16,min_height=16,max_width=6000,max_height=6000'],
-        ], [
-            'file.mimes' => __('documents::messages.asset_type'),
-            'file.image' => __('documents::messages.asset_type'),
-            'file.max' => __('documents::messages.asset_size', ['kb' => self::MAX_KB]),
-            'file.dimensions' => __('documents::messages.asset_dimensions'),
-        ]);
+        $request->validate(['file' => DocumentAssets::rules()], DocumentAssets::messages());
 
-        $file = $request->file('file');
-        [$width, $height] = getimagesize($file->getRealPath()) ?: [0, 0];
-        $extension = $file->extension() === 'jpeg' ? 'jpg' : $file->extension();
-        $path = $file->storeAs('documents/assets', Str::lower(Str::random(24)).'.'.$extension, DocumentAsset::DISK);
-        $name = Str::limit(pathinfo($file->getClientOriginalName(), PATHINFO_FILENAME) ?: 'gambar', 120, '');
-
-        $asset = DocumentAsset::query()->create([
-            'name' => $name,
-            'path' => $path,
-            'mime' => $extension === 'png' ? 'image/png' : 'image/jpeg',
-            'width' => $width,
-            'height' => $height,
-            'uploaded_by' => $request->user()->id,
-        ]);
+        $asset = $assets->store($request->file('file'), $request->user()->id);
 
         $auditor->record('document_asset.uploaded', $asset, null, ['name' => $asset->name]);
 
@@ -64,8 +43,12 @@ class AssetsController extends Controller
         return Storage::disk(DocumentAsset::DISK)->response($asset->path, null, ['Cache-Control' => 'private, max-age=86400']);
     }
 
-    public function destroy(DocumentAsset $asset, Auditor $auditor): RedirectResponse
+    public function destroy(DocumentAsset $asset, DocumentSettings $settings, Auditor $auditor): RedirectResponse
     {
+        if ($settings->letterheadAsset()?->id === $asset->id) {
+            throw ValidationException::withMessages(['asset' => __('documents::messages.asset_is_letterhead')]);
+        }
+
         $used = DocumentTemplate::query()->get(['id', 'layout'])->contains(fn ($t) => in_array($asset->id, LayoutRules::assetIds($t->layout), true));
 
         if (! $used) {

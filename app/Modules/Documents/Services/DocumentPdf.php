@@ -78,7 +78,7 @@ class DocumentPdf
             $heights[$key] = $file === null ? 1.0 : max(0.5, (float) $metrics->getFontHeight($file, 100) / 100);
         }
 
-        $html = (new DocumentHtml($values, $this->assets($layout), $this->logo(), $verifyUrl ? $this->qr($verifyUrl) : null, $measure, $heights))
+        $html = (new DocumentHtml($values, $this->assets($layout), $this->logo(), $verifyUrl ? $this->qr($verifyUrl) : null, $measure, $heights, $this->letterheadImage()))
             ->render($layout, $paper, $orientation, $revoked);
 
         [$w, $h] = $paper->sizeFor($orientation);
@@ -106,6 +106,22 @@ class DocumentPdf
                 'height' => $a->height,
             ]])
             ->all();
+    }
+
+    /** The letterhead image from Pengaturan dokumen, when the letterhead is an image. @return array{data: string, width: int, height: int}|null */
+    private function letterheadImage(): ?array
+    {
+        $asset = $this->settings->letterheadImage();
+
+        if ($asset === null || ! Storage::disk(DocumentAsset::DISK)->exists($asset->path)) {
+            return null;
+        }
+
+        return [
+            'data' => 'data:'.$asset->mime.';base64,'.base64_encode((string) Storage::disk(DocumentAsset::DISK)->get($asset->path)),
+            'width' => $asset->width,
+            'height' => $asset->height,
+        ];
     }
 
     /** The studio logo from Pengaturan aplikasi, as on the letterhead. @return array{data: string, width: int, height: int}|null */

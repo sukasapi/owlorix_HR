@@ -10,6 +10,8 @@ export interface RenderContext {
     values: Record<string, string>;
     assets: Map<number, Asset>;
     logo: Logo;
+    /** The finished letterhead image from Pengaturan dokumen; null when the letterhead is drawn from the text. */
+    letterheadImage: Asset | null;
     fonts: FontOption[];
     labels: { qr: string; noImage: string; noLogo: string };
     /** Words the PDF prints itself, in the template's language (documents::messages on the server). */
@@ -226,6 +228,20 @@ function LineView({ x, y, w, h, thickness, color, double }: { x: number; y: numb
 function LetterheadView({ el, ctx }: { el: LetterheadElement; ctx: RenderContext }) {
     const v = ctx.values;
     const ruleSpace = el.rule === 'none' ? 0 : 3;
+    const rule = el.rule !== 'none' && <LineView x={el.x} y={el.y + el.h - 2} w={el.w} h={0} thickness={el.rule === 'double' ? 2.25 : 1} color={el.rule_color} double={el.rule === 'double'} />;
+
+    // Same placement as DocumentHtml::letterheadFromImage: as large as fits above the rule, left or centred
+    if (ctx.letterheadImage) {
+        const image = ctx.letterheadImage;
+        const [cx, iy, iw, ih] = contain(el.x, el.y, el.w, Math.max(1, el.h - ruleSpace), image.width, image.height);
+        return (
+            <>
+                <img src={image.url} alt="" draggable={false} style={{ position: 'absolute', left: `${el.align === 'left' ? el.x : cx}mm`, top: `${iy}mm`, width: `${iw}mm`, height: `${ih}mm` }} />
+                {rule}
+            </>
+        );
+    }
+
     const showLogo = el.show_logo && ctx.logo.url !== '';
     const logoH = Math.max(5, el.h - ruleSpace - 2);
     const [, , lw, lh] = contain(0, 0, 40, logoH, ctx.logo.width, ctx.logo.height);
@@ -256,7 +272,7 @@ function LetterheadView({ el, ctx }: { el: LetterheadElement; ctx: RenderContext
                     </tbody>
                 </table>
             </div>
-            {el.rule !== 'none' && <LineView x={el.x} y={el.y + el.h - 2} w={el.w} h={0} thickness={el.rule === 'double' ? 2.25 : 1} color={el.rule_color} double={el.rule === 'double'} />}
+            {rule}
         </>
     );
 }
