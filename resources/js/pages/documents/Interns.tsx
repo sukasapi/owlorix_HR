@@ -1,6 +1,6 @@
 import { Avatar } from '@/components/ui/Avatar';
 import { Dialog } from '@/components/ui/Dialog';
-import { SelectField, TextField } from '@/components/ui/Field';
+import { SelectField, TextAreaField, TextField } from '@/components/ui/Field';
 import AppShell from '@/layouts/AppShell';
 import { useLocale, useT } from '@/lib/i18n';
 import type { Person, SharedProps } from '@/types';
@@ -172,6 +172,7 @@ export default function Interns() {
 
 type InternshipForm = {
     institution: string;
+    sender_institution: string;
     program: string;
     student_number: string;
     division: string;
@@ -197,6 +198,7 @@ function InternshipForm({ row, mentors, titleId, onClose }: { row: InternRow; me
     const i = row.internship;
     const form = useForm<InternshipForm>({
         institution: i?.institution ?? '',
+        sender_institution: i?.sender_institution ?? '',
         program: i?.program ?? '',
         student_number: i?.student_number ?? '',
         division: i?.division ?? '',
@@ -231,6 +233,14 @@ function InternshipForm({ row, mentors, titleId, onClose }: { row: InternRow; me
             </header>
             <div className="grid gap-[18px] px-5 py-5 sm:grid-cols-2 sm:px-7">
                 <TextField data-autofocus className="sm:col-span-2" label={t('documents.interns.form.institution')} required maxLength={150} {...bind('institution')} />
+                <TextAreaField
+                    className="sm:col-span-2"
+                    label={t('documents.interns.form.sender_institution')}
+                    help={t('documents.interns.form.sender_institution_help')}
+                    rows={2}
+                    maxLength={300}
+                    {...bind('sender_institution')}
+                />
                 <TextField label={t('documents.interns.form.program')} maxLength={120} {...bind('program')} />
                 <TextField label={t('documents.interns.form.student_number')} maxLength={40} {...bind('student_number')} />
                 <TextField label={t('documents.interns.form.starts_on')} type="date" required {...bind('starts_on')} />

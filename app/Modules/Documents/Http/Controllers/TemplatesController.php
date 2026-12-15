@@ -33,7 +33,7 @@ use Inertia\Response;
 /** Pengaturan > Dokumen > Template dokumen: the list and the drag-and-drop editor (docs/20 section 4). */
 class TemplatesController extends Controller
 {
-    private const META = ['name', 'kind', 'audience', 'paper', 'orientation', 'locale', 'number_series', 'number_format', 'signer_name', 'signer_title', 'manual_fields'];
+    private const META = ['name', 'kind', 'audience', 'paper', 'orientation', 'locale', 'number_series', 'number_format', 'signer_name', 'signer_title', 'manual_fields', 'one_for_all'];
 
     public function index(): Response
     {
@@ -47,6 +47,7 @@ class TemplatesController extends Controller
                     'paper' => $t->paper->value,
                     'orientation' => $t->orientation->value,
                     'is_active' => $t->is_active,
+                    'one_for_all' => $t->one_for_all,
                     'issued_count' => $t->issued_count,
                     'signer_ready' => filled($t->signer_name) && filled($t->signer_title),
                     'updated_at' => $t->updated_at?->toIso8601String(),
@@ -139,6 +140,7 @@ class TemplatesController extends Controller
             'manual_fields.*.key' => ['required', 'string', 'distinct', 'regex:/^[a-z][a-z0-9_]{0,29}$/'],
             'manual_fields.*.label' => ['required', 'string', 'max:60'],
             'manual_fields.*.required' => ['boolean'],
+            'one_for_all' => ['boolean'],
             'layout' => ['required', 'array'],
         ], [
             'number_series.regex' => __('documents::messages.series_format'),
@@ -219,7 +221,12 @@ class TemplatesController extends Controller
         if ($person === null) {
             $aspects = app(DocumentSettings::class)->aspects();
 
-            return [...$placeholders, VariableCatalog::SCORES => json_encode(array_map(fn ($a) => ['aspect' => $a, 'score' => null], $aspects)) ?: '[]'];
+            // A letter for many people shows three rows of the names of the data, so the list reads as a list
+            $people = $template->one_for_all
+                ? [VariableCatalog::PEOPLE => json_encode(array_fill(0, 3, array_map(fn (string $key) => $placeholders[$key] ?? '', VariableCatalog::PEOPLE_COLUMNS)), JSON_UNESCAPED_UNICODE) ?: '[]']
+                : [];
+
+            return [...$placeholders, VariableCatalog::SCORES => json_encode(array_map(fn ($a) => ['aspect' => $a, 'score' => null], $aspects)) ?: '[]', ...$people];
         }
 
         $number = $numbers->format($template->number_format, $numbers->peek($template->number_series, (int) $today->format('Y')), $template->number_series, $today);
@@ -244,6 +251,7 @@ class TemplatesController extends Controller
             'signer_name' => $t->signer_name ?? '',
             'signer_title' => $t->signer_title ?? '',
             'manual_fields' => $t->manualFields(),
+            'one_for_all' => $t->one_for_all,
             'is_active' => $t->is_active,
         ];
     }

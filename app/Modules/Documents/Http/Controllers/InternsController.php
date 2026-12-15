@@ -8,6 +8,7 @@ use App\Modules\Documents\Actions\SaveScores;
 use App\Modules\Documents\Enums\AssessmentMode;
 use App\Modules\Documents\Models\Internship;
 use App\Modules\Documents\Models\IssuedDocument;
+use App\Modules\Documents\Models\IssuedDocumentPerson;
 use App\Modules\Documents\Services\DocumentSettings;
 use App\Modules\Documents\Services\Presenter;
 use App\Modules\Identity\Enums\EmploymentType;
@@ -37,8 +38,11 @@ class InternsController extends Controller
 
         $internships = Internship::query()->with('mentor')->whereIn('user_id', $people->pluck('id'))
             ->orderByDesc('starts_on')->orderByDesc('id')->get()->unique('user_id')->keyBy('user_id');
-        $counts = IssuedDocument::query()->whereIn('recipient_id', $people->pluck('id'))->where('status', 'issued')
+        // A letter for many people counts once for everyone it lists
+        $direct = IssuedDocument::query()->whereIn('recipient_id', $people->pluck('id'))->where('status', 'issued')->whereDoesntHave('people')
             ->selectRaw('recipient_id, count(*) as total')->groupBy('recipient_id')->pluck('total', 'recipient_id');
+        $listed = IssuedDocumentPerson::query()->whereIn('user_id', $people->pluck('id'))->whereHas('document', fn ($q) => $q->where('status', 'issued'))
+            ->selectRaw('user_id, count(*) as total')->groupBy('user_id')->pluck('total', 'user_id');
         $locale = app()->getLocale();
 
         return Inertia::render('documents/Interns', [
@@ -47,7 +51,7 @@ class InternsController extends Controller
                 'status' => $user->status->value,
                 'is_intern' => $user->employment_type === EmploymentType::Intern,
                 'internship' => Presenter::internship($internships->get($user->id), $locale),
-                'documents' => (int) ($counts[$user->id] ?? 0),
+                'documents' => (int) ($direct[$user->id] ?? 0) + (int) ($listed[$user->id] ?? 0),
             ])->values(),
             'show_all' => $all,
             'mentors' => User::query()->active()->orderBy('name')->get(['id', 'name'])->map(fn (User $u) => ['id' => $u->id, 'name' => $u->name]),
@@ -60,6 +64,7 @@ class InternsController extends Controller
     {
         $data = $request->validate([
             'institution' => ['required', 'string', 'max:150'],
+            'sender_institution' => ['nullable', 'string', 'max:300'],
             'program' => ['nullable', 'string', 'max:120'],
             'student_number' => ['nullable', 'string', 'max:40'],
             'division' => ['nullable', 'string', 'max:120'],

@@ -11,6 +11,8 @@ final class DocumentContext
 {
     /**
      * @param  array<string, string>  $manual  values of the template's typed fields, by key
+     * @param  ?string  $senderInstitution  for a letter for many people: the sending institution typed when issuing
+     * @param  list<array{person: User, internship: ?Internship}>  $people  for a letter for many people: everyone listed
      */
     public function __construct(
         public readonly User $recipient,
@@ -22,5 +24,7 @@ final class DocumentContext
         public readonly ?string $signerName,
         public readonly ?string $signerTitle,
         public readonly array $manual = [],
+        public readonly ?string $senderInstitution = null,
+        public readonly array $people = [],
     ) {}
 }

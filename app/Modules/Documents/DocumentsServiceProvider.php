@@ -17,6 +17,6 @@ class DocumentsServiceProvider extends ServiceProvider
 
         // Dokumen saya: only while recipients may download and the person has received something
         Navigation::condition('my_documents', fn (User $user) => app(DocumentSettings::class)->recipientDownload()
-            && IssuedDocument::query()->where('recipient_id', $user->id)->exists());
+            && IssuedDocument::query()->receivedBy($user->id)->exists());
     }
 }

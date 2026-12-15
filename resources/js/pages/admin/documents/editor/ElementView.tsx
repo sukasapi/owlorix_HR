@@ -1,6 +1,7 @@
 import { QrCode } from '@phosphor-icons/react';
 import { type CSSProperties, Fragment, type ReactNode, useLayoutEffect, useRef } from 'react';
-import { type Asset, type DocElement, type FontOption, type LetterheadElement, type Logo, MM_PER_PT, PX_PER_MM, type SignatureElement } from './model';
+import { type Asset, type DocElement, type FontOption, type LetterheadElement, type Logo, MM_PER_PT, type PeopleElement, PX_PER_MM, type SignatureElement } from './model';
+import { type Column, GAP, PAD_X, PAD_Y, peopleRows, planPeople } from './peopleTable';
 
 /**
  * Draws one element the way App\Modules\Documents\Services\DocumentHtml prints it: same boxes in millimetres, same
@@ -15,7 +16,7 @@ export interface RenderContext {
     fonts: FontOption[];
     labels: { qr: string; noImage: string; noLogo: string };
     /** Words the PDF prints itself, in the template's language (documents::messages on the server). */
-    print: { phone: (phone: string) => string; no: string; aspect: string; score: string; average: string; grade: string };
+    print: { phone: (phone: string) => string; no: string; aspect: string; score: string; average: string; grade: string; people: Record<Column, string> };
     /** Called when a text box holds more than fits, so the canvas can mark it. */
     onOverflow?: (id: string, overflowing: boolean) => void;
     /** Bumped when the web fonts finish loading, so fitted text is measured again. */
@@ -142,6 +143,8 @@ export function ElementView({ el, ctx }: { el: DocElement; ctx: RenderContext })
             return <SignatureView el={el} ctx={ctx} />;
         case 'assessment':
             return <AssessmentView el={el} ctx={ctx} />;
+        case 'people':
+            return <PeopleView el={el} ctx={ctx} />;
     }
 }
 
@@ -353,6 +356,70 @@ function AssessmentView({ el, ctx }: { el: Extract<DocElement, { type: 'assessme
                 </tbody>
             </table>
         </div>
+    );
+}
+
+/**
+ * A recipient list as DocumentHtml::people prints it: one table, or two side by side when the names do not fit one.
+ * The box stays the size the template gives it; in the PDF what is below moves up when the list is shorter.
+ */
+function PeopleView({ el, ctx }: { el: PeopleElement; ctx: RenderContext }) {
+    const fontFamily = family(ctx.fonts, el.font);
+    const rows = peopleRows(ctx.values);
+    const plan = planPeople(el, rows, ctx.print.people, (text, bold, size) => measure(text, fontFamily, bold, false, size, 0));
+    const { onOverflow } = ctx;
+
+    useLayoutEffect(() => {
+        onOverflow?.(el.id, !plan.fits);
+    }, [onOverflow, el.id, plan.fits]);
+
+    const border = el.borders === 'grid' ? `0.5pt solid ${el.border_color}` : undefined;
+    const cell = (k: number, c: Column): CSSProperties => ({
+        boxSizing: 'content-box',
+        width: `${Math.max(0.1, plan.widths[k] - 2 * PAD_X)}mm`,
+        padding: `${PAD_Y}mm ${PAD_X}mm`,
+        verticalAlign: 'top',
+        textAlign: c === 'no' ? 'center' : 'left',
+        border,
+    });
+    let start = 0;
+
+    return (
+        <>
+            {plan.chunks.map((count, i) => {
+                const first = start;
+                start += count;
+                return (
+                    <div
+                        key={i}
+                        style={{ ...box(el), left: `${el.x + i * (plan.tableWidth + GAP)}mm`, width: `${plan.tableWidth}mm`, ...textStyle(ctx, el.font, plan.size, el.line_height, el.color) }}
+                    >
+                        <table style={{ width: '100%', borderCollapse: 'collapse', tableLayout: 'fixed' }}>
+                            <tbody>
+                                {el.header && (
+                                    <tr>
+                                        {plan.columns.map((c, k) => (
+                                            <th key={c} style={{ ...cell(k, c), fontWeight: 700 }}>
+                                                {ctx.print.people[c]}
+                                            </th>
+                                        ))}
+                                    </tr>
+                                )}
+                                {rows.slice(first, first + count).map((row, j) => (
+                                    <tr key={j}>
+                                        {plan.columns.map((c, k) => (
+                                            <td key={c} style={cell(k, c)}>
+                                                {c === 'no' ? `${first + j + 1}.` : row[c]}
+                                            </td>
+                                        ))}
+                                    </tr>
+                                ))}
+                            </tbody>
+                        </table>
+                    </div>
+                );
+            })}
+        </>
     );
 }
 

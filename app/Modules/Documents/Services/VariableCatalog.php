@@ -2,6 +2,8 @@
 
 namespace App\Modules\Documents\Services;
 
+use App\Modules\Documents\Models\Internship;
+use App\Modules\Identity\Models\User;
 use Carbon\CarbonImmutable;
 use Carbon\CarbonInterface;
 
@@ -14,7 +16,7 @@ class VariableCatalog
     /** Groups and keys in the order the editor lists them. Labels come from documents::variables. */
     public const KEYS = [
         'person' => ['name', 'nickname', 'honorific', 'employee_code', 'job_title', 'team', 'birth_place_date', 'address', 'email', 'phone'],
-        'internship' => ['institution', 'program', 'student_number', 'division', 'starts_on', 'ends_on', 'period', 'duration', 'mentor_name', 'mentor_title', 'school_supervisor', 'request_letter_number'],
+        'internship' => ['institution', 'sender_institution', 'program', 'student_number', 'division', 'starts_on', 'ends_on', 'period', 'duration', 'mentor_name', 'mentor_title', 'school_supervisor', 'request_letter_number'],
         'assessment' => ['average', 'grade'],
         'studio' => ['legal_name', 'name', 'address', 'city', 'phone', 'email', 'website'],
         'document' => ['number', 'title', 'issued_on', 'city_date'],
@@ -40,6 +42,22 @@ class VariableCatalog
      * documents issued with the text letterhead keep the hash they were stored with.
      */
     public const LETTERHEAD = '_letterhead';
+
+    /**
+     * Internal value with the rows of a letter for many people (one per person: name, student number, and so on).
+     * Only present for such a letter; a recipient list on a document for one person shows that person.
+     */
+    public const PEOPLE = '_people';
+
+    /** The columns a recipient list can show, and the variable each is read from (the number column is always there). */
+    public const PEOPLE_COLUMNS = [
+        'name' => 'person.name',
+        'student_number' => 'internship.student_number',
+        'program' => 'internship.program',
+        'institution' => 'internship.institution',
+        'division' => 'internship.division',
+        'period' => 'internship.period',
+    ];
 
     public function __construct(private readonly DocumentSettings $settings) {}
 
@@ -103,6 +121,7 @@ class VariableCatalog
             'person.phone' => (string) ($person->phone ?? ''),
 
             'internship.institution' => (string) ($internship?->institution ?? ''),
+            'internship.sender_institution' => $c->senderInstitution ?? self::senderOf($internship),
             'internship.program' => (string) ($internship?->program ?? ''),
             'internship.student_number' => (string) ($internship?->student_number ?? ''),
             'internship.division' => $internship ? ((string) ($internship->division ?? '') ?: (string) ($person->teams()->orderBy('name')->value('name') ?? '')) : '',
@@ -142,6 +161,10 @@ class VariableCatalog
             $values[self::LETTERHEAD] = 'asset:'.$letterhead->id.':'.substr(md5($letterhead->path), 0, 12);
         }
 
+        if ($c->people !== []) {
+            $values[self::PEOPLE] = json_encode(array_map(fn (array $m) => $this->peopleRow($m['person'], $m['internship'], $locale), $c->people), JSON_UNESCAPED_UNICODE) ?: '[]';
+        }
+
         foreach ($c->manual as $key => $value) {
             $values['manual.'.$key] = trim((string) $value);
         }
@@ -149,8 +172,32 @@ class VariableCatalog
         return array_map(fn ($v) => trim((string) $v), $values);
     }
 
-    /** Variables written in the layout's text, plus the ones its special elements read. @return list<string> */
-    public static function used(array $layout): array
+    /** One person's row in a recipient list, keyed like PEOPLE_COLUMNS. @return array<string, string> */
+    public function peopleRow(User $person, ?Internship $internship, string $locale): array
+    {
+        return [
+            'name' => trim((string) $person->name),
+            'student_number' => trim((string) ($internship?->student_number ?? '')),
+            'program' => trim((string) ($internship?->program ?? '')),
+            'institution' => trim((string) ($internship?->institution ?? '')),
+            'division' => $internship ? trim((string) ($internship->division ?? '') ?: (string) ($person->teams()->orderBy('name')->value('name') ?? '')) : '',
+            'period' => $this->period($internship?->starts_on, $internship?->ends_on, $locale),
+        ];
+    }
+
+    /** Who sent the intern, for the letter's address: the sending institution, or the campus when that is empty. */
+    public static function senderOf(?Internship $internship): string
+    {
+        return trim((string) ($internship?->sender_institution ?? '')) ?: trim((string) ($internship?->institution ?? ''));
+    }
+
+    /**
+     * Variables written in the layout's text, plus the ones its special elements read. Without `$people`, the columns
+     * of recipient lists are left out: in a letter for many people those differ per person, everything else is shared.
+     *
+     * @return list<string>
+     */
+    public static function used(array $layout, bool $people = true): array
     {
         $keys = [];
 
@@ -171,12 +218,27 @@ class VariableCatalog
                     'letterhead' => $keys[] = 'studio.legal_name',
                     'signature' => array_push($keys, 'signer.name', 'signer.title', ...(($el['show_date'] ?? true) ? ['document.city_date'] : [])),
                     'assessment' => $keys[] = 'assessment.average',
+                    'people' => $people ? array_push($keys, ...self::peopleKeys($el)) : null,
                     default => null,
                 };
             }
         }
 
         return array_values(array_unique($keys));
+    }
+
+    /** Variables a recipient list reads: the name and its chosen columns. @return list<string> */
+    public static function peopleKeys(array $el): array
+    {
+        $columns = ['name', ...array_values(array_intersect(array_keys(self::PEOPLE_COLUMNS), (array) ($el['columns'] ?? [])))];
+
+        return array_values(array_unique(array_map(fn (string $c) => self::PEOPLE_COLUMNS[$c], $columns)));
+    }
+
+    /** Whether the layout has a recipient list. */
+    public static function hasPeople(array $layout): bool
+    {
+        return collect($layout['pages'] ?? [])->flatMap(fn ($p) => $p['elements'] ?? [])->contains(fn ($el) => ($el['type'] ?? '') === 'people');
     }
 
     public function date(CarbonInterface $date, string $locale): string

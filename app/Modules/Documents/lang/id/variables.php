@@ -11,7 +11,7 @@ return [
         'birth_place_date' => 'Tempat, tanggal lahir', 'address' => 'Alamat', 'email' => 'Email', 'phone' => 'Telepon',
     ],
     'internship' => [
-        'institution' => 'Kampus atau sekolah', 'program' => 'Program studi', 'student_number' => 'NIM atau NIS',
+        'institution' => 'Kampus atau sekolah', 'sender_institution' => 'Instansi pengirim', 'program' => 'Program studi', 'student_number' => 'NIM atau NIS',
         'division' => 'Divisi', 'starts_on' => 'Tanggal mulai', 'ends_on' => 'Tanggal selesai', 'period' => 'Periode',
         'duration' => 'Lama magang', 'mentor_name' => 'Pembimbing studio', 'mentor_title' => 'Jabatan pembimbing',
         'school_supervisor' => 'Pembimbing kampus', 'request_letter_number' => 'Nomor surat pengantar',

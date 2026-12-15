@@ -10,7 +10,7 @@ use Illuminate\Support\Facades\DB;
 /** Creates the person's internship record or updates their latest one (Dokumen > Pemagang, docs/20 section 3). */
 class SaveInternship
 {
-    private const FIELDS = ['institution', 'program', 'student_number', 'division', 'starts_on', 'ends_on', 'mentor_id', 'school_supervisor', 'request_letter_number'];
+    private const FIELDS = ['institution', 'sender_institution', 'program', 'student_number', 'division', 'starts_on', 'ends_on', 'mentor_id', 'school_supervisor', 'request_letter_number'];
 
     public function __construct(private readonly Auditor $auditor) {}
 
@@ -46,6 +46,7 @@ class SaveInternship
     {
         return [
             'institution' => $internship->institution,
+            'sender_institution' => $internship->sender_institution,
             'program' => $internship->program,
             'student_number' => $internship->student_number,
             'division' => $internship->division,

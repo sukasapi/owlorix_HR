@@ -16,6 +16,9 @@ export interface IssuedDocument {
     revoked_at: string | null;
     revoke_reason: string | null;
     recipient: Person | null;
+    /** Everyone a letter for many people lists, in order; empty for a document for one person. */
+    people: Person[];
+    sender_institution: string | null;
     issuer_name: string | null;
     verify_url: string;
     pdf_url: string;
@@ -29,6 +32,7 @@ export interface Score {
 export interface Internship {
     id: number;
     institution: string;
+    sender_institution: string | null;
     program: string | null;
     student_number: string | null;
     division: string | null;
@@ -57,6 +61,12 @@ export interface Missing {
     key: string;
     label: string;
     where: MissingWhere;
+}
+
+/** Who a document is for: the recipient, or the first name and how many more a letter for many people lists. */
+export function recipientLabel(document: Pick<IssuedDocument, 'recipient' | 'people'>, t: Translate): string {
+    if (document.people.length > 1) return t('documents.index.people_more', { name: document.people[0].name, count: document.people.length - 1 });
+    return document.recipient?.name ?? '';
 }
 
 export function hasPermission(props: SharedProps, permission: string) {

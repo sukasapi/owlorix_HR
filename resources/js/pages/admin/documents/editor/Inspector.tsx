@@ -5,6 +5,7 @@ import { ArrowDown, ArrowUp, CopySimple, Lock, LockOpen, Plus, TextAlignCenter, 
 import { type ReactNode, useId, useRef } from 'react';
 import { AssetPicker, Check, ColorInput, InsertTarget, InsertVariable, NumberInput, PanelSection, Seg, SelectInput } from './controls';
 import { type Asset, type DocElement, fieldKey, type FontOption, type Meta, type Page, type TextStyle, type VariableGroup } from './model';
+import { PEOPLE_COLUMNS } from './peopleTable';
 
 type Patch = Partial<DocElement>;
 
@@ -295,6 +296,37 @@ export function ElementPanel({ el, fonts, assets, groups, letterheadIsImage, ove
                     <ColorInput label={i('border_color')} value={el.border_color} onChange={(v) => set('border_color', v, true)} />
                 </PanelSection>
             )}
+
+            {el.type === 'people' && (
+                <PanelSection title={t('documents.editor.type.people')}>
+                    <p className="help m-0">{i('people_help')}</p>
+                    <fieldset className="m-0 flex flex-col gap-1 border-0 p-0">
+                        <legend className="label mb-1 p-0">{i('people_columns')}</legend>
+                        {PEOPLE_COLUMNS.map((c) => (
+                            <Check
+                                key={c}
+                                label={t(`documents.editor.inspector.people_column.${c}`)}
+                                checked={el.columns.includes(c)}
+                                onChange={(on) => set('columns', on ? PEOPLE_COLUMNS.filter((x) => x === c || el.columns.includes(x)) : el.columns.filter((x) => x !== c))}
+                            />
+                        ))}
+                    </fieldset>
+                    <TextStyleFields el={el} fonts={fonts} set={set} />
+                    <Check label={i('people_header')} checked={el.header} onChange={(v) => set('header', v)} />
+                    <Seg
+                        label={i('people_borders')}
+                        value={el.borders}
+                        onChange={(v) => set('borders', v)}
+                        options={[
+                            { value: 'grid', label: i('borders_grid') },
+                            { value: 'none', label: i('borders_none') },
+                        ]}
+                    />
+                    {el.borders === 'grid' && <ColorInput label={i('border_color')} value={el.border_color} onChange={(v) => set('border_color', v, true)} />}
+                    <Check label={i('people_split')} checked={el.split} onChange={(v) => set('split', v)} />
+                    <Check label={i('people_pull_up')} help={i('people_pull_up_help')} checked={el.pull_up} onChange={(v) => set('pull_up', v)} />
+                </PanelSection>
+            )}
         </div>
     );
 }
@@ -413,6 +445,7 @@ export function TemplatePanel({ meta, errors, nextNumber, page, pageIndex, asset
                     <option value="id">{m('locale_id')}</option>
                     <option value="en">{m('locale_en')}</option>
                 </SelectInput>
+                <Check label={m('one_for_all')} help={m('one_for_all_help')} checked={meta.one_for_all} onChange={(v) => onMeta({ one_for_all: v })} />
             </PanelSection>
 
             <PanelSection title={m('numbering')}>

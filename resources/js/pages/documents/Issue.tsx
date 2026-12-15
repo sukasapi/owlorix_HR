@@ -13,6 +13,7 @@ interface TemplateOption {
     name: string;
     kind: DocumentKind;
     audience: 'intern' | 'any';
+    one_for_all: boolean;
     manual_fields: ManualField[];
 }
 
@@ -31,7 +32,17 @@ interface PageProps {
     can_edit_templates: boolean;
 }
 
-type Check = { state: 'idle' | 'loading' | 'error' } | { state: 'done'; missing: Record<number, Missing[]>; firstNumber: string };
+/** For a letter for many people: the sending institution it starts with and what the recipients must share. */
+interface GroupCheck {
+    sender: string;
+    uses_sender: boolean;
+    shared: Missing[];
+}
+
+type Check = { state: 'idle' | 'loading' | 'error' } | { state: 'done'; missing: Record<number, Missing[]>; firstNumber: string; group: GroupCheck | null };
+
+/** Key under which the typed fields of a letter for many people are kept: they are filled once, not per person. */
+const SHARED = 0;
 
 const MAX_RECIPIENTS = 50;
 const JSON_HEADERS = { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' };
@@ -47,8 +58,10 @@ export default function IssueDocument() {
     const [check, setCheck] = useState<Check>({ state: 'idle' });
     const [attempt, setAttempt] = useState(0);
     const [processing, setProcessing] = useState(false);
+    const [sender, setSender] = useState<{ value: string; typed: boolean }>({ value: '', typed: false });
 
     const template = props.templates.find((tpl) => tpl.id === templateId) ?? null;
+    const group = template?.one_for_all ?? false;
     const peopleById = useMemo(() => new Map(props.people.map((p) => [p.id, p])), [props.people]);
     const errors = props.errors;
 
@@ -68,8 +81,10 @@ export default function IssueDocument() {
                     signal: controller.signal,
                 });
                 if (!response.ok) throw new Error(String(response.status));
-                const body = (await response.json()) as { people: { user_id: number; missing: Missing[] }[]; first_number: string };
-                setCheck({ state: 'done', missing: Object.fromEntries(body.people.map((row) => [row.user_id, row.missing])), firstNumber: body.first_number });
+                const body = (await response.json()) as { people: { user_id: number; missing: Missing[] }[]; first_number: string; group: GroupCheck | null };
+                setCheck({ state: 'done', missing: Object.fromEntries(body.people.map((row) => [row.user_id, row.missing])), firstNumber: body.first_number, group: body.group });
+                // The sending institution follows the chosen people until someone types in it
+                if (body.group) setSender((current) => (current.typed ? current : { value: body.group?.sender ?? '', typed: false }));
             } catch (error) {
                 if ((error as Error).name !== 'AbortError') setCheck({ state: 'error' });
             }
@@ -88,8 +103,11 @@ export default function IssueDocument() {
     const fields = template?.manual_fields ?? [];
     const manualMissing = (id: number) => fields.some((f) => f.required && (manual[id]?.[f.key] ?? '').trim() === '');
     const dataMissing = check.state === 'done' && selected.some((id) => (check.missing[id] ?? []).length > 0);
-    const blocked = !template || selected.length === 0 || dataMissing || selected.some(manualMissing) || check.state === 'loading';
-    const serverErrors = Object.entries(errors).filter(([key]) => key === 'template_id' || key === 'recipients' || key.startsWith('recipients.'));
+    const groupCheck = check.state === 'done' ? check.group : null;
+    const groupBlocked = group && (manualMissing(SHARED) || (groupCheck !== null && (groupCheck.shared.length > 0 || (groupCheck.uses_sender && sender.value.trim() === ''))));
+    const blocked = !template || selected.length === 0 || dataMissing || (group ? groupBlocked : selected.some(manualMissing)) || check.state === 'loading';
+    const serverErrors = Object.entries(errors).filter(([key]) => key === 'template_id' || key === 'recipients' || key === 'manual' || key.startsWith('recipients.'));
+    const manualFor = (id: number) => Object.fromEntries(fields.map((f) => [f.key, (manual[group ? SHARED : id]?.[f.key] ?? '').trim()]));
 
     const submit = (event: FormEvent) => {
         event.preventDefault();
@@ -99,7 +117,8 @@ export default function IssueDocument() {
             {
                 template_id: template.id,
                 issued_on: date,
-                recipients: selected.map((id) => ({ user_id: id, manual: Object.fromEntries(fields.map((f) => [f.key, (manual[id]?.[f.key] ?? '').trim()])) })),
+                recipients: selected.map((id) => ({ user_id: id, manual: manualFor(id) })),
+                ...(group ? { sender_institution: sender.value.trim() } : {}),
             },
             { preserveScroll: true, onStart: () => setProcessing(true), onFinish: () => setProcessing(false) },
         );
@@ -120,7 +139,16 @@ export default function IssueDocument() {
 
             <form onSubmit={submit} className="mt-7 grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_380px] lg:gap-8">
                 <div className="flex min-w-0 flex-col gap-7">
-                    <TemplatePicker templates={props.templates} value={templateId} onChange={setTemplateId} canEdit={props.can_edit_templates} error={errors.template_id} />
+                    <TemplatePicker
+                        templates={props.templates}
+                        value={templateId}
+                        onChange={(id) => {
+                            setTemplateId(id);
+                            setSender({ value: '', typed: false });
+                        }}
+                        canEdit={props.can_edit_templates}
+                        error={errors.template_id}
+                    />
                     <PeoplePicker people={props.people} template={template} selected={selected} onToggle={toggle} />
                 </div>
 
@@ -140,6 +168,18 @@ export default function IssueDocument() {
                             </p>
                         )}
                     </div>
+
+                    {group && template && (
+                        <GroupFields
+                            fields={fields}
+                            values={manual[SHARED] ?? {}}
+                            onValue={(key, value) => setManual((m) => ({ ...m, [SHARED]: { ...m[SHARED], [key]: value } }))}
+                            sender={sender.value}
+                            onSender={(value) => setSender({ value, typed: true })}
+                            senderRequired={groupCheck?.uses_sender ?? true}
+                            senderError={errors.sender_institution}
+                        />
+                    )}
 
                     <section aria-labelledby="issue-check-heading" className="flex flex-col gap-3">
                         <h2 id="issue-check-heading" className="h2">
@@ -162,6 +202,9 @@ export default function IssueDocument() {
                                             </button>
                                         </div>
                                     )}
+                                    {groupCheck && groupCheck.shared.length > 0 && (
+                                        <SharedProblems items={groupCheck.shared} templateId={template.id} canEditTemplate={props.can_edit_templates} />
+                                    )}
                                     <ul className="card rows m-0 list-none p-0">
                                         {selected.map((id) => {
                                             const person = peopleById.get(id);
@@ -173,7 +216,7 @@ export default function IssueDocument() {
                                                     templateId={template.id}
                                                     canEditTemplate={props.can_edit_templates}
                                                     missing={check.state === 'done' ? (check.missing[id] ?? []) : null}
-                                                    fields={fields}
+                                                    fields={group ? [] : fields}
                                                     values={manual[id] ?? {}}
                                                     onValue={(key, value) => setManual((m) => ({ ...m, [id]: { ...m[id], [key]: value } }))}
                                                     onRemove={() => toggle(id, false)}
@@ -198,10 +241,16 @@ export default function IssueDocument() {
                     )}
 
                     <div className="flex flex-col gap-2">
-                        {check.state === 'done' && <p className="num m-0 text-sm break-all">{t('documents.issue.first_number', { number: check.firstNumber })}</p>}
-                        {template && selected.length > 0 && blocked && check.state !== 'loading' && <p className="help m-0">{t('documents.issue.blocked')}</p>}
+                        {check.state === 'done' && <p className="num m-0 text-sm break-all">{t(check.group ? 'documents.issue.group_number' : 'documents.issue.first_number', { number: check.firstNumber })}</p>}
+                        {template && selected.length > 0 && blocked && check.state !== 'loading' && <p className="help m-0">{t(group ? 'documents.issue.blocked_group' : 'documents.issue.blocked')}</p>}
                         <button type="submit" className="btn btn-primary w-full" disabled={blocked || processing}>
-                            {processing ? t('documents.issue.submitting') : selected.length > 1 ? t('documents.issue.submit', { count: selected.length }) : t('documents.issue.submit_one')}
+                            {processing
+                                ? t('documents.issue.submitting')
+                                : group
+                                  ? t('documents.issue.submit_group', { count: selected.length })
+                                  : selected.length > 1
+                                    ? t('documents.issue.submit', { count: selected.length })
+                                    : t('documents.issue.submit_one')}
                         </button>
                     </div>
                 </aside>
@@ -248,6 +297,7 @@ function TemplatePicker({ templates, value, onChange, canEdit, error }: { templa
                                     <span className="text-sm text-muted">
                                         {t(`documents.kind.${tpl.kind}`)} · {t(`documents.audience.${tpl.audience}`)}
                                     </span>
+                                    {tpl.one_for_all && <span className="text-sm text-muted">{t('documents.issue.one_for_all')}</span>}
                                 </span>
                             </label>
                         );
@@ -330,6 +380,112 @@ function PeoplePicker({ people, template, selected, onToggle }: { people: Person
     );
 }
 
+/** Where a missing piece is filled in, as a link, when this person may go there. */
+function useFixLink(templateId: number, canEditTemplate: boolean, personName?: string) {
+    const t = useT();
+    const { props: page } = usePage<SharedProps>();
+
+    return (where: Missing['where']): { href: string; label: string } | null => {
+        if (where === 'interns' || where === 'assessment') return { href: route('documents.interns'), label: t(`documents.issue.fix.${where}`) };
+        if (where === 'settings' && hasPermission(page, 'settings.manage')) return { href: route('admin.documents.settings.edit'), label: t('documents.issue.fix.settings') };
+        if (where === 'template' && canEditTemplate) return { href: route('documents.templates.edit', templateId), label: t('documents.issue.fix.template') };
+        if (where === 'people' && hasPermission(page, 'users.manage')) return { href: route('admin.people.index', personName ? { q: personName } : {}), label: t('documents.issue.fix.people') };
+        return null;
+    };
+}
+
+/** A letter for many people: the sending institution and the typed fields, filled once for the whole letter. */
+function GroupFields(props: {
+    fields: ManualField[];
+    values: Record<string, string>;
+    onValue: (key: string, value: string) => void;
+    sender: string;
+    onSender: (value: string) => void;
+    senderRequired: boolean;
+    senderError?: string;
+}) {
+    const t = useT();
+    const senderId = useId();
+    const helpId = useId();
+
+    return (
+        <section className="flex flex-col gap-3" aria-labelledby={`${senderId}-heading`}>
+            <h2 id={`${senderId}-heading`} className="h2">
+                {t('documents.issue.manual_heading_group')}
+            </h2>
+            <p className="m-0 text-sm text-muted">{t('documents.issue.group_note')}</p>
+            <div className="field">
+                <label htmlFor={senderId} className="label">
+                    {t('documents.issue.sender')}
+                    {props.senderRequired && <span className="font-normal text-muted"> ({t('documents.issue.required')})</span>}
+                </label>
+                <textarea
+                    id={senderId}
+                    className="input min-h-[76px] bg-surface py-2"
+                    rows={3}
+                    maxLength={300}
+                    required={props.senderRequired}
+                    value={props.sender}
+                    onChange={(e) => props.onSender(e.target.value)}
+                    aria-describedby={helpId}
+                    aria-invalid={props.senderError ? true : undefined}
+                />
+                <p id={helpId} className="help m-0">
+                    {t('documents.issue.sender_help')}
+                </p>
+                {props.senderError && (
+                    <p className="error-text m-0 flex items-center gap-1.5" role="alert">
+                        <WarningCircle weight="bold" size={15} aria-hidden />
+                        {props.senderError}
+                    </p>
+                )}
+            </div>
+            {props.fields.map((field) => {
+                const id = `${senderId}-${field.key}`;
+                return (
+                    <div key={field.key} className="field">
+                        <label htmlFor={id} className="label">
+                            {field.label}
+                            {field.required && <span className="font-normal text-muted"> ({t('documents.issue.required')})</span>}
+                        </label>
+                        <input id={id} className="input bg-surface" maxLength={300} required={field.required} value={props.values[field.key] ?? ''} onChange={(e) => props.onValue(field.key, e.target.value)} />
+                    </div>
+                );
+            })}
+        </section>
+    );
+}
+
+/** What the people of a letter for many must share but do not, and a list too long for its box. */
+function SharedProblems({ items, templateId, canEditTemplate }: { items: Missing[]; templateId: number; canEditTemplate: boolean }) {
+    const t = useT();
+    const fixLink = useFixLink(templateId, canEditTemplate);
+
+    return (
+        <Notice tone="danger">
+            <p className="m-0 font-semibold">{t('documents.issue.shared_heading')}</p>
+            <ul className="m-0 mt-1 flex list-none flex-col gap-1 p-0 text-sm">
+                {items.map((item) => {
+                    const link = fixLink(item.where);
+                    return (
+                        <li key={item.key}>
+                            {item.label}
+                            {link && (
+                                <>
+                                    {' · '}
+                                    <Link href={link.href} className="link">
+                                        {link.label}
+                                    </Link>
+                                </>
+                            )}
+                        </li>
+                    );
+                })}
+            </ul>
+        </Notice>
+    );
+}
+
 function RecipientRow(props: {
     person: PersonOption;
     templateId: number;
@@ -343,15 +499,7 @@ function RecipientRow(props: {
 }) {
     const { person, missing, fields, values } = props;
     const t = useT();
-    const { props: page } = usePage<SharedProps>();
-
-    const fixLink = (where: Missing['where']): { href: string; label: string } | null => {
-        if (where === 'interns' || where === 'assessment') return { href: route('documents.interns'), label: t(`documents.issue.fix.${where}`) };
-        if (where === 'settings' && hasPermission(page, 'settings.manage')) return { href: route('admin.documents.settings.edit'), label: t('documents.issue.fix.settings') };
-        if (where === 'template' && props.canEditTemplate) return { href: route('documents.templates.edit', props.templateId), label: t('documents.issue.fix.template') };
-        if (where === 'people' && hasPermission(page, 'users.manage')) return { href: route('admin.people.index', { q: person.name }), label: t('documents.issue.fix.people') };
-        return null;
-    };
+    const fixLink = useFixLink(props.templateId, props.canEditTemplate, person.name);
 
     const ready = missing !== null && missing.length === 0;
 

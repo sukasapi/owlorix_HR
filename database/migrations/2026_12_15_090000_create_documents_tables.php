@@ -3,6 +3,7 @@
 use App\Modules\Documents\Templates\DefaultTemplates;
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
@@ -113,8 +114,9 @@ return new class extends Migration
 
         $now = now();
         foreach (DefaultTemplates::all() as $template) {
+            // one_for_all arrives with the next migration, which also sets it
             DB::table('document_templates')->insert([
-                ...$template,
+                ...Arr::except($template, ['one_for_all']),
                 'layout' => json_encode($template['layout']),
                 'manual_fields' => json_encode($template['manual_fields'] ?? []),
                 'is_active' => true,
