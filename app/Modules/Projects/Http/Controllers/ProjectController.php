@@ -21,6 +21,7 @@ use App\Modules\Projects\Models\ProjectType;
 use App\Modules\Projects\Models\SubProject;
 use App\Modules\Projects\Models\Task;
 use App\Modules\Projects\Services\HourBudget;
+use App\Modules\Projects\Services\MyTasks;
 use App\Modules\Projects\Services\ProjectTracker;
 use App\Modules\Projects\Services\TaskInbox;
 use App\Modules\Projects\Services\TaskPresenter;
@@ -339,15 +340,9 @@ class ProjectController extends Controller
         $withPlace = ['project', 'subProject', 'stage', 'assignees', 'creator'];
 
         // Every open task the person is on, shared ones included; their own part decides the order (docs/15)
-        $myTasks = Task::query()
-            ->select('tasks.*')
-            ->join('task_assignees as mine', fn ($j) => $j->on('mine.task_id', '=', 'tasks.id')->where('mine.user_id', '=', $user->id))
+        $myTasks = MyTasks::openQuery($user)
             ->withLoggedMinutes()
             ->with($withPlace)
-            ->whereIn('tasks.status', [TaskStatus::ChangesRequested, TaskStatus::InProgress, TaskStatus::Todo, TaskStatus::InReview])
-            ->orderByRaw("FIELD(mine.part_status, 'changes_requested', 'open', 'submitted', 'approved')")
-            ->orderByRaw("FIELD(tasks.status, 'changes_requested', 'in_progress', 'todo', 'in_review')")
-            ->orderByRaw('tasks.due_date is null, tasks.due_date')
             ->limit(100)
             ->get()
             ->map(fn (Task $t) => TaskPresenter::rowWithPlace($t, $user))

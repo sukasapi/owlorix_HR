@@ -19,7 +19,10 @@ use Carbon\CarbonImmutable;
  */
 class TaskParts
 {
-    public function __construct(private readonly Auditor $auditor) {}
+    public function __construct(
+        private readonly Auditor $auditor,
+        private readonly TaskNotifier $notifier,
+    ) {}
 
     /**
      * The status table of docs/15 section 2, first matching row wins.
@@ -96,6 +99,7 @@ class TaskParts
     /**
      * Makes the assignees exactly $userIds. A new person gets an open part (a finished task runs again); a removed
      * person loses their part and their running timer on this task stops now. Their sessions stay, without a log.
+     * Everyone added is told, except the person who added them (docs/19 section 2).
      *
      * @param  list<int>  $userIds
      * @return bool whether the list changed
@@ -131,6 +135,7 @@ class TaskParts
 
         $task->unsetRelation('assignees');
         $this->recompute($task);
+        $this->notifier->assigned($task, $added, $by);
 
         if ($audit) {
             $this->auditor->record('task.assignees_changed', $task, ['assignee_ids' => $before], [

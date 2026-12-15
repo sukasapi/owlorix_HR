@@ -7,6 +7,8 @@ import type { Brand, NavGroup, NavItem, SharedProps, TaskTimer, ThemePreference 
 import { Head, Link, router, usePage } from '@inertiajs/react';
 import { CaretDoubleLeft, CaretDoubleRight, CaretUpDown, Key, List, SignOut, Timer, UserCircle, X } from '@phosphor-icons/react';
 import { type ReactNode, useEffect, useId, useRef, useState } from 'react';
+import { CountBadge } from './CountBadge';
+import { InboxButton, useInboxUnread } from './Inbox';
 import { navIcons } from './navIcons';
 import { PINNED_GROUP, badgeCount, currentChild, currentSection, itemIsCurrent } from './navModel';
 
@@ -63,6 +65,7 @@ export default function AppShell({ title, children }: Props) {
     const badges = useBadges();
     const [menuOpen, setMenuOpen] = useState(false);
     const [collapsed, setCollapsed] = useState(false);
+    const [unread, setUnread] = useInboxUnread();
 
     useEffect(() => setCollapsed(readCollapsed()), []);
     useEffect(() => router.on('navigate', () => setMenuOpen(false)), []);
@@ -95,10 +98,15 @@ export default function AppShell({ title, children }: Props) {
                 <aside className="hidden border-r border-line bg-paper md:flex md:h-full md:min-h-0 md:flex-col" aria-label={t('common.nav.main')}>
                     <div className={`flex flex-none items-center gap-1 pt-4 pb-3 ${collapsed ? 'flex-col px-2' : 'px-3'}`}>
                         <BrandLink collapsed={collapsed} />
+                        {props.auth && (
+                            <span className={collapsed ? '' : 'ml-auto'}>
+                                <InboxButton variant={collapsed ? 'rail' : 'sidebar'} unread={unread} onUnread={setUnread} />
+                            </span>
+                        )}
                         <button
                             type="button"
                             onClick={toggleCollapsed}
-                            className={`inline-flex size-10 flex-none cursor-pointer items-center justify-center rounded-sm text-muted hover:bg-surface hover:text-ink ${collapsed ? '' : 'ml-auto'}`}
+                            className={`inline-flex size-10 flex-none cursor-pointer items-center justify-center rounded-sm text-muted hover:bg-surface hover:text-ink ${collapsed || props.auth ? '' : 'ml-auto'}`}
                             aria-pressed={collapsed}
                             aria-label={collapsed ? t('common.shell.sidebar_expand') : t('common.shell.sidebar_collapse')}
                             title={collapsed ? t('common.shell.sidebar_expand') : t('common.shell.sidebar_collapse')}
@@ -124,7 +132,7 @@ export default function AppShell({ title, children }: Props) {
                 </aside>
 
                 <div className="flex min-h-dvh min-w-0 flex-col md:h-full md:min-h-0 md:overflow-y-auto">
-                    <MobileTopBar title={title} />
+                    <MobileTopBar title={title} unread={unread} onUnread={setUnread} />
                     {props.auth?.imposter && <ImposterBanner name={props.auth.imposter.actor_name} actingAs={props.auth.user.name} />}
                     <main id="main" className="flex-1 px-4 pt-5 pb-10 sm:px-6 sm:pt-7 lg:px-10 lg:pt-9">
                         <div className="w-full max-w-[1280px]">
@@ -206,7 +214,7 @@ function BrandLink({ collapsed }: { collapsed?: boolean }) {
 }
 
 /** Slim bar on phones: where you are, the running timer, and the account. Wide screens have no top bar. */
-function MobileTopBar({ title }: { title: string }) {
+function MobileTopBar({ title, unread, onUnread }: { title: string; unread: number; onUnread: (count: number) => void }) {
     const { props } = usePage<SharedProps>();
 
     return (
@@ -214,6 +222,7 @@ function MobileTopBar({ title }: { title: string }) {
             <OwlEyes state="open" size={32} />
             <span className="min-w-0 flex-1 truncate font-display text-[18px] font-bold text-heading">{title}</span>
             {props.task_timer && <TimerChip timer={props.task_timer} />}
+            {props.auth && <InboxButton variant="top" unread={unread} onUnread={onUnread} />}
             {props.auth && <AccountMenu variant="top" />}
         </header>
     );
@@ -362,21 +371,6 @@ function ImposterBanner({ name, actingAs }: { name: string; actingAs: string }) 
                 {t('common.shell.imposter_return')}
             </button>
         </div>
-    );
-}
-
-function CountBadge({ count, className = '' }: { count: number; className?: string }) {
-    const t = useT();
-
-    if (count <= 0) return null;
-
-    return (
-        <span className={`inline-flex ${className}`}>
-            <span aria-hidden className="num inline-flex h-[20px] min-w-[20px] items-center justify-center rounded-full bg-gold px-1.5 text-xs leading-none font-bold text-[#1A1A2E]">
-                {count > 99 ? '99+' : count}
-            </span>
-            <span className="sr-only">{t('common.nav.group_badge', { count })}</span>
-        </span>
     );
 }
 

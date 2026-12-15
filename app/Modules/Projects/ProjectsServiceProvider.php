@@ -20,11 +20,18 @@ use App\Modules\Projects\Policies\ProjectTypePolicy;
 use App\Modules\Projects\Policies\SubProjectPolicy;
 use App\Modules\Projects\Policies\TaskPolicy;
 use App\Modules\Projects\Policies\WorkActivityLogPolicy;
+use App\Modules\Projects\Services\TaskNotifier;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\ServiceProvider;
 
 class ProjectsServiceProvider extends ServiceProvider
 {
+    public function register(): void
+    {
+        // One per request: a batch started by a controller must collect what TaskParts::sync adds
+        $this->app->scoped(TaskNotifier::class);
+    }
+
     public function boot(): void
     {
         $this->loadTranslationsFrom(__DIR__.'/lang', 'projects');

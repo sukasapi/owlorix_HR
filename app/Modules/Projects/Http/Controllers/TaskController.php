@@ -15,6 +15,7 @@ use App\Modules\Projects\Models\Task;
 use App\Modules\Projects\Models\TaskSubmission;
 use App\Modules\Projects\Models\TaskWorkSession;
 use App\Modules\Projects\Policies\TaskPolicy;
+use App\Modules\Projects\Services\TaskNotifier;
 use App\Modules\Projects\Services\TaskParts;
 use App\Modules\Projects\Services\TaskPresenter;
 use App\Modules\Projects\Services\TaskTimer;
@@ -42,6 +43,7 @@ class TaskController extends Controller
         private readonly TaskWorkflow $workflow,
         private readonly TaskTimer $timer,
         private readonly TaskParts $parts,
+        private readonly TaskNotifier $notifier,
     ) {}
 
     public function show(Request $request, Task $task): Response
@@ -171,6 +173,10 @@ class TaskController extends Controller
                 'assignee_ids' => $this->parts->ids($task),
                 'stage_id' => $task->stage_id,
             ]);
+
+            if (! $direct) {
+                $this->notifier->proposed($task, $user);
+            }
 
             return $task;
         });

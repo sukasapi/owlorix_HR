@@ -38,6 +38,7 @@ class TaskWorkflow
         private readonly TaskTimer $timer,
         private readonly TaskParts $parts,
         private readonly Auditor $auditor,
+        private readonly TaskNotifier $notifier,
     ) {}
 
     /**
@@ -68,6 +69,7 @@ class TaskWorkflow
                 'status' => $task->status->value,
                 'assignee_ids' => $this->parts->ids($task),
             ]);
+            $this->notifier->proposalDecided($task, $lead, true, $note);
         });
     }
 
@@ -84,6 +86,7 @@ class TaskWorkflow
                 'decision_note' => $note,
             ])->save();
             $this->auditor->record('task.proposal_rejected', $task, ['status' => TaskStatus::Proposed->value], ['status' => $task->status->value, 'note' => $note]);
+            $this->notifier->proposalDecided($task, $lead, false, $note);
         });
     }
 
@@ -159,6 +162,7 @@ class TaskWorkflow
                     'submission_id' => $submission->id,
                     'work_logs' => $logs,
                 ]);
+                $this->notifier->readyForReview($task, $user);
 
                 return $logs;
             });
@@ -208,6 +212,7 @@ class TaskWorkflow
                 'submission_id' => $locked->id,
                 'note' => $note,
             ]);
+            $this->notifier->reviewed($task, (int) $locked->submitted_by, $lead, $review === ReviewStatus::Approved, $note);
         });
     }
 
@@ -220,6 +225,7 @@ class TaskWorkflow
 
             $task->forceFill(['client_approved_at' => now(), 'client_approved_by' => $lead->id, 'client_note' => $note])->save();
             $this->auditor->record('task.client_approved', $task, ['client' => 'waiting'], ['client' => 'approved', 'note' => $note]);
+            $this->notifier->client($task, $lead, true, $note);
         });
     }
 
@@ -244,6 +250,7 @@ class TaskWorkflow
                 'client' => 'changes',
                 'note' => $note,
             ]);
+            $this->notifier->client($task, $lead, false, $note);
         });
     }
 

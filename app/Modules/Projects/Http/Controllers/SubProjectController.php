@@ -19,6 +19,7 @@ use App\Modules\Projects\Models\Task;
 use App\Modules\Projects\Services\HourBudget;
 use App\Modules\Projects\Services\PartFields;
 use App\Modules\Projects\Services\StageTasks;
+use App\Modules\Projects\Services\TaskNotifier;
 use App\Modules\Projects\Services\TaskPresenter;
 use App\Modules\Shared\Audit\Auditor;
 use Illuminate\Http\RedirectResponse;
@@ -95,7 +96,7 @@ class SubProjectController extends Controller
      * One sub project per name, each with a task for every chosen stage of its kind. One name opens the new sub
      * project; several go back to the project's list.
      */
-    public function store(SubProjectRequest $request, Project $project, Auditor $auditor, StageTasks $stageTasks): RedirectResponse
+    public function store(SubProjectRequest $request, Project $project, Auditor $auditor, StageTasks $stageTasks, TaskNotifier $notifier): RedirectResponse
     {
         Gate::authorize('create', [SubProject::class, $project]);
 
@@ -110,7 +111,8 @@ class SubProjectController extends Controller
         $steps = self::stepMap($data['steps'] ?? []);
         $stages = ($part?->stages ?? collect())->filter(fn (PipelineStage $stage) => $steps->has($stage->id))->values();
 
-        [$created, $taskCount] = DB::transaction(function () use ($request, $project, $data, $items, $budget, $part, $fields, $group, $stages, $steps, $auditor, $stageTasks) {
+        // One notification per assigned person for the whole batch, not one per task (docs/19 section 2)
+        [$created, $taskCount] = DB::transaction(fn () => $notifier->batch(function () use ($request, $project, $data, $items, $budget, $part, $fields, $group, $stages, $steps, $auditor, $stageTasks) {
             self::lockType($project, $part?->project_type_id);
             $created = [];
             $taskCount = 0;
@@ -142,7 +144,7 @@ class SubProjectController extends Controller
             }
 
             return [$created, $taskCount];
-        });
+        }));
 
         if (count($created) === 1) {
             return redirect()->route('projects.sub.show', [$project, $created[0]])
@@ -154,13 +156,13 @@ class SubProjectController extends Controller
     }
 
     /** Makes a task for each chosen stage of the kind that has none yet. */
-    public function addStages(StageStepsRequest $request, Project $project, SubProject $subProject, StageTasks $stageTasks): RedirectResponse
+    public function addStages(StageStepsRequest $request, Project $project, SubProject $subProject, StageTasks $stageTasks, TaskNotifier $notifier): RedirectResponse
     {
         Gate::authorize('createTask', $subProject);
 
         $steps = self::stepMap($request->validated('steps'));
 
-        $count = DB::transaction(function () use ($request, $subProject, $steps, $stageTasks) {
+        $count = DB::transaction(fn () => $notifier->batch(function () use ($request, $subProject, $steps, $stageTasks) {
             // Two leads adding at once must not both make the same stage's task. The kind is read again under the
             // lock: validation loaded it earlier, and it may have changed since (allowed while there are no tasks).
             SubProject::query()->whereKey($subProject->id)->lockForUpdate()->first();
@@ -168,7 +170,7 @@ class SubProjectController extends Controller
             $stages = $stageTasks->missing($subProject)->filter(fn (PipelineStage $stage) => $steps->has($stage->id))->values();
 
             return $stageTasks->create($subProject, $stages, $steps->all(), $request->user());
-        });
+        }));
 
         return back()->with('status', trans_choice('projects::messages.stage_tasks_added', $count, ['count' => $count]));
     }

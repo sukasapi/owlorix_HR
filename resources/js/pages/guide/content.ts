@@ -534,6 +534,28 @@ export const articles: Article[] = [
         ],
     },
     {
+        id: 'untuk-kamu',
+        chapter: 'proyek',
+        title: 'Lonceng: notifikasi dan tugas berikutnya',
+        summary: 'Tombol lonceng berisi kabar tentang tugasmu, tugas yang dikerjakan berikutnya, dan progres minggu ini. Team Lead ke atas juga melihat tugas tim yang perlu didahulukan.',
+        keywords: ['lonceng', 'notifikasi', 'pemberitahuan', 'untuk kamu', 'belum dibaca', 'tugas berikutnya', 'progres', 'prioritas', 'prioritaskan', 'tim', 'pintasan', 'shortcut'],
+        questions: ['Di mana notifikasi saya?', 'Tugas apa yang harus saya kerjakan dulu?', 'Cara melihat progres tim', 'Tugas tim mana yang didahulukan?'],
+        blocks: [
+            { type: 'p', text: 'Tombol lonceng ada di atas menu, di sebelah logo. Di HP letaknya di bar atas. Angka emas di lonceng adalah jumlah notifikasi yang belum kamu baca.' },
+            {
+                type: 'table',
+                head: ['Bagian', 'Isinya'],
+                rows: [
+                    ['Notifikasi', 'Kabar tentang tugasmu: ditugaskan, diminta revisi, bagianmu disetujui, usulanmu diputuskan, keputusan klien, dan koreksi absen. Tekan satu notifikasi untuk membuka tugasnya, dan notifikasi itu ditandai sudah dibaca.'],
+                    ['Tugas', 'Minggu ini: tenggat yang sudah selesai, tugas selesai, waktu tercatat, dan tugas yang masih terbuka. Di bawahnya lima tugas yang dikerjakan berikutnya, urutannya sama dengan **Tugas saya**: revisi dulu, lalu tenggat terdekat.'],
+                    ['Tim', 'Untuk Team Lead ke atas. **Prioritaskan** berisi tugas tim yang perlu didahulukan, lalu progres tiap orang minggu ini.'],
+                ],
+            },
+            { type: 'p', text: 'Urutan **Prioritaskan**: lewat tenggat, menunggu keputusanmu, prioritas Tinggi atau Mendesak, tenggat 3 hari lagi, belum ada pengerja, lalu sedang dikerjakan tapi tidak ada aktivitas 3 hari. Satu tugas hanya muncul sekali, di alasan pertama yang cocok. Team Lead melihat anggota tim yang dipimpinnya dan sub proyek yang dipimpinnya; PM, PD, dan Superadmin melihat seluruh studio, sama seperti **Monitor kerja**.' },
+            { type: 'p', text: 'Kalau lead membuat banyak tugas sekaligus, misalnya 52 shot, kamu cukup mendapat satu notifikasi berisi jumlah tugasnya.' },
+        ],
+    },
+    {
         id: 'usul-tugas',
         chapter: 'proyek',
         title: 'Mengusulkan tugas',
