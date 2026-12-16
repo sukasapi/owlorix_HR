@@ -217,7 +217,7 @@ class WeekAgenda
     private function schedules(User $user, bool $mine, string $today, string $until): array
     {
         $rows = Schedule::query()
-            ->with(['type', 'project:id,name,code', 'people'])
+            ->with(SchedulePresenter::WITH)
             ->overlapping($today, $until)
             ->where(fn ($q) => $q->whereNull('project_id')->orWhereIn('project_id', Project::query()->select('id')))
             ->when($mine, fn ($q) => $q->where(fn ($w) => $w
@@ -230,11 +230,11 @@ class WeekAgenda
             ->limit(self::FETCH_CAP + 1)
             ->get();
 
-        $items = $rows->take(self::FETCH_CAP)->map(function (Schedule $schedule) use ($today) {
+        $items = $rows->take(self::FETCH_CAP)->map(function (Schedule $schedule) use ($user, $today) {
             $startsOn = $schedule->starts_on->format('Y-m-d');
 
             return [
-                ...SchedulePresenter::row($schedule),
+                ...SchedulePresenter::row($schedule, $user),
                 'date' => max($startsOn, $today),
                 'ongoing' => $startsOn < $today,
             ];

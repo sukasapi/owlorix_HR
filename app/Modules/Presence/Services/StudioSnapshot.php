@@ -15,6 +15,7 @@ use App\Modules\Presence\Models\StatusRow;
 use App\Modules\Projects\Services\RunningTasks;
 use App\Modules\Projects\Services\TaskPresenter;
 use App\Modules\Schedules\Services\DaySchedules;
+use App\Modules\Schedules\Services\MeetingRooms;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Cache;
 
@@ -29,16 +30,20 @@ class StudioSnapshot
 
     public const CACHE_SECONDS = 10;
 
+    /** The status of someone at work who chose nothing, or whose choice has ended */
+    public const AVAILABLE = ['key' => PresenceStatus::Available->value, 'note' => null, 'until_at' => null, 'room' => null];
+
     public function __construct(
         private readonly WhoIsIn $whoIsIn,
         private readonly LeaveDays $leaveDays,
         private readonly WorkdayResolver $workdays,
         private readonly RunningTasks $runningTasks,
         private readonly DaySchedules $schedules,
+        private readonly MeetingRooms $rooms,
         private readonly HelpDesk $help,
     ) {}
 
-    /** @return array{generated_at: string, date: string, people: list<array<string, mixed>>, agenda: list<array<string, mixed>>, help: list<array<string, mixed>>} */
+    /** @return array{generated_at: string, date: string, people: list<array<string, mixed>>, rooms: list<array<string, mixed>>, agenda: list<array<string, mixed>>, help: list<array<string, mixed>>} */
     public function get(): array
     {
         return Cache::remember(self::CACHE_KEY, self::CACHE_SECONDS, fn () => $this->build(CarbonImmutable::now()));
@@ -54,18 +59,23 @@ class StudioSnapshot
     private function build(CarbonImmutable $now): array
     {
         $today = Time::workDate($now);
+        $rooms = $this->rooms->open();
 
         return [
             'generated_at' => Time::iso($now),
             'date' => $today,
-            'people' => $this->people($now, $today),
+            'people' => $this->people($now, $today, array_column($rooms, 'name', 'id')),
+            'rooms' => $rooms,
             'agenda' => $this->schedules->on($today),
             'help' => $this->help->waiting($now),
         ];
     }
 
-    /** @return list<array<string, mixed>> */
-    private function people(CarbonImmutable $now, string $today): array
+    /**
+     * @param  array<int, string>  $rooms  names of the rooms that are open, by id
+     * @return list<array<string, mixed>>
+     */
+    private function people(CarbonImmutable $now, string $today, array $rooms): array
     {
         $people = User::query()
             ->active()
@@ -89,7 +99,7 @@ class StudioSnapshot
             ->pluck('id')
             ->flip();
 
-        return $people->map(function (User $person) use ($shifts, $onLeave, $atHome, $today, $workdays, $tasks, $statuses, $inStudio) {
+        return $people->map(function (User $person) use ($shifts, $onLeave, $atHome, $today, $workdays, $tasks, $statuses, $inStudio, $rooms) {
             $shift = $shifts[$person->id] ?? null;
             $group = match (true) {
                 $shift !== null => $shift['in'] ? 'in' : 'out',
@@ -106,7 +116,7 @@ class StudioSnapshot
                 'teams' => $person->teams->pluck('name')->all(),
                 'team_ids' => $person->teams->modelKeys(),
                 'group' => $group,
-                'status' => $group === 'in' ? self::chosen($statuses->get($person->id), $shift['since']) : null,
+                'status' => $group === 'in' ? self::chosen($statuses->get($person->id), $shift['since'], $rooms) : null,
                 // Permission to work from home says "remote" only while the person is not on a studio PC after all
                 'location' => match (true) {
                     $group !== 'in' => null,
@@ -122,12 +132,20 @@ class StudioSnapshot
     /**
      * The status as chosen in this shift; one left from an earlier shift does not count.
      *
-     * @return array{key: string, note: ?string, until_at: ?string}
+     * @param  array<int, string>  $rooms
+     * @return array{key: string, note: ?string, until_at: ?string, room: array{id: int, name: string}|null}
      */
-    private static function chosen(?StatusRow $row, CarbonImmutable $since): array
+    private static function chosen(?StatusRow $row, CarbonImmutable $since, array $rooms): array
     {
-        return $row !== null && $row->set_at >= $since
-            ? ['key' => $row->status->value, 'note' => $row->note, 'until_at' => Time::iso($row->until_at)]
-            : ['key' => PresenceStatus::Available->value, 'note' => null, 'until_at' => null];
+        if ($row === null || $row->set_at < $since) {
+            return self::AVAILABLE;
+        }
+
+        return [
+            'key' => $row->status->value,
+            'note' => $row->note,
+            'until_at' => Time::iso($row->until_at),
+            'room' => isset($rooms[$row->meeting_room_id]) ? ['id' => $row->meeting_room_id, 'name' => $rooms[$row->meeting_room_id]] : null,
+        ];
     }
 }

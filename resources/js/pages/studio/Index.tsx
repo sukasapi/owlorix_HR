@@ -11,6 +11,7 @@ import { LatestAnnouncements, WaitingAnnouncement } from './Announcements';
 import { AskDialog, AskingList, MyHelp } from './Help';
 import { OwnStatus } from './OwnStatus';
 import { People } from './People';
+import { Rooms } from './Rooms';
 import type { StudioData, StudioPageProps } from './types';
 
 const POLL_MS = 30_000;
@@ -85,6 +86,7 @@ export default function Studio({ studio, announcements, task_choices, focus_minu
                     <div className="flex min-w-0 flex-col gap-8">
                         {studio.me && <OwnStatus me={studio.me} focusMinutes={focus_minutes} />}
                         <MyHelp own={studio.help.own} helping={studio.help.helping} />
+                        <Rooms rooms={studio.rooms} people={studio.people} me={studio.me} />
                         <Agenda rows={studio.agenda} date={studio.date} />
                         <LatestAnnouncements data={announcements} />
                     </div>

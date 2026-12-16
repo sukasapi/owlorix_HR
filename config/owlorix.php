@@ -78,6 +78,12 @@ return [
         'assessment_aspects' => ['Disiplin', 'Tanggung jawab', 'Kerja sama', 'Inisiatif', 'Kemampuan teknis', 'Komunikasi'],
     ],
 
+    // Domains a room or meeting link may open (docs/24). The row `meetings.domains` in the `settings` table overrides
+    // this. Not under `settings`, because all of those are sent to the desktop app.
+    'meetings' => [
+        'domains' => ['discord.com', 'discord.gg', 'meet.google.com'],
+    ],
+
     'login' => [
         // Failures per username before the first wait, and the waits in minutes after each further block of failures.
         'failures_per_step' => 5,

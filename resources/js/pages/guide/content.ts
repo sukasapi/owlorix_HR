@@ -195,10 +195,10 @@ const articles: Article[] = [
         id: 'digital-studio',
         chapter: 'absen',
         title: '{hub}: siapa yang sedang bekerja',
-        summary: 'Satu halaman untuk semua orang studio: siapa yang sedang bekerja, statusnya, agenda hari ini, pengumuman, dan siapa yang butuh bantuan.',
+        summary: 'Satu halaman untuk semua orang studio: siapa yang sedang bekerja, statusnya, ruang rapat, agenda hari ini, pengumuman, dan siapa yang butuh bantuan.',
         audience: ['studio.view'],
-        keywords: ['digital studio', 'kantor', 'kantor virtual', 'virtual office', 'status', 'fokus', 'rapat', 'istirahat', 'tersedia', 'siapa masuk', 'bantuan', 'minta tolong', 'catatan', 'di studio'],
-        questions: ['Siapa yang sedang bekerja sekarang?', 'Cara mengganti status jadi fokus', 'Cara minta bantuan ke tim', 'Apa yang dilihat rekan tentang saya?', 'Kenapa saya tidak bisa memilih status?'],
+        keywords: ['digital studio', 'kantor', 'kantor virtual', 'virtual office', 'status', 'fokus', 'rapat', 'istirahat', 'tersedia', 'siapa masuk', 'bantuan', 'minta tolong', 'catatan', 'di studio', 'ruang', 'pantry', 'masuk ruang', 'discord'],
+        questions: ['Siapa yang sedang bekerja sekarang?', 'Cara mengganti status jadi fokus', 'Cara minta bantuan ke tim', 'Apa yang dilihat rekan tentang saya?', 'Kenapa saya tidak bisa memilih status?', 'Cara masuk ruang rapat atau Pantry'],
         blocks: [
             { type: 'p', text: 'Buka **{hub}** di menu, kelompok **Tim**. Halaman ini diperbarui setiap 30 detik selama terbuka. Akun freelance tidak membuka halaman ini dan tidak tampil di dalamnya.' },
             {
@@ -212,6 +212,7 @@ const articles: Article[] = [
                 ],
             },
             { type: 'p', text: 'Status hanya bisa dipilih selama kamu absen masuk. Setelah waktunya habis, statusmu kembali ke Tersedia. **Catatan singkat** (80 karakter) tampil di bawah statusmu dan terhapus saat statusmu diganti. Aplikasi tidak menyimpan riwayat status dan catatan.' },
+            { type: 'p', text: 'Bagian **Ruang** berisi ruang studio, misalnya ruang rapat dan Pantry. Tekan **Masuk**: ruangnya terbuka di tab baru, dan statusmu berubah jadi Rapat, atau Istirahat untuk ruang mengobrol. Namamu tampil di ruang itu sampai statusmu berakhir, kamu menekan **Keluar**, atau kamu memilih status lain. **Keluar** hanya mengubah tampilan di sini; tutup juga panggilannya di Discord. Discord bisa meminta satu klik lagi untuk bergabung ke suaranya. Orang yang masuk langsung dari Discord tidak terbaca di halaman ini. Bagian ini tidak tampil kalau Superadmin belum menambahkan ruang.' },
             {
                 type: 'steps',
                 items: [
@@ -227,7 +228,7 @@ const articles: Article[] = [
                 head: ['Yang dilihat rekan', 'Yang tidak tampil di sini'],
                 rows: [
                     ['Sedang bekerja, sudah pulang, belum masuk, tidak masuk, atau libur', 'Jam masuk, jam pulang, dan lama kerja'],
-                    ['Status, waktu berakhirnya, dan catatan yang kamu tulis', 'Lama PC diam'],
+                    ['Status, waktu berakhirnya, ruang yang kamu masuki, dan catatan yang kamu tulis', 'Lama PC diam'],
                     ['**Di studio**, kalau kamu absen dari PC yang ditandai Superadmin. **Jarak jauh**, di hari izin kerja dari rumah', 'Nama PC, dan alasan kamu bekerja dari rumah'],
                     ['Tidak masuk', 'Jenis cuti atau izin dan alasannya'],
                     ['Tugas yang timernya berjalan, hanya untuk rekan seproyek, lead timmu, dan PM ke atas', 'Judul tugas itu untuk rekan lain'],
@@ -690,8 +691,8 @@ const articles: Article[] = [
         title: 'Agenda: pekerjaan dan jadwal sampai 7 hari ke depan',
         summary: 'Di Hari ini, di bawah jam, ada daftar yang jatuh tempo hari ini sampai 6 hari lagi: tugas, milestone, sub proyek, dan jadwal, lengkap dengan PIC-nya. Yang lewat tenggat ada di paling atas.',
         audience: ['projects.view', 'projects.manage'],
-        keywords: ['minggu ini', 'hari ini', 'board', 'agenda', 'jadwal', 'pengingat', 'reminder', 'tenggat', 'deadline', 'pic', 'rapat', 'review klien', 'render', 'periode produksi', 'lewat tenggat'],
-        questions: ['Pekerjaan saya hari ini apa saja?', 'Apa yang jatuh tempo minggu ini?', 'Cara menambah jadwal rapat', 'Di mana jadwal proyek?', 'Kenapa jadwal tidak muncul di board saya?'],
+        keywords: ['minggu ini', 'hari ini', 'board', 'agenda', 'jadwal', 'pengingat', 'reminder', 'tenggat', 'deadline', 'pic', 'rapat', 'review klien', 'render', 'periode produksi', 'lewat tenggat', 'tautan rapat', 'link meeting', 'google meet', 'discord', 'ruang rapat'],
+        questions: ['Pekerjaan saya hari ini apa saja?', 'Apa yang jatuh tempo minggu ini?', 'Cara menambah jadwal rapat', 'Cara masuk rapat dari jadwal', 'Kenapa tombol Masuk rapat tidak muncul?', 'Di mana jadwal proyek?', 'Kenapa jadwal tidak muncul di board saya?'],
         blocks: [
             { type: 'p', text: 'Buka **Hari ini**. Di bawah jam ada **Agenda**: satu baris per hari, mulai hari ini sampai 6 hari lagi. Hari tanpa apa pun dilewati, kecuali hari ini. **Lewat tenggat** ada di paling atas, dan tugasmu yang belum punya tenggat ada di paling bawah.' },
             {
@@ -709,10 +710,13 @@ const articles: Article[] = [
                     'Untuk Project Manager, Project Director, dan Superadmin: tekan **Tambah jadwal** di Agenda, atau buka proyeknya lalu tab **Jadwal**.',
                     'Pilih **Jenis**. Jenis menentukan apakah jadwal memakai jam dan apakah bisa beberapa hari.',
                     'Isi judul, tanggal, dan jam bila diminta. Proyek boleh dikosongkan, misalnya untuk rapat studio.',
+                    'Untuk rapat, pilih **Tempat rapat**: salah satu ruang studio, atau **Tautan sendiri** untuk menempel tautan Google Meet rapat klien. Pilihan ini hanya ada di jenis yang memakai jam.',
                     'Centang **PIC** bila jadwal ini untuk orang tertentu. Kosongkan PIC kalau jadwal ini untuk semua orang.',
                     'Tekan **Tambah jadwal**. Jadwal langsung tampil di board semua orang yang membuka **Proyek saya**, dan di **Punya saya** untuk PIC-nya dan untuk kamu yang membuatnya.',
                 ],
             },
+            { type: 'p', text: 'Jadwal yang punya tempat rapat menampilkan tombol **Masuk** di Agenda, di tab Jadwal proyek, dan di Digital Studio. Tombolnya muncul 10 menit sebelum mulai dan hilang 30 menit setelah selesai, atau 2 jam setelah mulai kalau jam selesainya kosong. Tautannya terbuka di tab baru, dan kalau kamu sudah absen masuk, statusmu berubah jadi Rapat.' },
+            { type: 'note', title: 'Tombol Masuk tidak muncul?', text: 'Tautan rapat hanya tampil untuk PIC, pembuat jadwal, Project Manager, Project Director, dan Superadmin. Kalau kamu ikut rapatnya, minta Project Manager menambahkanmu sebagai PIC. Jadwal tanpa PIC tautannya tampil untuk semua orang, jadi isi PIC untuk rapat dengan klien.' },
             { type: 'note', title: 'Jenis jadwal', text: 'Superadmin mengatur jenisnya di **Pengaturan**, bagian Proyek, **Jenis jadwal**. Jenis yang sudah dipakai tidak bisa dihapus, tetapi bisa tidak ditawarkan lagi.' },
         ],
     },
@@ -1327,6 +1331,29 @@ const articles: Article[] = [
         blocks: [
             { type: 'p', text: 'Buka **Admin > Pipeline produksi**. Tahap bawaan adalah usulan untuk studio animasi dan boleh diubah. Tambah tahap per fase, ganti nama, dan ubah urutan dengan tombol naik dan turun (bisa dengan keyboard).' },
             { type: 'p', text: 'Tahap yang sudah dipakai tugas tidak bisa dihapus, hanya dinonaktifkan. Tahap nonaktif tidak bisa dipilih untuk tugas baru, tapi tetap tampil di tugas lama. Fase tahap tidak bisa diubah setelah dibuat.' },
+        ],
+    },
+    {
+        id: 'ruang-rapat',
+        chapter: 'admin',
+        title: 'Ruang rapat dan domain tautan',
+        summary: 'Menambah ruang di {hub}, menutupnya, dan mengatur domain yang boleh dibuka tombol Masuk.',
+        audience: ['settings.manage'],
+        keywords: ['ruang', 'ruang rapat', 'pantry', 'discord', 'google meet', 'zoom', 'domain', 'tautan', 'link', 'voice channel'],
+        questions: ['Cara menambah ruang rapat', 'Cara mendapat tautan saluran suara Discord', 'Kenapa tautan rapat ditolak?', 'Cara menutup ruang'],
+        blocks: [
+            {
+                type: 'steps',
+                items: [
+                    'Di Discord studio, buat saluran suara, misalnya Ruang Rapat dan Pantry. Pastikan semua karyawan sudah menjadi anggota server itu.',
+                    'Klik kanan saluran suaranya, lalu **Salin Tautan**. Alamatnya diawali https://discord.com/channels/. Jangan pakai tautan undangan, karena undangan bisa kedaluwarsa.',
+                    'Di aplikasi, buka **Pengaturan**, bagian Proyek, **Ruang rapat**, lalu **Tambah ruang**. Isi nama dan tempel alamatnya.',
+                    'Pilih **Untuk rapat** atau **Untuk mengobrol**. Yang masuk ruang rapat berstatus Rapat, yang masuk ruang mengobrol berstatus Istirahat.',
+                ],
+            },
+            { type: 'p', text: 'Ruang yang dipakai jadwal tidak bisa dihapus, tetapi bisa ditutup. Ruang yang ditutup hilang dari {hub}, dan tombol Masuk di jadwalnya ikut hilang sampai ruangnya dibuka lagi.' },
+            { type: 'p', text: '**Domain yang diizinkan** menentukan alamat mana yang boleh dibuka tombol Masuk. Awalnya Discord dan Google Meet. Tambahkan domain lain, misalnya zoom.us, kalau studio memakainya. Domain yang dihapus langsung mematikan semua tombol Masuk yang memakainya, juga di jadwal lama.' },
+            { type: 'note', title: 'Rapat dengan klien', text: 'Jangan buat ruang tetap untuk klien. Project Manager menempel tautan Google Meet di jadwal rapatnya, satu tautan untuk satu rapat, supaya klien lain tidak masuk ke rapat yang salah.' },
         ],
     },
     {

@@ -14,7 +14,7 @@ class StatusRow extends Model
 
     protected $dateFormat = 'Y-m-d H:i:s.v';
 
-    protected $fillable = ['user_id', 'status', 'note', 'set_at', 'until_at'];
+    protected $fillable = ['user_id', 'status', 'note', 'meeting_room_id', 'set_at', 'until_at'];
 
     protected function casts(): array
     {

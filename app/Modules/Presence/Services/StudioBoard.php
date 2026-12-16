@@ -3,9 +3,10 @@
 namespace App\Modules\Presence\Services;
 
 use App\Modules\Attendance\Support\Time;
+use App\Modules\Identity\Access\Permission;
 use App\Modules\Identity\Models\User;
 use App\Modules\Presence\Enums\HelpStatus;
-use App\Modules\Presence\Enums\PresenceStatus;
+use App\Modules\Schedules\Services\SchedulePresenter;
 use Carbon\CarbonImmutable;
 
 /** Digital Studio as one person sees it: the shared snapshot without what is not theirs to see. */
@@ -24,14 +25,16 @@ class StudioBoard
         $help = collect($snapshot['help'])
             ->filter(fn (array $request) => $viewer->seesHelp($request['person']['id'], $request['team_ids'], $request['project_ids']));
         $row = fn (array $request) => $this->helpRow($request, $viewer);
+        $setsSchedules = $user->hasPermission(Permission::ManageSchedules);
 
         return [
             'generated_at' => $snapshot['generated_at'],
             'date' => $snapshot['date'],
             'me' => collect($people)->firstWhere('id', $viewer->id),
             'people' => $people,
+            'rooms' => $snapshot['rooms'],
             'agenda' => array_map(fn (array $entry) => [
-                ...$entry,
+                ...SchedulePresenter::cut($entry, $viewer->id, $setsSchedules),
                 'mine' => collect($entry['people'])->contains('id', $viewer->id),
             ], $snapshot['agenda']),
             'help' => [
@@ -53,7 +56,7 @@ class StudioBoard
 
         // The snapshot can be a few seconds old; a status that ended since then is over
         if ($status !== null && $status['until_at'] !== null && $status['until_at'] <= $now) {
-            $status = ['key' => PresenceStatus::Available->value, 'note' => null, 'until_at' => null];
+            $status = StudioSnapshot::AVAILABLE;
         }
 
         return [

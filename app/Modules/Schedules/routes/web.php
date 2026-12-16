@@ -2,6 +2,7 @@
 
 use App\Modules\Identity\Access\Permission;
 use App\Modules\Schedules\Http\Controllers\AgendaController;
+use App\Modules\Schedules\Http\Controllers\MeetingRoomController;
 use App\Modules\Schedules\Http\Controllers\ScheduleController;
 use App\Modules\Schedules\Http\Controllers\ScheduleTypeController;
 use Illuminate\Support\Facades\Route;
@@ -33,5 +34,17 @@ Route::middleware(['auth', 'password.changed'])->group(function () {
             Route::post('/', [ScheduleTypeController::class, 'store'])->name('store');
             Route::put('/{type}', [ScheduleTypeController::class, 'update'])->name('update');
             Route::delete('/{type}', [ScheduleTypeController::class, 'destroy'])->name('destroy');
+        });
+
+    // Ruang rapat in Pengaturan: Superadmin
+    Route::middleware('permission:'.Permission::ManageSettings->value)
+        ->prefix('admin/ruang-rapat')
+        ->name('admin.meeting-rooms.')
+        ->group(function () {
+            Route::get('/', [MeetingRoomController::class, 'index'])->name('index');
+            Route::post('/', [MeetingRoomController::class, 'store'])->name('store');
+            Route::put('/alamat', [MeetingRoomController::class, 'domains'])->name('domains');
+            Route::put('/{room}', [MeetingRoomController::class, 'update'])->whereNumber('room')->name('update');
+            Route::delete('/{room}', [MeetingRoomController::class, 'destroy'])->whereNumber('room')->name('destroy');
         });
 });

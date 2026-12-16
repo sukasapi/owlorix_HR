@@ -7,6 +7,8 @@ use App\Modules\Identity\Access\Permission;
 use App\Modules\Identity\Enums\UserStatus;
 use App\Modules\Schedules\Models\Schedule;
 use App\Modules\Schedules\Models\ScheduleType;
+use App\Modules\Schedules\Rules\MeetingUrl;
+use App\Modules\Schedules\Services\MeetingLinks;
 use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -14,7 +16,8 @@ use Illuminate\Validation\Validator;
 
 /**
  * Add or edit a jadwal (docs/21). The kind decides the shape: a kind without a time ignores the time fields, a
- * one-day kind ignores the end date. Times are studio wall-clock times (Asia/Jakarta) and are stored in UTC.
+ * one-day kind ignores the end date. A room or meeting link is kept only for a kind with a time, because the Masuk button
+ * follows the start time. Times are studio wall-clock times (Asia/Jakarta) and are stored in UTC.
  */
 class ScheduleRequest extends FormRequest
 {
@@ -38,10 +41,14 @@ class ScheduleRequest extends FormRequest
             $merge['title'] = preg_replace('/\s+/u', ' ', trim($this->input('title')));
         }
 
-        foreach (['project_id', 'ends_on', 'start_time', 'end_time', 'note'] as $key) {
+        foreach (['project_id', 'ends_on', 'start_time', 'end_time', 'note', 'meeting_room_id', 'meeting_url'] as $key) {
             if (is_string($this->input($key)) && trim($this->input($key)) === '') {
                 $merge[$key] = null;
             }
+        }
+
+        if (is_string($this->input('meeting_url')) && ! array_key_exists('meeting_url', $merge)) {
+            $merge['meeting_url'] = trim($this->input('meeting_url'));
         }
 
         $this->merge($merge);
@@ -52,6 +59,7 @@ class ScheduleRequest extends FormRequest
         $current = $this->current();
         $currentType = $current?->schedule_type_id;
         $currentPeople = $current ? $current->people()->pluck('users.id')->all() : [];
+        $currentRoom = $current?->meeting_room_id;
 
         return [
             // A kind that was switched off stays valid for the entries that already have it
@@ -70,6 +78,11 @@ class ScheduleRequest extends FormRequest
                 ->where('status', UserStatus::Active->value)
                 ->when($currentPeople !== [], fn ($w) => $w->orWhereIn('id', $currentPeople))))],
             'note' => ['nullable', 'string', 'max:2000'],
+            'meeting_room_id' => ['nullable', 'integer', Rule::exists('meeting_rooms', 'id')->where(fn ($q) => $q->where(fn ($w) => $w
+                ->where('is_active', true)
+                ->when($currentRoom !== null, fn ($w) => $w->orWhere('id', $currentRoom))))],
+            // A link the entry already has stays, so an old entry can still be changed after its domain was taken off the list
+            'meeting_url' => ['bail', 'nullable', 'string', 'max:'.MeetingLinks::MAX_LENGTH, ...($current !== null && $current->meeting_url === $this->input('meeting_url') ? [] : [app(MeetingUrl::class)])],
         ];
     }
 
@@ -85,6 +98,7 @@ class ScheduleRequest extends FormRequest
             'start_time.date_format' => __('schedules::messages.time_format'),
             'end_time.date_format' => __('schedules::messages.time_format'),
             'people.max' => __('schedules::messages.people_max', ['max' => self::MAX_PEOPLE]),
+            'meeting_room_id.exists' => __('schedules::messages.room_gone'),
         ];
     }
 
@@ -125,13 +139,14 @@ class ScheduleRequest extends FormRequest
     /**
      * The row to save, after validation.
      *
-     * @return array{schedule_type_id: int, project_id: ?int, title: string, starts_on: string, ends_on: string, starts_at: ?string, ends_at: ?string, note: ?string}
+     * @return array{schedule_type_id: int, project_id: ?int, title: string, starts_on: string, ends_on: string, starts_at: ?string, ends_at: ?string, note: ?string, meeting_room_id: ?int, meeting_url: ?string}
      */
     public function row(): array
     {
         $type = $this->type();
         [$startsAt, $endsAt] = $type->uses_time ? $this->moments() : [null, null];
         $note = $this->input('note');
+        $room = $type->uses_time ? $this->input('meeting_room_id') : null;
 
         return [
             'schedule_type_id' => $type->id,
@@ -142,6 +157,8 @@ class ScheduleRequest extends FormRequest
             'starts_at' => $startsAt ? Time::db($startsAt) : null,
             'ends_at' => $endsAt ? Time::db($endsAt) : null,
             'note' => is_string($note) && trim($note) !== '' ? trim($note) : null,
+            'meeting_room_id' => $room === null ? null : (int) $room,
+            'meeting_url' => $type->uses_time && $room === null ? $this->input('meeting_url') : null,
         ];
     }
 

@@ -31,7 +31,7 @@ describe('menu layout A (docs/desainUI_v2)', function () {
                 ->where('nav', fn ($nav) => navChildren($nav, 'settings')->all() === [
                     'documents', 'interns', 'document_templates', 'document_settings',
                     'people', 'teams', 'devices', 'imposter', 'corrections', 'leave_admin', 'rules', 'app_settings', 'audit', 'activity_monitor',
-                    'project_types', 'pipeline', 'schedule_types',
+                    'project_types', 'pipeline', 'schedule_types', 'meeting_rooms',
                 ])
                 ->where('nav.3.items.0.href', route('settings.index', absolute: false)));
     });
@@ -48,7 +48,7 @@ describe('Pengaturan page', function () {
                 ->where('sections.system.0.key', 'people')
                 ->where('sections.system.0.href', route('admin.people.index', absolute: false))
                 ->where('sections.system', fn ($items) => collect($items)->pluck('key')->contains('rules'))
-                ->where('sections.project', fn ($items) => collect($items)->pluck('key')->all() === ['project_types', 'pipeline', 'schedule_types']));
+                ->where('sections.project', fn ($items) => collect($items)->pluck('key')->all() === ['project_types', 'pipeline', 'schedule_types', 'meeting_rooms']));
     });
 
     it('shows a Project Director the documents they issue, the project types, and the pipeline', function () {

@@ -35,6 +35,7 @@ export default {
         project_types: 'Project types',
         pipeline: 'Production pipeline',
         schedule_types: 'Schedule kinds',
+        meeting_rooms: 'Meeting rooms',
         activity_monitor: 'Activity monitor',
         documents: 'Issued documents',
         interns: 'Interns',

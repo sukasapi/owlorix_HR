@@ -16,6 +16,22 @@ export interface ProjectRef {
     code: string | null;
 }
 
+/** Where a jadwal meets: a room of the studio, or its own link. */
+export interface Meeting {
+    room: { id: number; name: string } | null;
+    /** "Discord", "Google Meet", or the site; null when its domain is no longer allowed */
+    service: string | null;
+    /** false when the room is closed or the domain is no longer allowed */
+    usable: boolean;
+    /** Only for people the meeting is for */
+    url: string | null;
+    /** The jadwal's own link, for the form; only for people who set jadwal */
+    own_url: string | null;
+    /** When Masuk shows */
+    opens_at: string;
+    closes_at: string;
+}
+
 /** One jadwal as the server presents it (SchedulePresenter). Dates are studio dates, `*_at` are UTC ISO strings. */
 export interface Schedule {
     kind: 'schedule';
@@ -36,6 +52,8 @@ export interface Schedule {
     everyone: boolean;
     note: string | null;
     href: string | null;
+    /** null without a room or link */
+    meeting: Meeting | null;
 }
 
 interface BoardBase {
@@ -74,6 +92,9 @@ export interface ScheduleOptions {
     types: ScheduleType[];
     projects: ProjectRef[];
     people: AssigneeOption[];
+    rooms: { id: number; name: string; service: string }[];
+    /** Where a meeting link may lead */
+    domains: string[];
 }
 
 export const JSON_HEADERS = { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' };

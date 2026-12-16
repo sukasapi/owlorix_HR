@@ -35,6 +35,7 @@ export default {
         project_types: 'Jenis proyek',
         pipeline: 'Pipeline produksi',
         schedule_types: 'Jenis jadwal',
+        meeting_rooms: 'Ruang rapat',
         activity_monitor: 'Monitor aktivitas',
         documents: 'Dokumen terbit',
         interns: 'Pemagang',

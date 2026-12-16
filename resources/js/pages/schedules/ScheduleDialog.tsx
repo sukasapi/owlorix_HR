@@ -1,6 +1,7 @@
 import { Dialog } from '@/components/ui/Dialog';
 import { SelectField, TextAreaField, TextField } from '@/components/ui/Field';
 import { Notice } from '@/components/ui/Notice';
+import { formatTime } from '@/lib/format';
 import { useLocale, useT } from '@/lib/i18n';
 import { AssigneePicker } from '@/pages/projects/AssigneePicker';
 import { studioToday, type AssigneeOption } from '@/pages/projects/taskTypes';
@@ -8,11 +9,15 @@ import type { SharedProps } from '@/types';
 import { Link, router, useForm, usePage } from '@inertiajs/react';
 import { Trash, X } from '@phosphor-icons/react';
 import { type FormEvent, type ReactNode, useCallback, useEffect, useId, useMemo, useState } from 'react';
-import { JSON_HEADERS, type ProjectRef, type Schedule, type ScheduleOptions, type ScheduleType } from './types';
+import { JoinMeeting, useMeetingMoment, usePlaceName } from './Join';
+import { JSON_HEADERS, type Meeting, type ProjectRef, type Schedule, type ScheduleOptions, type ScheduleType } from './types';
 import { describeWhen } from './when';
 
 /** The server allows up to 30 PIC per jadwal (ScheduleRequest::MAX_PEOPLE). */
 const MAX_PEOPLE = 30;
+
+/** The choice in Tempat rapat that stands for the jadwal's own link; any other value is a room id. */
+const OWN_LINK = 'own';
 
 interface Props {
     /** The jadwal to show or edit; leave out to add a new one */
@@ -103,6 +108,7 @@ function ScheduleForm({ schedule, fixedProject, titleId, onClose, onSaved }: { s
     const { load, retry } = useScheduleOptions();
     const [failed, setFailed] = useState(false);
     const [deleting, setDeleting] = useState(false);
+    const [place, setPlace] = useState(schedule?.meeting?.room ? String(schedule.meeting.room.id) : schedule?.meeting ? OWN_LINK : '');
 
     const form = useForm({
         schedule_type_id: schedule?.type ? String(schedule.type.id) : '',
@@ -114,6 +120,8 @@ function ScheduleForm({ schedule, fixedProject, titleId, onClose, onSaved }: { s
         end_time: schedule?.end_time ?? '',
         people: schedule?.people.map((p) => p.id) ?? ([] as number[]),
         note: schedule?.note ?? '',
+        meeting_room_id: null as number | null,
+        meeting_url: schedule?.meeting?.own_url ?? '',
     });
 
     // Keep an entry's own kind, project, and people on offer even when they are no longer offered to new entries
@@ -138,6 +146,9 @@ function ScheduleForm({ schedule, fixedProject, titleId, onClose, onSaved }: { s
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [types]);
 
+    const ownRoom = schedule?.meeting?.room ?? null;
+    const rooms = options?.rooms ?? [];
+
     const type = types.find((item) => String(item.id) === form.data.schedule_type_id);
 
     const failOptions = {
@@ -159,6 +170,10 @@ function ScheduleForm({ schedule, fixedProject, titleId, onClose, onSaved }: { s
     const submit = (event: FormEvent) => {
         event.preventDefault();
         setFailed(false);
+        if (type?.uses_time && place === OWN_LINK && form.data.meeting_url.trim() === '') {
+            form.setError('meeting_url', t('rooms.form.url_required'));
+            return;
+        }
         form.transform((data) => ({
             ...data,
             schedule_type_id: data.schedule_type_id === '' ? null : Number(data.schedule_type_id),
@@ -167,6 +182,8 @@ function ScheduleForm({ schedule, fixedProject, titleId, onClose, onSaved }: { s
             start_time: type?.uses_time && data.start_time !== '' ? data.start_time : null,
             end_time: type?.uses_time && data.end_time !== '' ? data.end_time : null,
             note: data.note.trim() || null,
+            meeting_room_id: place === '' || place === OWN_LINK ? null : Number(place),
+            meeting_url: place === OWN_LINK ? data.meeting_url.trim() : null,
         }));
         const visit = { preserveScroll: true, preserveState: true, onSuccess: done, ...failOptions };
         if (schedule) form.put(route('schedules.update', schedule.id), visit);
@@ -306,6 +323,52 @@ function ScheduleForm({ schedule, fixedProject, titleId, onClose, onSaved }: { s
                             </div>
                         )}
 
+                        {type?.uses_time && (
+                            <>
+                                <SelectField
+                                    label={t('rooms.form.place')}
+                                    help={t('rooms.form.place_help')}
+                                    value={place}
+                                    onChange={(e) => {
+                                        setPlace(e.target.value);
+                                        form.clearErrors('meeting_room_id', 'meeting_url');
+                                    }}
+                                    error={form.errors.meeting_room_id}
+                                >
+                                    <option value="">{t('rooms.form.none')}</option>
+                                    {rooms.map((room) => (
+                                        <option key={room.id} value={room.id}>
+                                            {t('rooms.form.room', { name: room.name, service: room.service })}
+                                        </option>
+                                    ))}
+                                    {/* Keep an entry's own room on offer when it was closed since */}
+                                    {ownRoom && !rooms.some((room) => room.id === ownRoom.id) && <option value={ownRoom.id}>{t('rooms.form.room_closed', { name: ownRoom.name })}</option>}
+                                    <option value={OWN_LINK}>{t('rooms.form.own')}</option>
+                                </SelectField>
+                                {ownRoom && place === String(ownRoom.id) && !schedule?.meeting?.usable && <Notice tone="info">{t('rooms.form.room_blocked')}</Notice>}
+                                {place === OWN_LINK && (
+                                    <>
+                                        <TextField
+                                            label={t('rooms.form.url')}
+                                            help={`${t('rooms.form.url_help', { domains: options.domains.join(', ') })} ${t('rooms.form.url_private')}`}
+                                            type="url"
+                                            inputMode="url"
+                                            required
+                                            maxLength={500}
+                                            autoComplete="off"
+                                            spellCheck={false}
+                                            value={form.data.meeting_url}
+                                            onChange={(e) => form.setData('meeting_url', e.target.value)}
+                                            error={form.errors.meeting_url}
+                                        />
+                                        {schedule?.meeting?.own_url && !schedule.meeting.usable && form.data.meeting_url === schedule.meeting.own_url && (
+                                            <Notice tone="info">{t('rooms.form.url_blocked')}</Notice>
+                                        )}
+                                    </>
+                                )}
+                            </>
+                        )}
+
                         <AssigneePicker
                             people={people}
                             value={form.data.people}
@@ -373,6 +436,7 @@ function ScheduleView({ schedule, titleId, onClose }: { schedule: Schedule; titl
                     )}
                 </Fact>
                 <Fact label={t('schedules.form.view.pic')}>{schedule.everyone ? t('schedules.item.everyone') : schedule.people.map((p) => p.name).join(', ')}</Fact>
+                {schedule.meeting && <Place schedule={schedule} meeting={schedule.meeting} />}
                 {schedule.note && (
                     <Fact label={t('schedules.form.view.note')}>
                         <span className="whitespace-pre-line break-words">{schedule.note}</span>
@@ -385,6 +449,36 @@ function ScheduleView({ schedule, titleId, onClose }: { schedule: Schedule; titl
                 </button>
             </footer>
         </div>
+    );
+}
+
+/** Where it meets, and either Masuk or why there is no Masuk yet. */
+function Place({ schedule, meeting }: { schedule: Schedule; meeting: Meeting }) {
+    const t = useT();
+    const locale = useLocale();
+    const placeName = usePlaceName();
+    const moment = useMeetingMoment(meeting);
+    const service = meeting.room && meeting.service ? ` (${meeting.service})` : '';
+
+    const why = () => {
+        if (!meeting.usable) return t(meeting.room ? 'rooms.join.room_closed' : 'rooms.join.link_blocked');
+        if (meeting.url === null) return t('rooms.join.private');
+        if (moment === 'early') return t('rooms.join.opens', { time: formatTime(meeting.opens_at, locale) });
+        return moment === 'over' ? t('rooms.join.over') : null;
+    };
+    const reason = why();
+
+    return (
+        <Fact label={t('schedules.form.view.place')}>
+            <span className="break-words">
+                {placeName(meeting)}
+                {service}
+            </span>
+            {reason && <span className="num block text-sm text-muted">{reason}</span>}
+            <span className="mt-2 block empty:hidden">
+                <JoinMeeting schedule={schedule} />
+            </span>
+        </Fact>
     );
 }
 

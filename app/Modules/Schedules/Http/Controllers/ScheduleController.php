@@ -11,11 +11,14 @@ use App\Modules\Projects\Models\Project;
 use App\Modules\Schedules\Http\Requests\ScheduleRequest;
 use App\Modules\Schedules\Models\Schedule;
 use App\Modules\Schedules\Models\ScheduleType;
+use App\Modules\Schedules\Services\MeetingLinks;
+use App\Modules\Schedules\Services\MeetingRooms;
 use App\Modules\Schedules\Services\SchedulePresenter;
 use App\Modules\Shared\Audit\Auditor;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 
@@ -74,7 +77,7 @@ class ScheduleController extends Controller
      * What the form offers: active kinds, projects that are not finished, and active people. The form adds an
      * entry's own kind, project, and people when they are no longer offered, so editing never drops them.
      */
-    public function options(): JsonResponse
+    public function options(MeetingRooms $rooms, MeetingLinks $links): JsonResponse
     {
         Gate::authorize('create', Schedule::class);
 
@@ -99,22 +102,23 @@ class ScheduleController extends Controller
                     'active' => $u->status === UserStatus::Active,
                 ])
                 ->values(),
+            'rooms' => array_map(fn (array $room) => ['id' => $room['id'], 'name' => $room['name'], 'service' => $room['service']], $rooms->open()),
+            'domains' => $links->domains(),
         ]);
     }
 
     /** The Jadwal tab of a project: what is coming or running, then the latest ones that are over. */
-    public function forProject(Project $project): JsonResponse
+    public function forProject(Request $request, Project $project): JsonResponse
     {
         Gate::authorize('viewAny', Schedule::class);
 
         $today = CarbonImmutable::now(Time::zone())->toDateString();
-        $base = fn () => Schedule::query()->with(['type', 'project:id,name,code', 'people'])->where('project_id', $project->id);
+        $base = fn () => Schedule::query()->with(SchedulePresenter::WITH)->where('project_id', $project->id);
+        $row = fn (Schedule $schedule) => SchedulePresenter::row($schedule, $request->user());
 
         return response()->json([
-            'upcoming' => $base()->where('ends_on', '>=', $today)->orderBy('starts_on')->orderBy('starts_at')->orderBy('id')->get()
-                ->map(fn (Schedule $s) => SchedulePresenter::row($s))->values(),
-            'past' => $base()->where('ends_on', '<', $today)->orderByDesc('ends_on')->orderByDesc('id')->limit(self::PAST_LIMIT)->get()
-                ->map(fn (Schedule $s) => SchedulePresenter::row($s))->values(),
+            'upcoming' => $base()->where('ends_on', '>=', $today)->orderBy('starts_on')->orderBy('starts_at')->orderBy('id')->get()->map($row)->values(),
+            'past' => $base()->where('ends_on', '<', $today)->orderByDesc('ends_on')->orderByDesc('id')->limit(self::PAST_LIMIT)->get()->map($row)->values(),
             'today' => $today,
             'can_manage' => Gate::allows('create', Schedule::class),
         ]);
@@ -132,6 +136,8 @@ class ScheduleController extends Controller
             'starts_at' => Time::iso($schedule->starts_at),
             'ends_at' => Time::iso($schedule->ends_at),
             'note' => $schedule->note,
+            'meeting_room' => $schedule->room()->value('name'),
+            'meeting_url' => $schedule->meeting_url,
             'people' => $schedule->people()->pluck('users.id')->map(fn ($id) => (int) $id)->sort()->values()->all(),
         ];
     }

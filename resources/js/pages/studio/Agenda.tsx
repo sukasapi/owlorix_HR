@@ -1,4 +1,6 @@
+import { formatTime } from '@/lib/format';
 import { useLocale, useT } from '@/lib/i18n';
+import { JoinMeeting, useMeetingMoment, usePlaceName } from '@/pages/schedules/Join';
 import { describeOnDay } from '@/pages/schedules/when';
 import { Link } from '@inertiajs/react';
 import { useId, useState } from 'react';
@@ -40,6 +42,8 @@ export function Agenda({ rows, date }: { rows: AgendaRow[]; date: string }) {
 function Entry({ row, date }: { row: AgendaRow; date: string }) {
     const t = useT();
     const locale = useLocale();
+    const placeName = usePlaceName();
+    const moment = useMeetingMoment(row.meeting);
     const people = row.everyone ? t('studio.agenda.everyone') : row.people.map((person) => person.name).join(', ');
 
     return (
@@ -54,8 +58,15 @@ function Entry({ row, date }: { row: AgendaRow; date: string }) {
                     row.title
                 )}
             </p>
-            <p className="m-0 text-sm break-words text-muted">{[row.type?.name, row.project?.name, people].filter(Boolean).join(' · ')}</p>
+            <p className="m-0 text-sm break-words text-muted">{[row.type?.name, row.meeting && placeName(row.meeting), row.project?.name, people].filter(Boolean).join(' · ')}</p>
             {row.mine && <p className="m-0 text-sm font-semibold">{t('studio.agenda.mine')}</p>}
+            {row.meeting?.url && moment === 'early' && <p className="num m-0 text-sm text-muted">{t('rooms.join.opens', { time: formatTime(row.meeting.opens_at, locale) })}</p>}
+            {row.meeting && !row.meeting.usable && (row.mine || row.everyone) && (
+                <p className="m-0 text-sm text-muted">{t(row.meeting.room ? 'rooms.join.room_closed' : 'rooms.join.link_blocked')}</p>
+            )}
+            <div className="mt-2 empty:hidden">
+                <JoinMeeting schedule={row} look={row.mine ? 'primary' : 'secondary'} />
+            </div>
         </li>
     );
 }

@@ -17,7 +17,7 @@ export interface StudioPerson extends Person {
     teams: string[];
     group: StudioGroup;
     /** Only while clocked in */
-    status: { key: StatusKey; note: string | null; until_at: string | null } | null;
+    status: { key: StatusKey; note: string | null; until_at: string | null; room: { id: number; name: string } | null } | null;
     /** `studio` when the person clocked in on a PC marked as a studio PC; null means it is not known */
     /** `remote`: working today with permission to work from home, not on a studio PC */
     location: 'studio' | 'remote' | null;
@@ -35,6 +35,15 @@ export interface HelpRow {
     created_at: string;
 }
 
+/** A room people enter from Digital Studio; only the ones that are open */
+export interface StudioRoom {
+    id: number;
+    name: string;
+    kind: 'meeting' | 'social';
+    service: string;
+    url: string;
+}
+
 export type AgendaRow = Schedule & { mine: boolean };
 
 export interface StudioData {
@@ -43,6 +52,7 @@ export interface StudioData {
     date: string;
     me: StudioPerson | null;
     people: StudioPerson[];
+    rooms: StudioRoom[];
     agenda: AgendaRow[];
     help: {
         own: HelpRow | null;

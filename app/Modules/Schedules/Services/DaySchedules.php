@@ -10,11 +10,11 @@ class DaySchedules
 {
     public const LIMIT = 30;
 
-    /** @return list<array<string, mixed>> rows as SchedulePresenter sends them */
+    /** @return list<array<string, mixed>> rows for several people, so each goes through SchedulePresenter::cut() */
     public function on(string $date): array
     {
         return Schedule::query()
-            ->with(['type', 'project:id,name,code', 'people'])
+            ->with(SchedulePresenter::WITH)
             ->overlapping($date, $date)
             // A jadwal of a deleted project goes with it
             ->where(fn ($q) => $q->whereNull('project_id')->orWhereIn('project_id', Project::query()->select('id')))
@@ -23,7 +23,7 @@ class DaySchedules
             ->orderBy('id')
             ->limit(self::LIMIT)
             ->get()
-            ->map(fn (Schedule $schedule) => SchedulePresenter::row($schedule))
+            ->map(fn (Schedule $schedule) => SchedulePresenter::shared($schedule))
             ->all();
     }
 }

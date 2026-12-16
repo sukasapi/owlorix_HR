@@ -3,6 +3,7 @@ import { Notice } from '@/components/ui/Notice';
 import { formatShortDate } from '@/lib/format';
 import { useLocale, useT } from '@/lib/i18n';
 import { PriorityMark, StatusChip } from '@/pages/projects/TaskBits';
+import { JoinMeeting, usePlaceName } from '@/pages/schedules/Join';
 import { ScheduleDialog } from '@/pages/schedules/ScheduleDialog';
 import { type BoardItem, JSON_HEADERS, type Schedule, type Scope, type WeekBoardData } from '@/pages/schedules/types';
 import { describeOnDay } from '@/pages/schedules/when';
@@ -305,6 +306,7 @@ function daysBetween(from: string, to: string): number {
 function BoardRow({ item, today, onOpenSchedule }: { item: BoardItem; today: string; onOpenSchedule: (schedule: Schedule) => void }) {
     const t = useT();
     const locale = useLocale();
+    const placeName = usePlaceName();
     const KindIcon = KIND_ICON[item.kind];
     const late = item.kind !== 'schedule' && item.date !== null && item.date < today ? daysBetween(item.date, today) : 0;
 
@@ -312,6 +314,7 @@ function BoardRow({ item, today, onOpenSchedule }: { item: BoardItem; today: str
     if (item.kind === 'schedule') {
         if (item.type) meta.push(item.type.name);
         meta.push(describeOnDay(item, locale, t));
+        if (item.meeting) meta.push(placeName(item.meeting));
     }
     if (item.kind === 'milestone') meta.push(t(`projects.milestones.kind.${item.milestone_kind}`));
     if (item.project) meta.push(item.project.name);
@@ -350,6 +353,12 @@ function BoardRow({ item, today, onOpenSchedule }: { item: BoardItem; today: str
             <div className="flex flex-wrap items-center gap-3 pl-[30px] sm:flex-none sm:justify-end sm:pl-0">
                 <PeopleLine item={item} />
                 {item.kind === 'task' && item.status !== 'todo' && <StatusChip status={item.status} />}
+                {item.kind === 'schedule' && (
+                    // Above the title that stretches over the row
+                    <span className="relative z-10 empty:hidden">
+                        <JoinMeeting schedule={item} />
+                    </span>
+                )}
             </div>
         </li>
     );

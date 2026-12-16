@@ -2,7 +2,7 @@ import { OwlEyes } from '@/components/owl/OwlEyes';
 import { Avatar } from '@/components/ui/Avatar';
 import { useT } from '@/lib/i18n';
 import { Link } from '@inertiajs/react';
-import { Buildings, HouseLine, Timer } from '@phosphor-icons/react';
+import { Buildings, DoorOpen, HouseLine, Timer } from '@phosphor-icons/react';
 import { useId } from 'react';
 import { StatusLabel } from './StatusLabel';
 import type { StudioGroup, StudioPerson } from './types';
@@ -85,6 +85,12 @@ function AtWork({ person, isMe }: { person: StudioPerson; isMe: boolean }) {
             <div className="col-start-2 flex min-w-0 flex-col items-start gap-1 lg:col-start-3">
                 <p className="m-0 flex flex-wrap items-center gap-x-4 gap-y-1">
                     {person.status && <StatusLabel status={person.status} />}
+                    {person.status?.room && (
+                        <span className="chip min-w-0 font-medium whitespace-normal">
+                            <DoorOpen weight="bold" size={16} aria-hidden className="flex-none text-muted" />
+                            <span className="min-w-0 break-words">{person.status.room.name}</span>
+                        </span>
+                    )}
                     {person.location === 'studio' && (
                         <span className="chip font-medium">
                             <Buildings weight="bold" size={16} aria-hidden className="text-muted" />

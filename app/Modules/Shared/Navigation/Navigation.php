@@ -98,6 +98,8 @@ class Navigation
                     ['key' => 'pipeline', 'section' => 'project', 'route' => 'admin.pipeline.index', 'permissions' => [Permission::ManagePipeline]],
                     // Kinds of jadwal on the week board (docs/21): Superadmin decides them (owner, 2026-12-15)
                     ['key' => 'schedule_types', 'section' => 'project', 'route' => 'admin.schedule-types.index', 'permissions' => [Permission::ManageSettings]],
+                    // Rooms on Digital Studio and in jadwal, and where their links may lead
+                    ['key' => 'meeting_rooms', 'section' => 'project', 'route' => 'admin.meeting-rooms.index', 'permissions' => [Permission::ManageSettings]],
                 ]],
                 // No permissions: everyone who is signed in reads the guide
                 ['key' => 'guide', 'route' => 'guide.index', 'permissions' => []],

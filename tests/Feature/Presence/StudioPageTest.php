@@ -197,11 +197,11 @@ describe('status and note', function () {
     it('starts as available, runs a focus for an hour, and ends by itself', function () {
         Desk::for($this, $this->bayu)->send('clock_in', at: '09:00');
 
-        expect(seenBy($this, $this->rani, $this->bayu)['status'])->toBe(['key' => 'available', 'note' => null, 'until_at' => null]);
+        expect(seenBy($this, $this->rani, $this->bayu)['status'])->toBe(['key' => 'available', 'note' => null, 'until_at' => null, 'room' => null]);
 
         setStatus($this, $this->bayu, ['status' => 'focus'])->assertSessionHasNoErrors()->assertRedirect(route('studio.index'));
 
-        expect(seenBy($this, $this->rani, $this->bayu)['status'])->toBe(['key' => 'focus', 'note' => null, 'until_at' => '2026-09-14T03:00:00.000Z']);
+        expect(seenBy($this, $this->rani, $this->bayu)['status'])->toBe(['key' => 'focus', 'note' => null, 'until_at' => '2026-09-14T03:00:00.000Z', 'room' => null]);
 
         Desk::for($this, $this->bayu)->heartbeat('10:01');
 
