@@ -36,6 +36,7 @@ class CreatePerson
                 ...PersonSnapshot::internTarget(EmploymentType::from($data['employment_type']), $data),
                 'password' => $password,
                 'must_change_password' => true,
+                'temporary_password_expires_at' => TemporaryPassword::expiresAt(),
                 'password_changed_at' => null,
                 'status' => UserStatus::Active,
             ])->save();

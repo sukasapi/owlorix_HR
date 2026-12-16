@@ -68,14 +68,14 @@ export const articles: Article[] = [
             {
                 type: 'steps',
                 items: [
-                    'Superadmin membuat akunmu dan memberimu **username** dan **kata sandi sementara**.',
+                    'Superadmin membuat akunmu dan memberimu **username** dan **kata sandi sementara**. Kata sandi sementara berlaku 24 jam.',
                     'Masuk dari web atau aplikasi desktop. Username dan kata sandinya sama untuk keduanya. Kalau akunmu punya email, email itu juga bisa dipakai sebagai ganti username.',
                     'Kamu langsung diminta membuat kata sandi sendiri: isi kata sandi sementara, kata sandi baru (minimal 12 karakter), dan ulangi, lalu **Simpan kata sandi baru**.',
                     'Pakai kata sandi baru di web dan di aplikasi desktop.',
                 ],
             },
             { type: 'note', title: 'Lupa kata sandi', text: 'Tidak ada tombol reset mandiri. Minta Superadmin membuat kata sandi sementara baru, lalu ganti lagi saat masuk.' },
-            { type: 'p', text: 'Ganti kata sandi kapan saja di web: klik foto atau inisialmu di pojok kanan atas, lalu **Ganti kata sandi**.' },
+            { type: 'p', text: 'Ganti kata sandi kapan saja di web: klik foto atau inisialmu di pojok kanan atas, lalu **Ganti kata sandi**. Web dan aplikasi desktop di perangkat lain langsung keluar. Absen yang belum terkirim dari PC tetap tersimpan dan dikirim setelah kamu masuk lagi di PC itu.' },
             { type: 'image', src: '/img/panduan/d-ganti-sandi.webp', alt: 'Layar ganti kata sandi wajib di aplikasi desktop', caption: 'Ganti kata sandi wajib di aplikasi desktop (pratinjau dengan data contoh).', wide: true },
         ],
     },
@@ -1040,7 +1040,7 @@ export const articles: Article[] = [
                 items: [
                     'Buka **Orang**, **Tambah orang**. Isi nama lengkap dan username (tidak bisa diganti nanti).',
                     'Pilih jenis karyawan, peran (minimal satu), dan tim.',
-                    '**Buat akun**. Kata sandi sementara tampil sekali. **Salin pesan** dan kirim lewat jalur pribadi.',
+                    '**Buat akun**. Kata sandi sementara tampil sekali dan berlaku 24 jam. **Salin pesan** dan kirim lewat jalur pribadi.',
                 ],
             },
             {
@@ -1052,7 +1052,7 @@ export const articles: Article[] = [
                     ['Sudah keluar', 'Sudah tidak bekerja di studio. Riwayat tersimpan'],
                 ],
             },
-            { type: 'p', text: 'Lupa kata sandi: di dialog Ubah, **Buat kata sandi sementara baru**. Reset kata sandi tidak mengeluarkan orang itu dari PC yang sedang dipakai; pakai status Dinonaktifkan kalau aksesnya harus berhenti.' },
+            { type: 'p', text: 'Lupa kata sandi: di dialog Ubah, **Buat kata sandi sementara baru**. Orangnya langsung keluar dari web dan aplikasi desktop di semua PC. Kalau aksesnya harus berhenti, pakai status Dinonaktifkan. Kata sandimu sendiri diganti lewat menu akun, bukan dari sini.' },
         ],
     },
     {
@@ -1389,6 +1389,7 @@ export const articles: Article[] = [
                 head: ['Pesan atau masalah', 'Yang kamu lakukan', 'Hubungi'],
                 rows: [
                     ['Username, email, atau kata sandi salah', 'Cek Caps Lock, coba lagi', 'Superadmin, untuk kata sandi sementara baru'],
+                    ['Kata sandi sementara sudah lewat batas waktunya', 'Minta yang baru. Berlakunya 24 jam', 'Superadmin'],
                     ['Terlalu banyak percobaan', 'Tunggu sesuai waktu yang disebut', 'Superadmin bila terus terjadi'],
                     ['Akun ini tidak aktif', 'Tidak ada', 'Superadmin'],
                     ['Akses PC ini sudah dicabut', 'Pakai PC lain atau absen dari web', 'Superadmin'],

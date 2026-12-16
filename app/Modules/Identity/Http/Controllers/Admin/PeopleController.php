@@ -82,11 +82,7 @@ class PeopleController extends Controller
 
         ['user' => $user, 'password' => $password] = $create($request->validated());
 
-        return back()->with('issued_credentials', [
-            'name' => $user->name,
-            'username' => $user->username,
-            'password' => $password,
-        ]);
+        return back()->with('issued_credentials', $this->credentials($user, $password));
     }
 
     public function update(UpdatePersonRequest $request, User $user, UpdatePerson $update, ImposterSession $imposter): RedirectResponse
@@ -107,13 +103,25 @@ class PeopleController extends Controller
     {
         $this->refuseWhileImpostering($request, $imposter);
 
+        // The new password is shown on this page, which a person with an issued password can no longer open
+        if ($request->user()->is($user)) {
+            throw ValidationException::withMessages(['reset' => PeopleMessages::get('self_reset')]);
+        }
+
         $password = $reset($user);
 
-        return back()->with('issued_credentials', [
+        return back()->with('issued_credentials', $this->credentials($user, $password));
+    }
+
+    /** @return array{name: string, username: string, password: string, expires_at: ?string} */
+    private function credentials(User $user, string $password): array
+    {
+        return [
             'name' => $user->name,
             'username' => $user->username,
             'password' => $password,
-        ]);
+            'expires_at' => $user->temporary_password_expires_at?->toIso8601ZuluString(),
+        ];
     }
 
     private function refuseWhileImpostering(Request $request, ImposterSession $imposter): void

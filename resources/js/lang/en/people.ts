@@ -79,7 +79,7 @@ export default {
             left: 'No longer works at the studio. Their history stays.',
         },
         signs_out: 'After you save, :name is signed out of the web and the desktop app on every PC.',
-        self_note: 'This is your own account. Only another Superadmin can change your status or your Superadmin role.',
+        self_note: 'This is your own account. Only another Superadmin can change your status or your Superadmin role. Change your password from the account menu, Change password.',
         submit_create: 'Create account',
         submitting_create: 'Creating account...',
         submit_edit: 'Save changes',
@@ -88,7 +88,7 @@ export default {
     },
     reset: {
         heading: 'Password',
-        body: 'Forgot their password? Issue a new temporary one. The old password stops working right away.',
+        body: 'Forgot their password? Issue a new temporary one. The old password stops working right away, and the person is signed out of the web and the desktop app on every PC.',
         button: 'Issue a new temporary password',
         dirty: 'Save or cancel the changes above first.',
         confirm: ':name will have to sign in with the new password. Continue?',
@@ -103,11 +103,14 @@ export default {
         username: 'Username',
         password: 'Temporary password',
         once: 'The temporary password is shown only once.',
+        once_until: 'The temporary password is shown only once and works until :until.',
         first_sign_in: 'At their first sign-in, :name is asked to set their own password.',
         copy: 'Copy message',
         copied: 'Message copied',
         copy_failed: 'The browser blocked copying. Select the username and password above and copy them by hand.',
         message: 'Hi :name, here are your Owlorix HR sign-in details.\nUsername: :username\nTemporary password: :password\nAt your first sign-in you will be asked to set your own password.',
+        message_until:
+            'Hi :name, here are your Owlorix HR sign-in details.\nUsername: :username\nTemporary password: :password\nIt works until :until WIB. At your first sign-in you will be asked to set your own password.',
         done: 'Done',
     },
 };

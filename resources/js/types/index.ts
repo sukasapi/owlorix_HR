@@ -39,6 +39,8 @@ export interface IssuedCredentials {
     name: string;
     username: string;
     password: string;
+    /** UTC; after this the password no longer signs in */
+    expires_at: string | null;
 }
 
 export interface Brand {

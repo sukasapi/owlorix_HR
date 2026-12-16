@@ -99,6 +99,7 @@ export default {
         'user.created': 'Account created',
         'user.updated': 'Person details changed',
         'user.password_reset': 'New temporary password issued',
+        'user.password_changed': 'Changed their own password',
         'user.roles_changed': 'Roles changed',
         'user.status_changed': 'Account status changed',
         'auth.imposter_started': 'Imposter started',

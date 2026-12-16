@@ -325,7 +325,7 @@ function PersonForm({ mode, titleId, onClose, onIssuing, teams, roles, statuses,
                     </ChoiceGroup>
                 )}
 
-                {person && <ResetPassword person={person} dirty={form.isDirty} onIssuing={onIssuing} onDone={onClose} onFailed={() => setFailed(true)} />}
+                {person && !isSelf && <ResetPassword person={person} dirty={form.isDirty} onIssuing={onIssuing} onDone={onClose} onFailed={() => setFailed(true)} />}
             </div>
 
             <footer className="flex flex-wrap items-center justify-end gap-2.5 border-t border-line px-5 py-3.5 sm:px-7">

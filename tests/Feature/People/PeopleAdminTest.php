@@ -140,7 +140,9 @@ describe('creating a person', function () {
 
         expect($issued['username'])->toBe('nama.uji')
             ->and($issued['name'])->toBe('Nama Uji')
-            ->and($issued['password'])->toMatch('/^[a-z]+-\d-[a-z]+-\d$/')
+            ->and($issued['password'])->toMatch('/^[a-z]+-[a-z]+-[a-z]+-[2-9]{4}$/')
+            ->and($issued['expires_at'])->toBe($user->temporary_password_expires_at->toIso8601ZuluString())
+            ->and((int) round(now()->diffInHours($user->temporary_password_expires_at)))->toBe(24)
             ->and(Hash::check($issued['password'], $user->password))->toBeTrue()
             ->and($user->must_change_password)->toBeTrue()
             ->and($user->password_changed_at)->toBeNull()
@@ -366,6 +368,8 @@ describe('resetting a password', function () {
         $admin = userWithRole(Role::Superadmin);
         $person = userWithRole(Role::Employee);
         $oldHash = $person->password;
+        $person->createToken('device:PC-ANIM-07');
+        DB::table('sessions')->insert(['id' => 'session-reset', 'user_id' => $person->id, 'payload' => '', 'last_activity' => now()->timestamp]);
 
         $response = $this->actingAs($admin)
             ->from(route('admin.people.index'))
@@ -378,11 +382,28 @@ describe('resetting a password', function () {
         expect($issued['username'])->toBe($person->username)
             ->and(Hash::check($issued['password'], $person->password))->toBeTrue()
             ->and($person->password)->not->toBe($oldHash)
-            ->and($person->must_change_password)->toBeTrue();
+            ->and($person->must_change_password)->toBeTrue()
+            ->and((int) round(now()->diffInHours($person->temporary_password_expires_at)))->toBe(24)
+            ->and($person->tokens()->count())->toBe(0)
+            ->and(DB::table('sessions')->where('user_id', $person->id)->count())->toBe(0);
 
         $log = AuditLog::query()->where('action', 'user.password_reset')->sole();
         expect($log->subject_id)->toBe($person->id)
-            ->and($log->after)->toBe(['must_change_password' => true])
+            ->and($log->after)->toEqual(['must_change_password' => true, 'tokens_revoked' => 1, 'sessions_revoked' => 1])
             ->and(json_encode([$log->before, $log->after]))->not->toContain($issued['password']);
+    });
+
+    it('refuses to reset your own password, which would lock you out before you could read it', function () {
+        $admin = userWithRole(Role::Superadmin);
+        $oldHash = $admin->password;
+
+        $this->actingAs($admin)
+            ->from(route('admin.people.index'))
+            ->post(route('admin.people.reset-password', $admin))
+            ->assertSessionHasErrors('reset')
+            ->assertSessionMissing('issued_credentials');
+
+        expect($admin->refresh()->password)->toBe($oldHash)
+            ->and($admin->must_change_password)->toBeFalse();
     });
 });

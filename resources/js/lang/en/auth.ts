@@ -24,6 +24,7 @@ export default {
         new: 'New password',
         new_help: 'At least 12 characters. A few words with numbers are easy to remember, for example two nouns and two digits.',
         confirm: 'Repeat new password',
+        signs_out: 'After you save, the web and the desktop app are signed out on your other devices. Clock times a PC has not sent yet are kept and sent once you sign in there again.',
         submit: 'Save new password',
         sign_out_instead: 'Sign out for now',
     },

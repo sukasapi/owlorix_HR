@@ -99,6 +99,7 @@ export default {
         'user.created': 'Akun dibuat',
         'user.updated': 'Data orang diubah',
         'user.password_reset': 'Kata sandi sementara baru dibuat',
+        'user.password_changed': 'Kata sandi diganti sendiri',
         'user.roles_changed': 'Peran diubah',
         'user.status_changed': 'Status akun diubah',
         'auth.imposter_started': 'Imposter dimulai',

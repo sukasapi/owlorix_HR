@@ -66,6 +66,7 @@ class User extends Authenticatable
         return [
             'password' => 'hashed',
             'must_change_password' => 'boolean',
+            'temporary_password_expires_at' => 'datetime',
             'password_changed_at' => 'datetime',
             'status' => UserStatus::class,
             'employment_type' => EmploymentType::class,
@@ -94,6 +95,12 @@ class User extends Authenticatable
     public function isActive(): bool
     {
         return $this->status === UserStatus::Active;
+    }
+
+    /** An issued password nobody replaced in time. Null has no limit (migration 2026_12_16_090000). */
+    public function temporaryPasswordExpired(): bool
+    {
+        return $this->must_change_password && ($this->temporary_password_expires_at?->isPast() ?? false);
     }
 
     public function hasPermission(Permission $permission): bool

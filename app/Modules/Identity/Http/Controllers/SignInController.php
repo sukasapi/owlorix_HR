@@ -61,6 +61,12 @@ class SignInController extends Controller
             throw ValidationException::withMessages(['username' => __('auth.inactive')]);
         }
 
+        if ($user->temporaryPasswordExpired()) {
+            event(new Failed('web', $user, ['username' => $identifier]));
+
+            throw ValidationException::withMessages(['username' => __('auth.temporary_password_expired')]);
+        }
+
         $throttle->clear($account);
 
         Auth::login($user);

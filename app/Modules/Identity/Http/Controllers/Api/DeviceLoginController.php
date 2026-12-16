@@ -81,6 +81,12 @@ class DeviceLoginController extends Controller
             return ApiError::response(403, 'device_revoked', __('auth.device_revoked'));
         }
 
+        if ($user->temporaryPasswordExpired()) {
+            $failed(AccessEvent::DeviceSignInFailed);
+
+            throw ValidationException::withMessages(['username' => __('auth.temporary_password_expired')]);
+        }
+
         $throttle->clear($account);
         $now = CarbonImmutable::now();
 
