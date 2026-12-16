@@ -59,13 +59,14 @@ class Branding
     }
 
     /**
-     * @return array{name: string, studio: string, footer_text: string, footer_link_label: string, footer_link_url: string, contact_email: string, logo_url: string, custom_logo: bool}
+     * @return array{name: string, studio: string, hub_name: string, footer_text: string, footer_link_label: string, footer_link_url: string, contact_email: string, logo_url: string, custom_logo: bool}
      */
     public function toArray(): array
     {
         return [
             'name' => (string) $this->get('app_name'),
             'studio' => (string) $this->get('studio_name'),
+            'hub_name' => (string) $this->get('hub_name'),
             'footer_text' => (string) $this->get('footer_text'),
             'footer_link_label' => (string) $this->get('footer_link_label'),
             'footer_link_url' => (string) $this->get('footer_link_url'),

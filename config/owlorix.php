@@ -45,6 +45,8 @@ return [
     'branding' => [
         'app_name' => 'Owlorix HR',
         'studio_name' => 'Owlorix Creative Lab',
+        // What the page at /studio is called in the menu, its title, and the guide
+        'hub_name' => 'Digital Studio',
         'footer_text' => 'created by',
         'footer_link_label' => 'Sukasapi',
         'footer_link_url' => 'https://sukasap.com',

@@ -5,6 +5,8 @@ namespace App\Http\Middleware;
 use App\Modules\Identity\Access\Permission;
 use App\Modules\Identity\Auth\ImposterSession;
 use App\Modules\Overtime\Services\PendingApprovals;
+use App\Modules\Presence\Services\HelpDesk;
+use App\Modules\Presence\Services\StudioAccess;
 use App\Modules\Projects\Services\TaskInbox;
 use App\Modules\Projects\Services\TaskPresenter;
 use App\Modules\Projects\Services\TaskTimer;
@@ -58,6 +60,7 @@ class HandleInertiaRequests extends Middleware
             'nav_badges' => fn () => $user && ! $user->must_change_password
                 ? (object) array_filter([
                     'approvals' => $user->hasPermission(Permission::ApproveOvertime) ? app(PendingApprovals::class)->countFor($user) : 0,
+                    'studio' => StudioAccess::allows($user) ? app(HelpDesk::class)->countFor($user) : 0,
                     'my_tasks' => $user->hasPermission(Permission::ViewProjects) ? app(TaskInbox::class)->decisionsWaitingFor($user) : 0,
                 ])
                 : new \stdClass,

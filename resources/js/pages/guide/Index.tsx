@@ -4,7 +4,7 @@ import type { SharedProps } from '@/types';
 import { usePage } from '@inertiajs/react';
 import { BookOpenText, CaretLeft, CaretRight, MagnifyingGlass, X } from '@phosphor-icons/react';
 import { useDeferredValue, useEffect, useId, useMemo, useRef, useState } from 'react';
-import { articles as allArticles, chapters, exampleQuestions, flows as allFlows, terms as allTerms } from './content';
+import { articlesFor, chapters, exampleQuestions, flows as allFlows, termsFor } from './content';
 import { FlowDiagram } from './FlowDiagram';
 import { GuideBlock, Rich } from './GuideBlock';
 import { GuideIndex, highlight, type SearchResult } from './search';
@@ -33,10 +33,13 @@ export default function GuideIndexPage() {
     const t = useT();
     const permissions = props.auth?.permissions ?? [];
 
-    const articles = useMemo(() => allArticles.filter((a) => !a.audience || a.audience.some((p) => permissions.includes(p))), [permissions]);
+    const hubName = props.app.brand.hub_name;
+
+    const allTerms = useMemo(() => termsFor(hubName), [hubName]);
+    const articles = useMemo(() => articlesFor(hubName).filter((a) => !a.audience || a.audience.some((p) => permissions.includes(p))), [hubName, permissions]);
     const ids = useMemo(() => new Set(articles.map((a) => a.id)), [articles]);
     const flows = useMemo(() => allFlows.filter((f) => ids.has(f.article)), [ids]);
-    const index = useMemo(() => new GuideIndex(articles, allFlows, allTerms), [articles]);
+    const index = useMemo(() => new GuideIndex(articles, allFlows, allTerms), [articles, allTerms]);
 
     const [view, setView] = useState<View>({ tab: 'book', page: articles[0]?.id ?? '' });
     const [lastPage, setLastPage] = useState(articles[0]?.id ?? '');

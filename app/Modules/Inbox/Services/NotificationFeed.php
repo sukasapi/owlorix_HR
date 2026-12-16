@@ -56,6 +56,6 @@ class NotificationFeed
             return route('history', ['bulan' => substr($data['work_date'], 0, 7)]);
         }
 
-        return route('my-day');
+        return NotificationTargets::for($notification) ?? route('my-day');
     }
 }

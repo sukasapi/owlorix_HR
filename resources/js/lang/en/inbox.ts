@@ -34,6 +34,11 @@ export default {
             correction: {
                 applied: ':by corrected your :field on :date',
             },
+            help: {
+                asked: ':by needs help: :body',
+                waiting: ':by is still waiting for help: :body',
+                taken: ':by is helping you: :body',
+            },
             other: 'There is news for you',
         },
         fields: {

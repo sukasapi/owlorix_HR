@@ -7,6 +7,7 @@ describe('menu layout A (docs/desainUI_v2)', function () {
         $this->actingAs(userWithRole(Role::TeamLead))->get(route('my-day'))
             ->assertInertia(fn ($page) => $page
                 ->where('nav', fn ($nav) => collect($nav)->pluck('group')->all() === ['my_work', 'team', 'production', 'more'])
+                ->where('nav', fn ($nav) => navChildren($nav, 'studio')->all() === ['studio', 'team_today', 'team_idle', 'team_logs'])
                 ->where('nav', fn ($nav) => navChildren($nav, 'approvals')->all() === ['approvals', 'leave_approvals', 'corrections'])
                 ->where('nav', fn ($nav) => navChildren($nav, 'monitoring')->all() === ['work_monitor', 'workload'])
                 // A menu item with tabs opens its first tab
@@ -14,6 +15,11 @@ describe('menu layout A (docs/desainUI_v2)', function () {
                 // Jenis proyek (docs/18) is the one admin page a Team Lead has, so Pengaturan shows for them
                 ->where('nav.3.items', fn ($items) => collect($items)->pluck('key')->all() === ['settings', 'guide'])
                 ->where('nav', fn ($nav) => navChildren($nav, 'settings')->all() === ['project_types']));
+    });
+
+    it('gives an employee Digital Studio as a page without tabs', function () {
+        $this->actingAs(userWithRole(Role::Employee))->get(route('my-day'))
+            ->assertInertia(fn ($page) => $page->where('nav', fn ($nav) => navChildren($nav, 'studio')->all() === ['studio']));
     });
 
     it('keeps the menu at twelve pages or fewer for Superadmin, with admin pages on Pengaturan', function () {

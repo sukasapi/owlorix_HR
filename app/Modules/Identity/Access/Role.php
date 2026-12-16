@@ -18,6 +18,7 @@ enum Role: string
     {
         $work = [
             Permission::ClockIn,
+            Permission::ViewStudio,
             Permission::ViewProjects,
             Permission::LogActivity,
             Permission::RequestLeave,
@@ -42,6 +43,7 @@ enum Role: string
             self::ProjectDirector => [...$management, Permission::ApproveAnyOvertime, Permission::ChangeOvertimeDecisions, Permission::OverseeProjects, Permission::ApproveAnyLeave, Permission::ManageBudgets, Permission::ManagePipeline, Permission::ManageSchedules, Permission::IssueDocuments],
             self::Superadmin => [
                 Permission::ClockIn,
+                Permission::ViewStudio,
                 Permission::ViewTeamBoard,
                 Permission::ViewProjects,
                 Permission::ManageProjects,

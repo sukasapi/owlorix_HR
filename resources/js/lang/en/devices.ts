@@ -1,6 +1,7 @@
 export default {
     title: 'Devices',
     intro: 'Studio PCs and browsers that were used to clock in. Revoke a device that is lost, sold, or no longer trusted.',
+    location_intro: 'Mark the PCs that stand in the studio: people who clock in on them show up as In the studio on :hub.',
     tabs: {
         label: 'Device type',
         desktop: 'Desktop PCs',

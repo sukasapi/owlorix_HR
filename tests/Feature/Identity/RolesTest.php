@@ -37,11 +37,15 @@ it('shows only navigation items whose page exists and the person may open', func
             ->where('nav.0.group', 'my_work')
             ->where('nav.0.items.0.key', 'my_day')
             ->where('nav.0.items', fn ($items) => collect($items)->pluck('key')->contains('leave'))
-            // Produksi shows only the project list an employee may read; no team, management or admin pages
-            ->where('nav.1.group', 'production')
-            ->where('nav.1.items', fn ($items) => collect($items)->pluck('key')->all() === ['projects'])
+            // Tim holds only Digital Studio, without the tabs for leads
+            ->where('nav.1.group', 'team')
+            ->where('nav.1.items', fn ($items) => collect($items)->pluck('key')->all() === ['studio'])
+            ->where('nav.1.items.0.children', fn ($children) => collect($children)->pluck('key')->all() === ['studio'])
+            // Produksi shows only the project list an employee may read; no management or admin pages
+            ->where('nav.2.group', 'production')
+            ->where('nav.2.items', fn ($items) => collect($items)->pluck('key')->all() === ['projects'])
             // The pinned group holds only Panduan: no Pengaturan without an admin page to open
-            ->where('nav.2.group', 'more')
-            ->where('nav.2.items', fn ($items) => collect($items)->pluck('key')->all() === ['guide'])
-            ->missing('nav.3'));
+            ->where('nav.3.group', 'more')
+            ->where('nav.3.items', fn ($items) => collect($items)->pluck('key')->all() === ['guide'])
+            ->missing('nav.4'));
 });

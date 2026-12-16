@@ -18,6 +18,8 @@ export default {
         app_name_help: 'Shown in the menu, the browser tab title, and the footer. Up to 40 characters.',
         studio_name: 'Studio name',
         studio_name_help: 'Used in the copyright line of the footer.',
+        hub_name: 'Name of the shared page',
+        hub_name_help: 'The page that shows who is at work. It is a menu item, so 24 characters at most.',
         footer_text: 'Footer text',
         footer_text_help: 'Shown before the footer link. Can be empty.',
         footer_link_label: 'Link text',

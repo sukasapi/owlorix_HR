@@ -6,6 +6,9 @@ enum Permission: string
 {
     case ClockIn = 'attendance.clock_in';
 
+    // Digital Studio: who is at work, statuses, and requests for help
+    case ViewStudio = 'studio.view';
+
     // Management (Team Lead, Project Manager, Project Director)
     case ApproveOvertime = 'overtime.approve';
     case ApproveAnyOvertime = 'overtime.approve_any';

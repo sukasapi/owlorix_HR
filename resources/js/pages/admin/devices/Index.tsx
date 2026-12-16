@@ -54,6 +54,7 @@ export default function DevicesIndex() {
     // The dialog reads the device from fresh props, so a shift that started after the page loaded shows up in it
     const current = dialog ? { ...dialog, device: devices.data.find((d) => d.id === dialog.device.id) ?? dialog.device } : null;
     const filtered = filters.q !== '' || filters.status !== 'all' || (filters.kind === 'desktop' && filters.location !== 'all');
+    const hubName = props.app.brand.hub_name;
 
     const onDone = (kind: 'revoke' | 'restore', device: DeviceRow) => {
         setDialog(null);
@@ -79,7 +80,10 @@ export default function DevicesIndex() {
         <AppShell title={t('devices.title')}>
             <div className="flex flex-col gap-1">
                 <h1 className="h1">{t('devices.title')}</h1>
-                <p className="m-0 max-w-[70ch] text-muted">{t('devices.intro')}</p>
+                <p className="m-0 max-w-[70ch] text-muted">
+                    {t('devices.intro')}
+                    {filters.kind === 'desktop' && ` ${t('devices.location_intro', { hub: hubName })}`}
+                </p>
             </div>
 
             <div className="mt-[18px] flex flex-col gap-3">

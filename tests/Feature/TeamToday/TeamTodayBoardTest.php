@@ -216,9 +216,9 @@ test('polling reloads only the board prop with a fresh update time', function ()
         ]);
 });
 
-test('the Tim hari ini menu item appears for Management once the route exists', function () {
+test('Management finds Tim hari ini as a tab under Digital Studio', function () {
     $this->actingAs($this->lead)->get(route('my-day'))
-        ->assertInertia(fn ($page) => $page->where('nav.1.items', fn ($items) => collect($items)->contains('key', 'team_today')));
+        ->assertInertia(fn ($page) => $page->where('nav.1.items', fn ($items) => collect(collect($items)->firstWhere('key', 'studio')['children'])->contains('key', 'team_today')));
 });
 
 test('the board reads in the same number of queries however many people are clocked in', function () {

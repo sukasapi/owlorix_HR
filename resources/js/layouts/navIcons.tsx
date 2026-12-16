@@ -1,6 +1,7 @@
 import {
     BookOpenText,
     Briefcase,
+    Buildings,
     CheckSquareOffset,
     CalendarBlank,
     CalendarDots,
@@ -39,6 +40,7 @@ export const navIcons: Record<string, Icon> = {
     overtime: HourglassMedium,
     my_tasks: CheckSquareOffset,
     activity_log: NotePencil,
+    studio: Buildings,
     team_today: Users,
     approvals: ListChecks,
     projects: Briefcase,

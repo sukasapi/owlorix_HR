@@ -1,6 +1,7 @@
 export default {
     title: 'Perangkat',
     intro: 'PC studio dan browser yang pernah dipakai absen. Cabut akses perangkat yang hilang, dijual, atau tidak dipercaya lagi.',
+    location_intro: 'Tandai PC yang berdiri di studio: orang yang absen dari PC itu tampil Di studio di halaman :hub.',
     tabs: {
         label: 'Jenis perangkat',
         desktop: 'PC desktop',

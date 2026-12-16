@@ -26,6 +26,8 @@ interface NotificationData {
     by?: Named | null;
     applied_by?: Named | null;
     note?: string | null;
+    /** What someone needs help with, in their own words */
+    body?: string;
     count?: number;
     field?: string;
     work_date?: string;
@@ -353,6 +355,7 @@ function notificationText(n: InboxNotification, t: ReturnType<typeof useT>, loca
         by: d.by?.name ?? d.applied_by?.name ?? t('inbox.notifications.someone'),
         task: d.task?.title ?? '',
         count: d.count ?? 0,
+        body: d.body ?? '',
         place: d.sub_project?.name ?? d.project?.name ?? '',
         field: d.field ? t(`inbox.notifications.fields.${d.field}`) : '',
         date: d.work_date ? formatShortDate(d.work_date, locale) : '',

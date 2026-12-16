@@ -46,6 +46,8 @@ export interface IssuedCredentials {
 export interface Brand {
     name: string;
     studio: string;
+    /** What the page at /studio is called (default Digital Studio); Superadmin changes it in Pengaturan aplikasi */
+    hub_name: string;
     footer_text: string;
     footer_link_label: string;
     footer_link_url: string;

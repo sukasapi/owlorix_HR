@@ -1,5 +1,10 @@
 import type { Article, Chapter, Flow, Term } from './types';
 
+/** Nama halaman /studio diatur Superadmin; teks di bawah menulisnya {hub}, dan pembaca melihat nama yang dipakai studio. */
+function withHubName<T>(content: T, hubName: string): T {
+    return JSON.parse(JSON.stringify(content).replaceAll('{hub}', JSON.stringify(hubName).slice(1, -1))) as T;
+}
+
 /**
  * Isi Panduan, dari docs/panduan/panduan-pengguna-owlorix-hr.md dan docs/13, ditulis ulang untuk layar.
  * Setiap perubahan perilaku aplikasi juga mengubah halaman di sini. Gambar desktop adalah pratinjau dengan data contoh.
@@ -18,7 +23,7 @@ export const chapters: Chapter[] = [
     { id: 'masalah', title: 'Masalah umum', lead: 'Pesan yang sering muncul dan siapa yang dihubungi.' },
 ];
 
-export const articles: Article[] = [
+const articles: Article[] = [
     // Mulai
     {
         id: 'yang-dicatat',
@@ -42,7 +47,7 @@ export const articles: Article[] = [
                 ],
             },
             { type: 'p', text: '**PC diam** hanya membaca lamanya tidak ada input, bukan tombol yang ditekan. Kalau tidak ada input selama 10 menit, waktu itu dicatat sebagai PC diam. PC diam tidak mengurangi jam kerja atau lembur. Absen dari browser tidak mencatat PC diam sama sekali.' },
-            { type: 'p', text: '**Yang melihat datamu:** kamu, Team Lead timmu, Project Manager, Project Director, dan Superadmin studio.' },
+            { type: 'p', text: '**Yang melihat datamu:** kamu, Team Lead timmu, Project Manager, Project Director, dan Superadmin studio. Rekan lain hanya melihat yang tampil di **{hub}**: sedang bekerja atau tidak, status dan catatan yang kamu pilih, dan apakah kamu di studio. Daftar lengkapnya ada di halaman **{hub}** di Panduan ini.' },
             {
                 type: 'table',
                 head: ['Data', 'Disimpan'],
@@ -184,6 +189,50 @@ export const articles: Article[] = [
             { type: 'note', title: 'Masuk web bukan absen', text: 'Masuk ke web hanya membuka akunmu. Absen dari web selalu lewat tombol **Absen masuk** di Hari ini.' },
             { type: 'p', text: 'Web tidak mencatat PC diam, jadi tanda Render, Rapat, dan Istirahat tidak ada di web. Saat lembur di web, **Masih lembur?** ditanyakan tiap 60 menit. Kalau Superadmin mematikan absen web, Hari ini tidak menampilkan tombol absen.' },
             { type: 'p', text: 'Angka besar di Hari ini adalah total jam reguler tanggal itu, dijumlah dari semua shift di tanggal yang sama. Angkanya bertambah tiap menit selama shift berjalan.' },
+        ],
+    },
+    {
+        id: 'digital-studio',
+        chapter: 'absen',
+        title: '{hub}: siapa yang sedang bekerja',
+        summary: 'Satu halaman untuk semua orang studio: siapa yang sedang bekerja, statusnya, agenda hari ini, dan siapa yang butuh bantuan.',
+        audience: ['studio.view'],
+        keywords: ['digital studio', 'kantor', 'kantor virtual', 'virtual office', 'status', 'fokus', 'rapat', 'istirahat', 'tersedia', 'siapa masuk', 'bantuan', 'minta tolong', 'catatan', 'di studio'],
+        questions: ['Siapa yang sedang bekerja sekarang?', 'Cara mengganti status jadi fokus', 'Cara minta bantuan ke tim', 'Apa yang dilihat rekan tentang saya?', 'Kenapa saya tidak bisa memilih status?'],
+        blocks: [
+            { type: 'p', text: 'Buka **{hub}** di menu, kelompok **Tim**. Halaman ini diperbarui setiap 30 detik selama terbuka. Akun freelance tidak membuka halaman ini dan tidak tampil di dalamnya.' },
+            {
+                type: 'table',
+                head: ['Status', 'Artinya', 'Berakhir'],
+                rows: [
+                    ['Tersedia', 'Boleh dihubungi kapan saja. Ini status awal setiap kali kamu absen masuk', 'Saat kamu absen pulang'],
+                    ['Fokus', 'Hubungi hanya kalau mendesak', 'Setelah 1 jam, atau pilih 30 menit sampai 3 jam'],
+                    ['Rapat', 'Sedang bicara dengan orang lain', 'Setelah 1 jam'],
+                    ['Istirahat', 'Sebentar lagi kembali. Jam kerjamu tidak berubah', 'Setelah 1 jam'],
+                ],
+            },
+            { type: 'p', text: 'Status hanya bisa dipilih selama kamu absen masuk. Setelah waktunya habis, statusmu kembali ke Tersedia. **Catatan singkat** (80 karakter) tampil di bawah statusmu dan terhapus saat statusmu diganti. Aplikasi tidak menyimpan riwayat status dan catatan.' },
+            {
+                type: 'steps',
+                items: [
+                    'Tekan **Butuh bantuan**. Tulis apa yang kamu butuhkan, dan pilih tugasnya kalau ada.',
+                    'Lead tim kamu dan lead sub proyek tugas itu langsung mendapat notifikasi. Rekan setim dan seproyek melihat permintaanmu di **{hub}**.',
+                    'Orang yang menekan **Aku bantu** lebih dulu yang membantumu, dan kamu mendapat notifikasi siapa orangnya.',
+                    'Tekan **Sudah terbantu** kalau masalahnya selesai. Orang yang membantu juga bisa menutupnya.',
+                ],
+            },
+            { type: 'p', text: 'Satu orang hanya punya satu permintaan dalam satu waktu. Kalau 30 menit belum ada yang mengambil, lead diberi tahu sekali lagi. Permintaan hilang dari halaman setelah 24 jam.' },
+            {
+                type: 'table',
+                head: ['Yang dilihat rekan', 'Yang tidak tampil di sini'],
+                rows: [
+                    ['Sedang bekerja, sudah pulang, belum masuk, tidak masuk, atau libur', 'Jam masuk, jam pulang, dan lama kerja'],
+                    ['Status, waktu berakhirnya, dan catatan yang kamu tulis', 'Lama PC diam'],
+                    ['**Di studio**, kalau kamu absen dari PC yang ditandai Superadmin', 'Nama PC, dan tempatmu kalau bekerja di luar studio'],
+                    ['Tidak masuk', 'Jenis cuti atau izin dan alasannya'],
+                    ['Tugas yang timernya berjalan, hanya untuk rekan seproyek, lead timmu, dan PM ke atas', 'Judul tugas itu untuk rekan lain'],
+                ],
+            },
         ],
     },
     {
@@ -841,7 +890,7 @@ export const articles: Article[] = [
         keywords: ['papan', 'board', 'status tim', 'siapa masuk', 'siapa lembur'],
         questions: ['Melihat siapa yang sudah absen', 'Siapa yang sedang lembur?'],
         blocks: [
-            { type: 'p', text: 'Orang dikelompokkan: **Perlu jawaban**, **Lembur**, **Masuk**, **PC diam atau terputus**, **Sudah pulang**, dan **Belum absen hari ini**. Team Lead hanya melihat anggota tim yang dia pimpin.' },
+            { type: 'p', text: 'Buka **{hub}**, lalu tab **Papan hari ini**. Orang dikelompokkan: **Perlu jawaban**, **Lembur**, **Masuk**, **PC diam atau terputus**, **Sudah pulang**, dan **Belum absen hari ini**. Team Lead hanya melihat anggota tim yang dia pimpin.' },
         ],
     },
     {
@@ -1078,12 +1127,13 @@ export const articles: Article[] = [
     {
         id: 'perangkat',
         chapter: 'admin',
-        title: 'Perangkat dan cabut akses',
-        summary: 'Cabut akses PC atau browser yang hilang atau tidak dipercaya. Jangan cabut PC studio bersama.',
+        title: 'Perangkat: tandai PC studio dan cabut akses',
+        summary: 'Tandai PC yang berdiri di studio, dan cabut akses PC atau browser yang hilang. Jangan cabut PC studio bersama.',
         audience: ['devices.manage'],
-        keywords: ['perangkat', 'device', 'cabut akses', 'revoke', 'pc hilang', 'browser', 'pulihkan'],
-        questions: ['PC hilang', 'Mencabut akses browser'],
+        keywords: ['perangkat', 'device', 'cabut akses', 'revoke', 'pc hilang', 'browser', 'pulihkan', 'lokasi', 'tandai', 'di studio'],
+        questions: ['PC hilang', 'Mencabut akses browser', 'Cara menandai PC studio', 'Kenapa orang di studio tidak tampil Di studio?'],
         blocks: [
+            { type: 'p', text: 'Di **Perangkat**, tab **PC desktop**, tekan **Tandai di studio** untuk setiap PC yang berdiri di studio. Orang yang absen dari PC itu tampil **Di studio** di **{hub}**. Laptop yang dibawa pulang jangan ditandai. Browser tidak bisa ditandai, karena bisa dibuka di mana saja. **Hapus tanda** membatalkannya, dan setiap perubahan masuk Log audit. Saring **Lokasi: Belum ditandai** untuk melihat PC yang tersisa.' },
             {
                 type: 'steps',
                 items: [
@@ -1131,17 +1181,17 @@ export const articles: Article[] = [
         id: 'pengaturan-aplikasi',
         chapter: 'admin',
         title: 'Pengaturan aplikasi: nama, logo, footer',
-        summary: 'Ganti nama aplikasi, nama studio, logo, teks dan tautan footer, serta email kontak.',
+        summary: 'Ganti nama aplikasi, nama studio, nama halaman {hub}, logo, teks dan tautan footer, serta email kontak.',
         audience: ['settings.manage'],
         keywords: ['logo', 'nama aplikasi', 'footer', 'branding', 'email kontak', 'ganti logo', 'favicon', 'logo kop surat'],
-        questions: ['Cara mengganti logo', 'Mengubah nama aplikasi', 'Mengubah tulisan footer'],
+        questions: ['Cara mengganti logo', 'Mengubah nama aplikasi', 'Mengubah tulisan footer', 'Mengganti nama halaman {hub}'],
         blocks: [
             {
                 type: 'steps',
                 items: [
                     'Buka **Pengaturan > Pengaturan aplikasi** (bagian **Sistem**).',
                     'Logo: **Unggah logo** (PNG, JPG, atau WebP, maksimal 1 MB, persegi paling rapi). **Kembali ke logo bawaan** untuk logo Owlorix.',
-                    'Isi nama aplikasi, nama studio, teks footer, tautan footer (teks dan alamat diisi berdua), dan email kontak. Cek **Pratinjau footer**.',
+                    'Isi nama aplikasi, nama studio, **Nama halaman bersama** (halaman yang sekarang bernama {hub}, maksimal 24 karakter), teks footer, tautan footer (teks dan alamat diisi berdua), dan email kontak. Cek **Pratinjau footer**.',
                     'Tekan **Simpan pengaturan**.',
                 ],
             },
@@ -1571,7 +1621,7 @@ export const flows: Flow[] = [
     },
 ];
 
-export const terms: Term[] = [
+const terms: Term[] = [
     { term: 'Absen masuk', definition: 'Awal shift. Di aplikasi desktop terjadi saat Masuk dan absen; di web lewat tombol Absen masuk di Hari ini.', article: 'absen-desktop' },
     { term: 'Absen pulang', definition: 'Akhir shift. Menutup jendela atau keluar dari aplikasi bukan absen pulang.', article: 'absen-desktop' },
     { term: 'Aku tinggal dulu', definition: 'Tanda untuk waktu PC diam berikutnya, dipasang sebelum meninggalkan PC. Tanda Render menjaga lembur tetap jalan.', article: 'pc-diam' },
@@ -1580,6 +1630,7 @@ export const terms: Term[] = [
     { term: 'Bukti', definition: 'Tautan atau file hasil kerja yang dikirim untuk review tugas. Setiap pengerja mengirim buktinya sendiri. Wajib kecuali lead mematikannya.', article: 'timer-bukti' },
     { term: 'Cuti', definition: 'Hari kerja yang tidak dipakai bekerja, dengan pengajuan dan persetujuan. Cuti tahunan paling banyak 12 hari kerja per tahun; sisa kuotanya dicatat Superadmin.', article: 'ajukan-cuti' },
     { term: 'Daftar penerima', definition: 'Elemen template berupa tabel nomor, nama, dan kolom seperti NIM. Di surat penerimaan magang, tabel ini memuat semua pemagang dalam satu surat.', article: 'surat-penerimaan-bersama' },
+    { term: '{hub}', definition: 'Halaman bersama: siapa yang sedang bekerja, statusnya, agenda hari ini, dan permintaan bantuan. Namanya diatur Superadmin.', article: 'digital-studio' },
     { term: 'Dokumen proyek', definition: 'Tautan folder dan file Google Drive di halaman proyek, hanya untuk orang yang terlibat di proyek itu.', article: 'dokumen-proyek' },
     { term: 'Hari bukan hari kerja', definition: 'Akhir pekan, hari libur, atau libur studio. Semua jam di hari itu dihitung lembur, kecuali tanggalnya dibuka sebagai hari kerja.', article: 'bukan-hari-kerja' },
     { term: 'Instansi pengirim', definition: 'Kampus, fakultas, atau program studi yang mengirim pemagang. Ditulis di bagian Kepada Yth. surat penerimaan magang dan diisi di Data magang.', article: 'surat-penerimaan-bersama' },
@@ -1599,6 +1650,7 @@ export const terms: Term[] = [
     { term: 'Masih lembur?', definition: 'Pertanyaan saat lembur untuk memastikan kamu masih bekerja. Tidak dijawab 30 menit: lembur berhenti dihitung.', article: 'masih-lembur' },
     { term: 'Milestone', definition: 'Tanggal penting proyek, misalnya review klien atau delivery, dengan status yang dihitung otomatis.', article: 'tahap-milestone' },
     { term: 'Nama panggilan', definition: 'Nama yang tampil di menu dan daftar tugas. Laporan tetap memakai nama lengkap.', article: 'profil' },
+    { term: 'PC studio', definition: 'PC yang ditandai Superadmin berdiri di studio. Orang yang absen dari PC itu tampil Di studio.', article: 'digital-studio' },
     { term: 'PC diam', definition: 'Waktu tanpa input keyboard atau mouse selama 10 menit atau lebih. Tidak mengurangi jam kerja.', article: 'pc-diam' },
     { term: 'Pengerja', definition: 'Orang yang ditugaskan ke sebuah tugas. Satu tugas bisa punya beberapa pengerja, paling banyak 20.', article: 'timer-bukti' },
     { term: 'Perintah lembur', definition: 'Perintah dari Team Lead, PM, atau PD sebelum lembur dimulai. Tanpa perintah, lembur ditolak dan tidak dibayar.', article: 'perintah-lembur' },
@@ -1616,5 +1668,8 @@ export const terms: Term[] = [
     { term: 'Terputus', definition: 'Status shift setelah 4 menit tanpa tanda aktif. Lanjutkan dalam 90 menit supaya shift tidak ditutup.', article: 'terputus' },
     { term: 'Usulan tugas', definition: 'Tugas yang dibuat anggota proyek dan menunggu keputusan lead.', article: 'usul-tugas' },
 ];
+
+export const articlesFor = (hubName: string) => withHubName(articles, hubName);
+export const termsFor = (hubName: string) => withHubName(terms, hubName);
 
 export const exampleQuestions = ['Kenapa waktu saya mulai dari nol?', 'Lupa kata sandi', 'Cara mulai lembur', 'Cara kirim bukti tugas', 'Apakah lembur saya dibayar?'];
