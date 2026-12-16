@@ -99,7 +99,7 @@ export function valueText(t: Translate, locale: Locale, names: Names, entry: Aud
 
     if (key === 'weekday') return maybe(t, `audit.values.weekdays.${value}`) ?? String(value);
     if (key === 'roles') return maybe(t, `common.roles.${value}`) ?? String(value);
-    if (['status', 'part_status', 'kind', 'type', 'scope_type', 'reason', 'field'].includes(key)) {
+    if (['status', 'part_status', 'kind', 'type', 'scope_type', 'reason', 'field', 'location'].includes(key)) {
         const known = maybe(t, `audit.values.${key}.${value}`);
         if (known) return known;
     }

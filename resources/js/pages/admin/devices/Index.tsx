@@ -9,7 +9,7 @@ import { type KeyboardEvent, useEffect, useId, useRef, useState } from 'react';
 import { useListVisit } from '../people/useListVisit';
 import { DeviceDialog, type DeviceDialogMode } from './DeviceDialog';
 import { DeviceList } from './DeviceList';
-import type { DeviceFilters, DeviceKind, DeviceRow, DevicesPageProps } from './types';
+import type { DeviceFilters, DeviceKind, DeviceLocation, DeviceRow, DevicesPageProps } from './types';
 
 const KINDS: DeviceKind[] = ['desktop', 'browser'];
 
@@ -19,6 +19,7 @@ function toQuery(filters: DeviceFilters): Record<string, string> {
     if (filters.kind !== 'desktop') query.jenis = filters.kind;
     if (filters.q.trim() !== '') query.q = filters.q.trim();
     if (filters.status !== 'all') query.status = filters.status;
+    if (filters.kind === 'desktop' && filters.location !== 'all') query.lokasi = filters.location;
     return query;
 }
 
@@ -28,9 +29,11 @@ export default function DevicesIndex() {
     const t = useT();
     const searchId = useId();
     const statusId = useId();
+    const locationId = useId();
     const [query, setQuery] = useState(filters.q);
     const [dialog, setDialog] = useState<DeviceDialogMode | null>(null);
     const [done, setDone] = useState<string | null>(null);
+    const [marking, setMarking] = useState<string | null>(null);
     const list = useListVisit(new URL(route('admin.devices.index'), window.location.origin).pathname);
     const debounce = useRef<number | undefined>(undefined);
 
@@ -50,11 +53,26 @@ export default function DevicesIndex() {
 
     // The dialog reads the device from fresh props, so a shift that started after the page loaded shows up in it
     const current = dialog ? { ...dialog, device: devices.data.find((d) => d.id === dialog.device.id) ?? dialog.device } : null;
-    const filtered = filters.q !== '' || filters.status !== 'all';
+    const filtered = filters.q !== '' || filters.status !== 'all' || (filters.kind === 'desktop' && filters.location !== 'all');
 
     const onDone = (kind: 'revoke' | 'restore', device: DeviceRow) => {
         setDialog(null);
         setDone(t(kind === 'revoke' ? 'devices.done.revoked' : 'devices.done.restored', { name: device.hostname }));
+    };
+
+    const onMark = (device: DeviceRow, location: DeviceLocation) => {
+        setDone(null);
+        router.put(
+            route('admin.devices.location', device.id),
+            { location },
+            {
+                preserveScroll: true,
+                preserveState: true,
+                onStart: () => setMarking(device.id),
+                onSuccess: () => setDone(t(location === 'studio' ? 'devices.done.marked' : 'devices.done.unmarked', { name: device.hostname })),
+                onFinish: () => setMarking(null),
+            },
+        );
     };
 
     return (
@@ -106,6 +124,25 @@ export default function DevicesIndex() {
                             </option>
                         ))}
                     </select>
+                    {filters.kind === 'desktop' && (
+                        <>
+                            <label htmlFor={locationId} className="sr-only">
+                                {t('devices.filters.location_label')}
+                            </label>
+                            <select
+                                id={locationId}
+                                className="input min-w-0 font-semibold sm:w-auto"
+                                value={filters.location}
+                                onChange={(e) => apply({ ...filters, q: query, location: e.target.value as DeviceFilters['location'] })}
+                            >
+                                {(['all', 'studio', 'unmarked'] as const).map((location) => (
+                                    <option key={location} value={location}>
+                                        {t(`devices.filters.location.${location}`)}
+                                    </option>
+                                ))}
+                            </select>
+                        </>
+                    )}
                 </form>
             </div>
 
@@ -140,7 +177,7 @@ export default function DevicesIndex() {
                             className="btn btn-secondary"
                             onClick={() => {
                                 setQuery('');
-                                apply({ kind: filters.kind, q: '', status: 'all' });
+                                apply({ kind: filters.kind, q: '', status: 'all', location: 'all' });
                             }}
                         >
                             {t('devices.filters.clear')}
@@ -154,6 +191,8 @@ export default function DevicesIndex() {
                         devices={devices.data}
                         revocations={revocations}
                         thisBrowserId={props.this_browser_device_id}
+                        marking={marking}
+                        onMark={onMark}
                         onRevoke={(device) => {
                             setDone(null);
                             setDialog({ kind: 'revoke', device });

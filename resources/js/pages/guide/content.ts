@@ -24,7 +24,7 @@ export const articles: Article[] = [
         id: 'yang-dicatat',
         chapter: 'mulai',
         title: 'Apa yang dicatat aplikasi',
-        summary: 'Jam masuk, pulang, lembur, dan lama PC diam. Tidak pernah ketikan, layar, kamera, atau lokasi.',
+        summary: 'Jam masuk, pulang, lembur, dan lama PC diam. Tidak pernah ketikan, layar, kamera, atau posisi GPS.',
         keywords: ['privasi', 'data', 'rekam', 'pantau', 'mata-mata', 'masa simpan', 'keyboard', 'layar'],
         questions: ['Apakah aplikasi merekam layar saya?', 'Siapa yang bisa melihat data saya?', 'Berapa lama data disimpan?'],
         blocks: [
@@ -34,10 +34,10 @@ export const articles: Article[] = [
                 head: ['Yang dicatat', 'Yang tidak pernah dicatat'],
                 rows: [
                     ['Jam masuk, jam pulang, dan lembur', 'Ketikan keyboard'],
-                    ['Nama PC yang dipakai', 'Isi layar atau tangkapan layar'],
+                    ['Nama PC yang dipakai, dan apakah PC itu ditandai berdiri di studio', 'Isi layar atau tangkapan layar'],
                     ['Lama waktu sejak keyboard atau mouse terakhir dipakai', 'Aplikasi atau situs yang dibuka'],
                     ['Waktu PC mati, tidur, dikunci, dan menyala lagi', 'Kamera dan mikrofon'],
-                    ['Alasan lembur, laporan kerja, dan tanda PC diam yang kamu tulis', 'Lokasi'],
+                    ['Alasan lembur, laporan kerja, dan tanda PC diam yang kamu tulis', 'Posisi GPS'],
                     ['Masuk dan keluar web, halaman Owlorix HR yang kamu buka, dan tombol yang kamu tekan', 'Isi form yang kamu ketik'],
                 ],
             },

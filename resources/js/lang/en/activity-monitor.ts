@@ -240,6 +240,7 @@ export default {
         'admin.teams.members.destroy': 'Removed a team member',
         'admin.devices.revoke': 'Revoked a device',
         'admin.devices.restore': 'Restored a device',
+        'admin.devices.location': 'Changed where a PC stands',
         'admin.settings.update': 'Changed the Rules',
         'admin.app-settings.update': 'Changed the app settings',
         'admin.app-settings.logo.store': 'Changed the logo',

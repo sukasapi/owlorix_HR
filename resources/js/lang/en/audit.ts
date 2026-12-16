@@ -153,6 +153,7 @@ export default {
         'reports.exported': 'Report exported to Excel',
         'device.revoked': 'Device access revoked',
         'device.restored': 'Device restored',
+        'device.location_changed': 'PC location changed',
         'settings.updated': 'Rule changed',
         'correction.proposed': 'Shift correction proposed',
         'correction.declined': 'Shift correction declined',
@@ -212,6 +213,7 @@ export default {
         device_id: 'Device ID',
         hostname: 'Device name',
         kind: 'Device type',
+        location: 'PC location',
         revoked_at: 'Revoked at',
         tokens_deleted: 'Tokens deleted',
         open_shifts: 'Shifts running at the time',
@@ -279,6 +281,10 @@ export default {
         kind: {
             desktop: 'Desktop PC',
             browser: 'Browser',
+        },
+        location: {
+            unmarked: 'Not marked',
+            studio: 'Studio',
         },
         type: {
             holiday: 'Holiday',

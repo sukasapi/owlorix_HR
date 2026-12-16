@@ -244,6 +244,7 @@ export default {
         'admin.teams.members.destroy': 'Mengeluarkan anggota tim',
         'admin.devices.revoke': 'Mencabut akses perangkat',
         'admin.devices.restore': 'Memulihkan perangkat',
+        'admin.devices.location': 'Mengubah lokasi PC',
         'admin.settings.update': 'Mengubah Aturan',
         'admin.app-settings.update': 'Mengubah pengaturan aplikasi',
         'admin.app-settings.logo.store': 'Mengganti logo',

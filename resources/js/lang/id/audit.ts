@@ -153,6 +153,7 @@ export default {
         'reports.exported': 'Laporan diekspor ke Excel',
         'device.revoked': 'Akses perangkat dicabut',
         'device.restored': 'Perangkat dipulihkan',
+        'device.location_changed': 'Lokasi PC diubah',
         'settings.updated': 'Aturan diubah',
         'correction.proposed': 'Koreksi shift diusulkan',
         'correction.declined': 'Koreksi shift ditolak',
@@ -212,6 +213,7 @@ export default {
         device_id: 'ID perangkat',
         hostname: 'Nama perangkat',
         kind: 'Jenis perangkat',
+        location: 'Lokasi PC',
         revoked_at: 'Dicabut pada',
         tokens_deleted: 'Token dihapus',
         open_shifts: 'Shift berjalan saat itu',
@@ -279,6 +281,10 @@ export default {
         kind: {
             desktop: 'PC desktop',
             browser: 'Browser',
+        },
+        location: {
+            unmarked: 'Belum ditandai',
+            studio: 'Studio',
         },
         type: {
             holiday: 'Hari libur',
