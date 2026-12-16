@@ -7,6 +7,7 @@ import { router, usePage, usePoll } from '@inertiajs/react';
 import { ArrowsClockwise, Lifebuoy } from '@phosphor-icons/react';
 import { useEffect, useState } from 'react';
 import { Agenda } from './Agenda';
+import { LatestAnnouncements, WaitingAnnouncement } from './Announcements';
 import { AskDialog, AskingList, MyHelp } from './Help';
 import { OwnStatus } from './OwnStatus';
 import { People } from './People';
@@ -16,10 +17,10 @@ const POLL_MS = 30_000;
 
 /**
  * Digital Studio: who is at work now, what is on today, and who needs help. Focal point: the people at work. The
- * name comes from Pengaturan aplikasi. The `studio` prop is reloaded every 30 seconds while the tab is visible;
+ * name comes from Pengaturan aplikasi. What changes is reloaded every 30 seconds while the tab is visible;
  * Inertia only slows polling in a background tab, so the page stops it and refreshes on return.
  */
-export default function Studio({ studio, task_choices, focus_minutes }: StudioPageProps) {
+export default function Studio({ studio, announcements, task_choices, focus_minutes }: StudioPageProps) {
     const t = useT();
     const locale = useLocale();
     const name = usePage<SharedProps>().props.app.brand.hub_name;
@@ -31,7 +32,7 @@ export default function Studio({ studio, task_choices, focus_minutes }: StudioPa
         setFailedAt(new Date().toISOString());
         return false;
     };
-    const reloadOptions = { only: ['studio'], onSuccess: () => setFailedAt(null), onHttpException: fail, onNetworkError: fail };
+    const reloadOptions = { only: ['studio', 'announcements'], onSuccess: () => setFailedAt(null), onHttpException: fail, onNetworkError: fail };
     const { start, stop } = usePoll(POLL_MS, reloadOptions);
 
     useEffect(() => {
@@ -78,11 +79,14 @@ export default function Studio({ studio, task_choices, focus_minutes }: StudioPa
 
                 {studio.help.asking.length > 0 && <AskingList rows={studio.help.asking} />}
 
+                <WaitingAnnouncement data={announcements} />
+
                 <div className="grid items-start gap-x-10 gap-y-8 lg:grid-cols-[320px_minmax(0,1fr)]">
                     <div className="flex min-w-0 flex-col gap-8">
                         {studio.me && <OwnStatus me={studio.me} focusMinutes={focus_minutes} />}
                         <MyHelp own={studio.help.own} helping={studio.help.helping} />
                         <Agenda rows={studio.agenda} date={studio.date} />
+                        <LatestAnnouncements data={announcements} />
                     </div>
                     <People people={studio.people} myId={studio.me?.id ?? null} />
                 </div>

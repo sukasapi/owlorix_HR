@@ -103,6 +103,7 @@ export default {
         heading: 'Perlu kamu',
         empty: 'Tidak ada yang menunggu jawabanmu.',
         approvals: ':count lembur menunggu keputusanmu',
+        announcements: ':count pengumuman penting belum kamu baca',
         tasks: ':count keputusan tugas menunggumu',
         open: 'Buka',
         idle_question: ':name minta penjelasan PC diam :date, :start sampai :end',

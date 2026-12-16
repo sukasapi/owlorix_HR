@@ -103,6 +103,7 @@ export default {
         heading: 'Needs you',
         empty: 'Nothing is waiting for your answer.',
         approvals: ':count overtime requests wait for your decision',
+        announcements: ':count important announcements to read',
         tasks: ':count task decisions wait for you',
         open: 'Open',
         idle_question: ':name asks about idle PC time on :date, :start to :end',

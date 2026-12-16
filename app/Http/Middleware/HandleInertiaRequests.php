@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Modules\Announcements\Services\NoticeBoard;
 use App\Modules\Identity\Access\Permission;
 use App\Modules\Identity\Auth\ImposterSession;
 use App\Modules\Overtime\Services\PendingApprovals;
@@ -61,6 +62,7 @@ class HandleInertiaRequests extends Middleware
                 ? (object) array_filter([
                     'approvals' => $user->hasPermission(Permission::ApproveOvertime) ? app(PendingApprovals::class)->countFor($user) : 0,
                     'studio' => StudioAccess::allows($user) ? app(HelpDesk::class)->countFor($user) : 0,
+                    'announcements' => StudioAccess::allows($user) ? app(NoticeBoard::class)->waitingCount($user) : 0,
                     'my_tasks' => $user->hasPermission(Permission::ViewProjects) ? app(TaskInbox::class)->decisionsWaitingFor($user) : 0,
                 ])
                 : new \stdClass,

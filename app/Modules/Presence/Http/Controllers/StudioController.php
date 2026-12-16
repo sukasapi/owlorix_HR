@@ -3,6 +3,7 @@
 namespace App\Modules\Presence\Http\Controllers;
 
 use App\Http\Controllers\Controller;
+use App\Modules\Announcements\Services\NoticeBoard;
 use App\Modules\Presence\Enums\PresenceStatus;
 use App\Modules\Presence\Services\OwnStatus;
 use App\Modules\Presence\Services\StudioBoard;
@@ -18,18 +19,20 @@ use Inertia\Response;
 
 /**
  * Digital Studio: who is at work, what is on today, and who needs help. The name is a setting (Pengaturan aplikasi),
- * so the address stays /studio whatever the page is called. The page polls the `studio` prop every 30 seconds.
+ * so the address stays /studio whatever the page is called. The page polls `studio` and `announcements` every 30
+ * seconds.
  */
 class StudioController extends Controller
 {
     private const TASK_CHOICES = 30;
 
-    public function index(Request $request, StudioBoard $board): Response
+    public function index(Request $request, StudioBoard $board, NoticeBoard $notices): Response
     {
         $user = $request->user();
 
         return Inertia::render('studio/Index', [
             'studio' => fn () => $board->for($user),
+            'announcements' => fn () => $notices->forStudio($user),
             // For the Butuh bantuan form; left out of the polls
             'task_choices' => fn () => MyTasks::openQuery($user)
                 ->with('project:id,name')

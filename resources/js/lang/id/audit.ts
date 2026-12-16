@@ -14,6 +14,7 @@ export default {
         clear: 'Hapus filter',
     },
     groups: {
+        announcement: 'Pengumuman',
         calendar: 'Kalender',
         user: 'Orang',
         team: 'Tim',
@@ -48,6 +49,9 @@ export default {
     },
     // Every action name passed to Auditor::record() in app/ needs a label here and in en/audit.ts (tests/Feature/AdminAudit)
     actions: {
+        'announcement.created': 'Pengumuman diterbitkan',
+        'announcement.updated': 'Pengumuman diubah',
+        'announcement.deleted': 'Pengumuman dihapus',
         'app_usage.viewed': 'Aktivitas detail dibuka',
         'idle_review.checked': 'PC diam ditandai sudah dicek',
         'idle_review.asked': 'Penjelasan PC diam diminta',
@@ -192,6 +196,11 @@ export default {
         unknown_person: 'orang yang sudah dihapus',
     },
     fields: {
+        title: 'Judul',
+        body: 'Isi',
+        important: 'Penting',
+        revision: 'Putaran baca',
+        expires_on: 'Tampil sampai',
         name: 'Nama',
         username: 'Username',
         email: 'Email',

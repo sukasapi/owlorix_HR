@@ -47,10 +47,11 @@ class Navigation
                 ['key' => 'my_documents', 'route' => 'documents.mine', 'permissions' => []],
             ]],
             ['group' => 'team', 'items' => [
-                // Tabs: Digital Studio for everyone, then for leads the live board, PC diam with their review, and the
-                // team's work logs. One item, so the menu keeps its twelve pages
+                // Tabs: Digital Studio and Pengumuman for everyone, then for leads the live board, PC diam with their
+                // review, and the team's work logs. One item, so the menu keeps its twelve pages
                 ['key' => 'studio', 'children' => [
                     ['key' => 'studio', 'route' => 'studio.index', 'permissions' => [Permission::ViewStudio]],
+                    ['key' => 'announcements', 'route' => 'announcements.index', 'permissions' => [Permission::ViewStudio]],
                     ['key' => 'team_today', 'route' => 'team.today', 'permissions' => [Permission::ViewTeamBoard]],
                     ['key' => 'team_idle', 'route' => 'team.idle', 'permissions' => [Permission::ViewTeamBoard]],
                     ['key' => 'team_logs', 'route' => 'team.logs', 'permissions' => [Permission::ViewTeamBoard]],

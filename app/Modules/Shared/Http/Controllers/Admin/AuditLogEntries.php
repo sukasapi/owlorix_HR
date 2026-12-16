@@ -2,6 +2,7 @@
 
 namespace App\Modules\Shared\Http\Controllers\Admin;
 
+use App\Modules\Announcements\Models\Announcement;
 use App\Modules\Attendance\Models\Correction;
 use App\Modules\Attendance\Models\Shift;
 use App\Modules\Attendance\Models\ShiftReview;
@@ -91,6 +92,8 @@ class AuditLogEntries
                 : null),
             $log->action === 'settings.updated' => $this->make('setting', (string) array_key_first((array) ($log->after ?? $log->before))),
             $log->action === 'calendar.work_week.updated' => $this->make('work_week', href: $calendarHref(null)),
+            // Named from the saved title, so a deleted one reads the same
+            $log->subject_type === (new Announcement)->getMorphClass() => $this->make('announcement', is_string($payload['title'] ?? null) ? $payload['title'] : null),
             // The subject row is gone (a deleted team or calendar date): name it from the saved values
             $log->subject_type === (new Team)->getMorphClass() => $this->make('team', is_string($payload['name'] ?? null) ? $payload['name'] : null),
             $log->subject_type === (new CalendarDay)->getMorphClass() => $this->make('calendar_day', is_string($payload['name'] ?? null) ? $payload['name'] : null, date: $date, href: $calendarHref($date)),

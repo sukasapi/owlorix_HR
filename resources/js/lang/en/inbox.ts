@@ -34,6 +34,7 @@ export default {
             correction: {
                 applied: ':by corrected your :field on :date',
             },
+            announcement: { important: 'Important announcement: :title' },
             help: {
                 asked: ':by needs help: :body',
                 waiting: ':by is still waiting for help: :body',

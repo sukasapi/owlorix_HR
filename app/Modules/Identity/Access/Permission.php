@@ -8,6 +8,8 @@ enum Permission: string
 
     // Digital Studio: who is at work, statuses, and requests for help
     case ViewStudio = 'studio.view';
+    // Pengumuman: write, change, and delete them, and see who has read an important one
+    case ManageAnnouncements = 'announcements.manage';
 
     // Management (Team Lead, Project Manager, Project Director)
     case ApproveOvertime = 'overtime.approve';

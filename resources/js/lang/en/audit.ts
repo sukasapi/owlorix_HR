@@ -14,6 +14,7 @@ export default {
         clear: 'Clear filters',
     },
     groups: {
+        announcement: 'Announcements',
         calendar: 'Calendar',
         user: 'People',
         team: 'Teams',
@@ -48,6 +49,9 @@ export default {
     },
     // Every action name passed to Auditor::record() in app/ needs a label here and in id/audit.ts (tests/Feature/AdminAudit)
     actions: {
+        'announcement.created': 'Announcement published',
+        'announcement.updated': 'Announcement changed',
+        'announcement.deleted': 'Announcement deleted',
         'app_usage.viewed': 'Detailed activity opened',
         'idle_review.checked': 'Idle PC time marked checked',
         'idle_review.asked': 'Explanation of idle PC time asked',
@@ -192,6 +196,11 @@ export default {
         unknown_person: 'a deleted person',
     },
     fields: {
+        title: 'Title',
+        body: 'Text',
+        important: 'Important',
+        revision: 'Reading round',
+        expires_on: 'Shown until',
         name: 'Name',
         username: 'Username',
         email: 'Email',

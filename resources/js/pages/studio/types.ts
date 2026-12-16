@@ -1,3 +1,4 @@
+import type { StudioAnnouncements } from '@/pages/announcements/types';
 import type { Schedule } from '@/pages/schedules/types';
 import type { Person } from '@/types';
 
@@ -52,6 +53,7 @@ export interface StudioData {
 
 export interface StudioPageProps {
     studio: StudioData;
+    announcements: StudioAnnouncements;
     task_choices: TaskRef[];
     focus_minutes: number[];
 }

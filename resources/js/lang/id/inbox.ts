@@ -34,6 +34,7 @@ export default {
             correction: {
                 applied: ':by mengoreksi :field kamu tanggal :date',
             },
+            announcement: { important: 'Pengumuman penting: :title' },
             help: {
                 asked: ':by butuh bantuan: :body',
                 waiting: ':by masih menunggu bantuan: :body',

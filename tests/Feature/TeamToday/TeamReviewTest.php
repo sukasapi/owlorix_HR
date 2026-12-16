@@ -190,5 +190,5 @@ it('shows the task each person is working on right now on the board', function (
 
 it('puts the three views for leads next to Digital Studio as tabs', function () {
     $this->actingAs($this->lead)->get(route('team.today'))
-        ->assertInertia(fn ($page) => $page->where('nav', fn ($nav) => navChildren($nav, 'studio')->all() === ['studio', 'team_today', 'team_idle', 'team_logs']));
+        ->assertInertia(fn ($page) => $page->where('nav', fn ($nav) => navChildren($nav, 'studio')->all() === ['studio', 'announcements', 'team_today', 'team_idle', 'team_logs']));
 });
