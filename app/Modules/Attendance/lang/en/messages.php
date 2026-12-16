@@ -17,6 +17,10 @@ return [
     'reason_min' => 'The reason needs at least :min characters so the person and the audit trail are clear.',
     'reason_max' => 'The reason can be at most 2000 characters.',
     'note_max' => 'The note can be at most 2000 characters.',
+    'review_not_yours' => 'You do not review this person\'s shifts.',
+    'review_done' => 'This shift is already reviewed.',
+    'review_note_max' => 'A note can be at most 500 characters.',
+    'review_checked' => 'Shift of :name marked as reviewed.',
     'declined' => 'Correction for :name was declined.',
     'applied' => 'Correction applied: :field :name :date is now :time.',
 ];

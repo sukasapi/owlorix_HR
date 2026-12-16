@@ -21,6 +21,8 @@ return [
         'overtime.late_claim_hours' => 24,
         // Clock in and out from the web app as well as the desktop app (owner decision 2026-09-14, docs/02 3.11)
         'attendance.web_clock_in' => true,
+        // Permission to work from home (D31): off hides the request type and stops the marks on web shifts without one
+        'attendance.wfh_enabled' => true,
         'app.timezone' => 'Asia/Jakarta',
         // Days kept in access_logs for Monitor aktivitas (docs/14); the audit log is never pruned
         'monitoring.access_log_days' => 365,

@@ -37,6 +37,8 @@ export interface OpenShift {
     device_hostname: string | null;
     is_web: boolean;
     on_this_browser: boolean;
+    /** A browser shift on a workday worked from home: it cannot go on as overtime there (D31) */
+    overtime_refused: boolean;
     clock_in_at: string;
     regular_ends_at: string | null;
     prompt_deadline_at: string | null;
@@ -74,6 +76,8 @@ export interface PresenceCheck {
 export interface Summary {
     date: string;
     is_workday: boolean;
+    /** Approved permission to work from home today; `timer_missing` while a browser shift runs without a task timer */
+    wfh: { approved_by: string | null; timer_missing: boolean } | null;
     status: LiveStatus | 'signed_out';
     regular_limit_minutes: number;
     regular_minutes: number;
@@ -99,6 +103,8 @@ export interface Summary {
         interrupted_after_minutes: number;
         heartbeat_seconds: number;
         reason_min_length: number;
+        /** Web shifts without permission to work from home get a mark for the lead */
+        marks_web_shifts: boolean;
     };
 }
 

@@ -2,7 +2,7 @@ import { OwlEyes } from '@/components/owl/OwlEyes';
 import { Avatar } from '@/components/ui/Avatar';
 import { useT } from '@/lib/i18n';
 import { Link } from '@inertiajs/react';
-import { Buildings, Timer } from '@phosphor-icons/react';
+import { Buildings, HouseLine, Timer } from '@phosphor-icons/react';
 import { useId } from 'react';
 import { StatusLabel } from './StatusLabel';
 import type { StudioGroup, StudioPerson } from './types';
@@ -89,6 +89,12 @@ function AtWork({ person, isMe }: { person: StudioPerson; isMe: boolean }) {
                         <span className="chip font-medium">
                             <Buildings weight="bold" size={16} aria-hidden className="text-muted" />
                             {t('studio.people.in_studio')}
+                        </span>
+                    )}
+                    {person.location === 'remote' && (
+                        <span className="chip font-medium">
+                            <HouseLine weight="bold" size={16} aria-hidden className="text-muted" />
+                            {t('studio.people.remote')}
                         </span>
                     )}
                 </p>

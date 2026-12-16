@@ -89,7 +89,7 @@ class LeaveAdminController extends Controller
         return Inertia::render('admin/leave/Index', [
             'filters' => $filters,
             'requests' => $page,
-            'pending_count' => LeaveRequest::query()->where('status', LeaveStatus::Pending)->count(),
+            'pending_count' => LeaveRequest::query()->awaitingDecision(Time::workDate($now))->count(),
             'people' => $people->concat($withRequests)
                 ->map(fn (User $u) => ['id' => $u->id, 'name' => $u->name, 'status' => $u->status?->value])
                 ->values()->all(),
@@ -165,7 +165,8 @@ class LeaveAdminController extends Controller
         $fields = ['name', 'counts_against_quota', 'requires_note', 'is_active'];
         $before = $leaveType->only($fields);
 
-        $leaveType->fill([
+        // Permission to work from home only takes a new name: the rest is the rule, and Aturan switches it on and off
+        $leaveType->fill($leaveType->isWorkLocation() ? ['name' => $form->validated('name')] : [
             'name' => $form->validated('name'),
             'counts_against_quota' => (bool) $form->validated('counts_against_quota'),
             'requires_note' => (bool) $form->validated('requires_note'),

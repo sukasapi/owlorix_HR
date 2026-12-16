@@ -1,3 +1,4 @@
+import { LocationMarkChip, WfhChip } from '@/components/PlaceChips';
 import { formatDateTime, formatMinutes, formatShortDate, formatTime } from '@/lib/format';
 import { useLocale, useT } from '@/lib/i18n';
 import type { Locale } from '@/types';
@@ -213,12 +214,16 @@ function ShiftNotes({ shift }: { shift: ShiftRow }) {
     const t = useT();
     const locale = useLocale();
 
-    if (shift.interruption_minutes === 0) return <NoteChips notes={shift.notes} />;
+    if (shift.interruption_minutes === 0 && !shift.wfh && !shift.location_mark) return <NoteChips notes={shift.notes} />;
 
     return (
-        <span className="flex flex-col items-start gap-1">
+        <div className="flex flex-col items-start gap-1.5">
+            {shift.wfh && <WfhChip />}
+            {shift.location_mark && <LocationMarkChip flag={shift.location_mark.flag} reviewed={shift.location_mark.reviewed} />}
             {shift.notes.length > 0 && <NoteChips notes={shift.notes} />}
-            <span className="text-[13px] text-muted">{t('reports.detail.interruption', { duration: formatMinutes(shift.interruption_minutes, locale) })}</span>
-        </span>
+            {shift.interruption_minutes > 0 && (
+                <span className="text-[13px] text-muted">{t('reports.detail.interruption', { duration: formatMinutes(shift.interruption_minutes, locale) })}</span>
+            )}
+        </div>
     );
 }

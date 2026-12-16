@@ -8,6 +8,7 @@ use App\Modules\Attendance\Support\Time;
 use App\Modules\Calendar\Services\WorkdayResolver;
 use App\Modules\Identity\Models\Device;
 use App\Modules\Identity\Models\User;
+use App\Modules\Leave\Services\LeaveDays;
 use App\Modules\Overtime\Enums\OvertimeStatus;
 use App\Modules\Overtime\Services\OvertimeHistory;
 use App\Modules\Shared\Settings\Settings;
@@ -29,6 +30,9 @@ class HistoryMonth
         private readonly WebClock $webClock,
         private readonly Settings $settings,
         private readonly WeekTarget $weekTarget,
+        private readonly LeaveDays $leaveDays,
+        private readonly ShiftReviews $reviews,
+        private readonly WebOvertime $webOvertime,
     ) {}
 
     /** Parses `YYYY-MM`; anything else falls back to the current studio month. */
@@ -54,6 +58,8 @@ class HistoryMonth
         $verdicts = $this->calendar->range($user, $start, $end);
         $set = $this->shifts->forRange($user, $start->toDateString(), $end->toDateString(), $now, $verdicts);
         $requests = $this->overtime->forShifts($set->shiftIds());
+        $reviews = $this->reviews->forShifts($set->shiftIds());
+        $wfh = $this->leaveDays->wfhDates([$user->id], $start->toDateString(), $end->toDateString())[$user->id];
 
         $paths = [];
         $deviceIds = [];
@@ -80,6 +86,10 @@ class HistoryMonth
             'idle_minutes' => 0,
             'short_days' => 0,
             'non_workdays_worked' => 0,
+            'wfh_days' => LeaveDays::countWfh(
+                array_filter($wfh, fn (string $date) => $date <= $today, ARRAY_FILTER_USE_KEY),
+                array_keys(array_filter($set->shifts)),
+            ),
             'has_live_shift' => false,
             'has_web_shifts' => false,
         ];
@@ -102,6 +112,7 @@ class HistoryMonth
                 'overtime_minutes' => 0,
                 'idle_minutes' => 0,
                 'is_short' => false,
+                'wfh' => isset($wfh[$key]) ? ['approved_by' => $wfh[$key]['approved_by']] : null,
                 'shifts' => [],
             ];
 
@@ -117,6 +128,8 @@ class HistoryMonth
                 $webSteps = count(array_filter($devices, fn (array $step) => $step['is_web']));
 
                 $shift = $resolved->toArray($request?->status->value);
+                $shift['late_claim'] = $this->webOvertime->refused($resolved, $wfh) ? null : $shift['late_claim'];
+                $shift['review'] = $reviews[$resolved->shift->id] ?? null;
                 $shift['is_live'] = $r->isLive();
                 $shift['devices'] = $devices;
                 // 3.11.4: a browser cannot see keyboard or mouse input, so time on the web has no idle periods

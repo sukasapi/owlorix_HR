@@ -17,6 +17,10 @@ return [
     'reason_min' => 'Alasan paling sedikit :min karakter, supaya jelas untuk orangnya dan untuk audit.',
     'reason_max' => 'Alasan paling panjang 2000 karakter.',
     'note_max' => 'Catatan paling panjang 2000 karakter.',
+    'review_not_yours' => 'Kamu tidak meninjau shift orang ini.',
+    'review_done' => 'Shift ini sudah ditinjau.',
+    'review_note_max' => 'Catatan paling panjang 500 karakter.',
+    'review_checked' => 'Shift :name ditandai sudah ditinjau.',
     'declined' => 'Koreksi untuk :name ditolak.',
     'applied' => 'Koreksi diterapkan: :field :name :date sekarang :time.',
 ];

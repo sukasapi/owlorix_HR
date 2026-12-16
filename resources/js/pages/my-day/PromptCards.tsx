@@ -33,7 +33,10 @@ function AskCard({ labelledBy, eyesTime, title, children }: { labelledBy: string
     );
 }
 
-/** 3.3 on the web: "Jawab" first, then "Absen pulang" or "Lanjut lembur" with a reason. */
+/**
+ * 3.3 on the web: "Jawab" first, then "Absen pulang" or "Lanjut lembur" with a reason. On a workday worked from home
+ * clocking out is the only answer, so its button is there at once (D31).
+ */
 export function PromptCard({ shift, repeatMinutes, reasonMin }: { shift: OpenShift; repeatMinutes: number; reasonMin: number }) {
     const t = useT();
     const locale = useLocale();
@@ -44,6 +47,7 @@ export function PromptCard({ shift, repeatMinutes, reasonMin }: { shift: OpenShi
     const clockOut = useForm({});
     const overtime = useForm({ reason: '' });
     const mark = shift.regular_ends_at ?? shift.clock_in_at;
+    const noOvertime = shift.overtime_refused;
     const errors = { ...(clockOut.errors as Record<string, string>), ...(overtime.errors as Record<string, string>) };
 
     useEffect(() => {
@@ -73,17 +77,30 @@ export function PromptCard({ shift, repeatMinutes, reasonMin }: { shift: OpenShi
                     <h2 id={titleId} className="display mt-3 text-[30px] text-heading sm:text-[36px]">
                         {step === 'reason' ? t('my-day.prompt.reason_title') : t('my-day.prompt.title')}
                     </h2>
-                    {step !== 'reason' && <p className="num m-0 mt-2 text-base">{t('my-day.prompt.lead', { time: formatTime(mark, locale) })}</p>}
+                    {step !== 'reason' && (
+                        <p className="num m-0 mt-2 text-base">{t(noOvertime ? 'my-day.prompt.lead_wfh' : 'my-day.prompt.lead', { time: formatTime(mark, locale) })}</p>
+                    )}
                 </>
             }
         >
-            {step === 'closed' && (
+            {noOvertime && (
+                <button
+                    type="button"
+                    className="btn btn-primary w-full sm:w-auto sm:self-start"
+                    disabled={clockOut.processing}
+                    onClick={() => clockOut.post(route('web-clock.prompt-clock-out'), visit)}
+                >
+                    {clockOut.processing ? t('my-day.saving') : t('my-day.clock_out.button')}
+                </button>
+            )}
+
+            {!noOvertime && step === 'closed' && (
                 <button type="button" className="btn btn-primary w-full sm:w-auto sm:self-start" onClick={openChoices}>
                     {t('my-day.prompt.answer')}
                 </button>
             )}
 
-            {step === 'choices' && (
+            {!noOvertime && step === 'choices' && (
                 <div role="group" aria-label={t('my-day.prompt.title')} className="flex flex-col gap-3">
                     <p ref={choicesRef} tabIndex={-1} className="m-0 text-sm text-muted" aria-live="polite">
                         {armed ? t('my-day.prompt.choose') : t('my-day.prompt.arming')}
@@ -99,7 +116,7 @@ export function PromptCard({ shift, repeatMinutes, reasonMin }: { shift: OpenShi
                 </div>
             )}
 
-            {step === 'reason' && (
+            {!noOvertime && step === 'reason' && (
                 <form onSubmit={startOvertime} className="flex flex-col gap-3">
                     <TextAreaField
                         autoFocus

@@ -30,6 +30,7 @@ enum Role: string
             Permission::ViewTeamBoard,
             Permission::OpenWorkdays,
             Permission::ProposeCorrections,
+            Permission::ReviewLocation,
             Permission::ViewTeamReports,
             Permission::ManageProjects,
             Permission::ApproveLeave,

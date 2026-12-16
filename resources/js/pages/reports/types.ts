@@ -1,3 +1,5 @@
+import type { LocationFlag } from '@/components/PlaceChips';
+
 export interface Totals {
     people: number;
     days_worked: number;
@@ -14,6 +16,8 @@ export interface Totals {
     running_shifts: number;
     /** Workdays with approved leave in the month (docs/14); never changes the minutes */
     leave_days: number;
+    /** Days with permission to work from home (docs/02 3.13); not leave, never changes the minutes */
+    wfh_days: number;
 }
 
 export interface PersonRow extends Totals {
@@ -48,6 +52,8 @@ export interface ShiftRow {
     idle_minutes: number;
     interruption_minutes: number;
     notes: ShiftNote[];
+    wfh: boolean;
+    location_mark: { flag: LocationFlag; reviewed: boolean } | null;
 }
 
 export interface ReportMonth {

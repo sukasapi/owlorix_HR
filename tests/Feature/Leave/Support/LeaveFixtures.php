@@ -7,6 +7,7 @@ use App\Modules\Leave\Enums\LeaveStatus;
 use App\Modules\Leave\Models\LeaveRequest;
 use App\Modules\Leave\Models\LeaveType;
 use App\Modules\Leave\Services\LeaveDays;
+use Carbon\CarbonImmutable;
 
 /** Leave rows for tests, built without the HTTP flow when the flow itself is not what is tested. */
 final class LeaveFixtures
@@ -25,6 +26,15 @@ final class LeaveFixtures
             'end_date' => $end,
             'days' => count(app(LeaveDays::class)->workdays($person, $start, $end)),
             'status' => $status,
+            ...$overrides,
+        ]);
+    }
+
+    /** Permission to work from home: every date of the range counts, not only workdays. */
+    public static function wfh(User $person, string $start, string $end, LeaveStatus $status = LeaveStatus::Pending, array $overrides = []): LeaveRequest
+    {
+        return self::request($person, $start, $end, $status, 'wfh', [
+            'days' => (int) CarbonImmutable::parse($start)->diffInDays(CarbonImmutable::parse($end)) + 1,
             ...$overrides,
         ]);
     }

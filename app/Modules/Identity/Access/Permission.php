@@ -15,6 +15,8 @@ enum Permission: string
     case ViewTeamBoard = 'team_board.view';
     case OpenWorkdays = 'calendar.open_workdays';
     case ProposeCorrections = 'corrections.propose';
+    // Mark a shift looked at when it ran in a browser without permission to work from home (D31, W9 and W10)
+    case ReviewLocation = 'attendance.review_location';
     case ViewTeamReports = 'reports.view_team';
 
     // Project Director and Superadmin

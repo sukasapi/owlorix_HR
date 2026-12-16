@@ -3,7 +3,9 @@
 namespace App\Modules\Leave;
 
 use App\Modules\Calendar\Events\CalendarDatesChanged;
+use App\Modules\Leave\Console\ExpireWfhRequestsCommand;
 use App\Modules\Leave\Listeners\RecountLeaveDays;
+use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\ServiceProvider;
 
@@ -18,5 +20,14 @@ class LeaveServiceProvider extends ServiceProvider
         $this->loadTranslationsFrom(__DIR__.'/lang', 'leave');
 
         Event::listen(CalendarDatesChanged::class, RecountLeaveDays::class);
+
+        if ($this->app->runningInConsole()) {
+            $this->commands([ExpireWfhRequestsCommand::class]);
+        }
+
+        // At 00.05 in Jakarta, and every hour after it, so a night the server was down is caught up the same morning
+        $this->callAfterResolving(Schedule::class, function (Schedule $schedule) {
+            $schedule->command('leave:expire-wfh')->hourlyAt(5)->withoutOverlapping();
+        });
     }
 }

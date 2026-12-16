@@ -28,7 +28,7 @@ export default {
         show_all_teams: 'Show all teams',
         future_title: ':month has not started.',
         future_body: 'There are no shifts to recap yet. Go back to this month for the latest numbers.',
-        no_shifts: 'No shifts recorded in :month. Shifts appear once people clock in with the desktop app, so every number below is still 0.',
+        no_shifts: 'No shifts recorded in :month. Shifts appear once people clock in from the web or the desktop app, so every number below is still 0.',
     },
 
     notes: {
@@ -46,6 +46,7 @@ export default {
         name: 'Name',
         days_worked: 'Days worked',
         leave_days: 'Leave days',
+        wfh_days: 'WFH days',
         regular: 'Regular hours',
         approved: 'Overtime approved',
         pending: 'Overtime pending',
@@ -61,6 +62,7 @@ export default {
         toggle: 'What the columns mean',
         days_worked: 'Days worked: dates with at least one shift.',
         leave_days: 'Leave days: workdays with approved leave or time off, any type. In the running month, counted up to today. Leave never changes regular hours or overtime.',
+        wfh_days: 'WFH days: workdays with approved permission to work from home, plus days off inside that permission that were worked. In the running month, counted up to today. WFH is not leave and never changes hours.',
         regular: 'Regular hours: work up to 8 hours per work date, counted from clock-in, with no break deduction.',
         overtime: 'Approved, pending and rejected overtime are added up separately and never combined.',
         idle: 'PC quiet: time with no keyboard or mouse input. Recorded, never deducted.',
@@ -88,7 +90,7 @@ export default {
         no_team: 'No team',
         caption: 'Shifts of :name in :month',
         empty_title: ':name has no shifts in :month.',
-        empty_body: 'Shifts appear here after clocking in with the desktop app. Change the month to see another one.',
+        empty_body: 'Shifts appear here after clocking in from the web or the desktop app. Change the month to see another one.',
         columns: {
             date: 'Date',
             day_type: 'Day type',

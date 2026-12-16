@@ -94,6 +94,10 @@ export default {
                 label: 'Absen dari web',
                 help: 'Kalau dimatikan, Hari ini tidak menampilkan tombol absen dan absen dari browser ditolak. Absen dari aplikasi desktop tetap jalan. Shift yang sedang berjalan di browser akan terputus lalu ditutup untuk dicek.',
             },
+            wfh_enabled: {
+                label: 'Izin kerja dari rumah',
+                help: 'Kalau dimatikan, jenis izin ini hilang dari form pengajuan dan shift lewat web tidak ditandai lagi. Izin yang sudah disetujui tetap berlaku.',
+            },
         },
         overtime: {
             late_claim_hours: {

@@ -2,11 +2,13 @@
 
 namespace App\Modules\Leave\Services;
 
+use App\Modules\Attendance\Support\Time;
 use App\Modules\Identity\Access\Permission;
 use App\Modules\Identity\Models\User;
 use App\Modules\Leave\Enums\LeaveStatus;
 use App\Modules\Leave\Models\LeaveRequest;
 use App\Modules\Organization\Models\Team;
+use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
 
@@ -19,7 +21,7 @@ class PendingLeave
     /** @return Builder<LeaveRequest> */
     public function decidableBy(User $viewer): Builder
     {
-        return $this->scoped(LeaveRequest::query()->where('status', LeaveStatus::Pending), $viewer);
+        return $this->scoped(LeaveRequest::query()->awaitingDecision(Time::workDate(CarbonImmutable::now())), $viewer);
     }
 
     /** @return Builder<LeaveRequest> decided or cancelled requests of the people the viewer decides for */

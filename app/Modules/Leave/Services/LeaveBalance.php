@@ -2,6 +2,7 @@
 
 namespace App\Modules\Leave\Services;
 
+use App\Modules\Leave\Enums\LeaveKind;
 use App\Modules\Leave\Enums\LeaveStatus;
 use App\Modules\Leave\Models\LeaveQuota;
 use App\Modules\Leave\Models\LeaveRequest;
@@ -40,6 +41,7 @@ class LeaveBalance
         $sums = LeaveRequest::query()
             ->join('leave_types', 'leave_types.id', '=', 'leave_requests.leave_type_id')
             ->where('leave_types.counts_against_quota', true)
+            ->where('leave_types.kind', LeaveKind::Absence->value)
             ->whereIn('leave_requests.user_id', $ids)
             ->whereIn('leave_requests.status', LeaveStatus::holding())
             ->whereBetween('leave_requests.start_date', ["{$year}-01-01", "{$year}-12-31"])

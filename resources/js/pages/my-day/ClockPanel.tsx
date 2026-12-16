@@ -3,7 +3,7 @@ import { TextAreaField } from '@/components/ui/Field';
 import { Notice } from '@/components/ui/Notice';
 import { formatMinutes, formatTime } from '@/lib/format';
 import { useLocale, useT } from '@/lib/i18n';
-import { useForm } from '@inertiajs/react';
+import { Link, useForm } from '@inertiajs/react';
 import { ArrowsLeftRight, Bell, BellSlash, HourglassMedium, Info, SignIn, SignOut } from '@phosphor-icons/react';
 import { type FormEvent, useEffect, useId, useRef, useState } from 'react';
 import { type ReminderPermission, useEyesMotion, useNow } from './hooks';
@@ -137,10 +137,11 @@ export function ClockPanel({ summary, permission, onEnableReminders, heartbeatFa
                     {open.status === 'interrupted' ? (
                         <ResumeAction until={open.resume_until} />
                     ) : open.status === 'prompted' ? (
-                        <p className="m-0 mt-5 font-semibold">{t('my-day.web.answer_prompt')}</p>
+                        <p className="m-0 mt-5 font-semibold">{t(open.overtime_refused ? 'my-day.web.answer_prompt_wfh' : 'my-day.web.answer_prompt')}</p>
                     ) : (
                         <ClockOutAction overtime={open.status === 'overtime'} reason={open.overtime?.reason ?? null} />
                     )}
+                    {summary.wfh?.timer_missing && open.status !== 'prompted' && <TimerReminder />}
                     {open.status === 'overtime' && summary.presence_check && !summary.presence_check.check_shown_at && (
                         <p className="num m-0 mt-3 text-sm">{t('my-day.presence.next', { time: time(summary.presence_check.next_check_at) })}</p>
                     )}
@@ -216,7 +217,7 @@ function ClockInAction({ summary }: { summary: Summary }) {
                 <button
                     ref={trigger}
                     type="button"
-                    className="btn btn-primary min-h-[52px] px-7 text-[17px]"
+                    className="btn btn-primary min-h-[52px] flex-none px-7 text-[17px] whitespace-nowrap"
                     disabled={form.processing}
                     onClick={() => (summary.is_workday ? clockIn() : setAskReason(true))}
                 >
@@ -225,6 +226,7 @@ function ClockInAction({ summary }: { summary: Summary }) {
                 </button>
                 <span className="text-sm text-muted">{summary.is_workday ? t('my-day.clock_in.hint') : t('my-day.clock_in.hint_non_workday')}</span>
             </div>
+            {summary.rules.marks_web_shifts && !summary.wfh && <p className="m-0 max-w-[64ch] text-sm text-muted">{t('my-day.clock_in.hint_marked')}</p>}
             {clockError && <Notice tone="danger">{clockError}</Notice>}
         </div>
     );
@@ -289,6 +291,20 @@ function MoveHere({ hostname, status }: { hostname: string | null; status: strin
                 </button>
             )}
         </div>
+    );
+}
+
+/** D31, W10: from a browser on a day worked from home, the task timer is what shows the work. */
+function TimerReminder() {
+    const t = useT();
+
+    return (
+        <Notice className="mt-5 max-w-[64ch] border border-line-strong bg-surface">
+            <p className="m-0">{t('my-day.wfh.timer_missing')}</p>
+            <Link href={route('projects.mine')} className="link mt-1 inline-flex min-h-11 items-center font-semibold">
+                {t('my-day.wfh.open_tasks')}
+            </Link>
+        </Notice>
     );
 }
 
@@ -378,6 +394,7 @@ function WebNotes({ rules, permission, onEnableReminders }: { rules: Summary['ru
                 <div className="flex max-w-[64ch] flex-col gap-2 pt-1 pb-1">
                     <p className="m-0">{t('my-day.web.heartbeat_note', { minutes: rules.resume_window_minutes })}</p>
                     <p className="m-0">{t('my-day.web.no_idle_note', { minutes: rules.presence_check_minutes })}</p>
+                    {rules.marks_web_shifts && <p className="m-0">{t('my-day.web.mark_note')}</p>}
                     {permission === 'unsupported' && <p className="m-0">{t('my-day.reminders.unsupported')}</p>}
                     {permission === 'granted' && (
                         <p className="m-0 flex items-center gap-1.5 font-semibold">

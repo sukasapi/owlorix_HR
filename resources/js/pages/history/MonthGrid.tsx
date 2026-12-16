@@ -1,6 +1,6 @@
 import { formatLongDate, formatMinutes } from '@/lib/format';
 import { useLocale, useT } from '@/lib/i18n';
-import { CalendarX } from '@phosphor-icons/react';
+import { CalendarX, HouseLine } from '@phosphor-icons/react';
 import { dayOfMonth, weekdayName, weeksOf } from './dates';
 import { dayAccessibleLabel, dayChips, dayStatusText, overtimeIcon, shiftRange } from './shifts';
 import type { HistoryDay, OvertimeStatus } from './types';
@@ -92,7 +92,15 @@ function Cell({ day }: { day: HistoryDay }) {
                 >
                     {dayOfMonth(day.date)}
                 </span>
-                {!day.is_workday && <CalendarX weight="bold" size={16} className="flex-none text-muted" />}
+                <span className="flex min-w-0 items-center gap-1.5">
+                    {day.wfh && (
+                        <span className="flex items-center gap-1 text-[12px] font-semibold text-ink">
+                            <HouseLine weight="bold" size={14} className="flex-none" />
+                            {t('common.place.wfh')}
+                        </span>
+                    )}
+                    {!day.is_workday && <CalendarX weight="bold" size={16} className="flex-none text-muted" />}
+                </span>
             </span>
 
             {day.calendar.source !== 'work_week' && (

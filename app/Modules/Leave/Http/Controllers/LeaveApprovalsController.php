@@ -7,6 +7,7 @@ use App\Modules\Identity\Access\Permission;
 use App\Modules\Identity\Models\User;
 use App\Modules\Leave\Actions\DecideLeave;
 use App\Modules\Leave\Enums\LeaveDecision;
+use App\Modules\Leave\Enums\LeaveKind;
 use App\Modules\Leave\Http\Requests\LeaveDecisionRequest;
 use App\Modules\Leave\Models\LeaveRequest;
 use App\Modules\Leave\Services\LeaveBalance;
@@ -76,11 +77,9 @@ class LeaveApprovalsController extends Controller
             throw ValidationException::withMessages(['leave' => $e->getMessage()]);
         }
 
-        $name = $leave->user?->name ?? '';
+        $prefix = $leave->type?->isWorkLocation() ? 'leave::messages.wfh_' : 'leave::messages.';
 
-        return back()->with('status', $decision === LeaveDecision::Approved
-            ? __('leave::messages.approved', ['name' => $name])
-            : __('leave::messages.rejected', ['name' => $name]));
+        return back()->with('status', __($prefix.$decision->value, ['name' => $leave->user?->name ?? '']));
     }
 
     /**
@@ -101,6 +100,8 @@ class LeaveApprovalsController extends Controller
 
         $holding = LeaveRequest::query()
             ->holding()
+            // Someone working from home on those dates is not away
+            ->whereHas('type', fn ($q) => $q->where('kind', LeaveKind::Absence))
             ->overlapping($pending->min(fn (LeaveRequest $r) => $r->startDate()), $pending->max(fn (LeaveRequest $r) => $r->endDate()))
             ->whereIn('user_id', DB::table('team_user')->whereIn('team_id', $teamIds)->select('user_id'))
             ->select('leave_requests.*')

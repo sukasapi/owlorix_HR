@@ -163,9 +163,9 @@ export default {
     },
 
     actions: {
-        'leave.store': 'Requested leave',
-        'leave.decide': 'Decided a leave request',
-        'leave.cancel': 'Cancelled leave',
+        'leave.store': 'Requested leave or permission',
+        'leave.decide': 'Decided a leave or permission request',
+        'leave.cancel': 'Cancelled leave or permission',
         'admin.leave.quota': 'Changed a leave quota',
         'admin.leave.types.store': 'Added a leave type',
         'admin.leave.types.update': 'Changed a leave type',
@@ -245,6 +245,7 @@ export default {
         'studio.help.store': 'Asked for help',
         'studio.help.take': 'Took a request for help',
         'studio.help.resolve': 'Closed a request for help',
+        'team.location-review': 'Reviewed where a shift was worked',
         'admin.settings.update': 'Changed the Rules',
         'admin.app-settings.update': 'Changed the app settings',
         'admin.app-settings.logo.store': 'Changed the logo',

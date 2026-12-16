@@ -167,9 +167,9 @@ export default {
 
     // Actions by route name (POST, PUT, PATCH, DELETE)
     actions: {
-        'leave.store': 'Mengajukan cuti',
-        'leave.decide': 'Memutuskan cuti',
-        'leave.cancel': 'Membatalkan cuti',
+        'leave.store': 'Mengajukan cuti atau izin',
+        'leave.decide': 'Memutuskan cuti atau izin',
+        'leave.cancel': 'Membatalkan cuti atau izin',
         'admin.leave.quota': 'Mengubah kuota cuti',
         'admin.leave.types.store': 'Menambah jenis cuti',
         'admin.leave.types.update': 'Mengubah jenis cuti',
@@ -249,6 +249,7 @@ export default {
         'studio.help.store': 'Meminta bantuan',
         'studio.help.take': 'Mengambil permintaan bantuan',
         'studio.help.resolve': 'Menutup permintaan bantuan',
+        'team.location-review': 'Meninjau tempat kerja shift',
         'admin.settings.update': 'Mengubah Aturan',
         'admin.app-settings.update': 'Mengubah pengaturan aplikasi',
         'admin.app-settings.logo.store': 'Mengganti logo',

@@ -17,7 +17,11 @@ final readonly class ShiftLine
     /** Notes in the order the page and the export list them. */
     public const NOTES = ['running', 'needs_review', 'clock_mismatch', 'gap_unverified', 'late_claim', 'offline_sign_in', 'short', 'report_due'];
 
-    /** @param list<string> $flags ShiftFlag values */
+    /**
+     * @param  list<string>  $flags  ShiftFlag values
+     * @param  bool  $wfh  the person had permission to work from home that date (D31, W12)
+     * @param  array{flag: string, reviewed: bool}|null  $locationMark  see Attendance\Services\ShiftReviews
+     */
     public function __construct(
         public int $shiftId,
         public int $userId,
@@ -34,6 +38,8 @@ final readonly class ShiftLine
         public bool $isShort,
         public bool $reportDue,
         public array $flags,
+        public bool $wfh = false,
+        public ?array $locationMark = null,
     ) {}
 
     public static function fromSaved(Shift $shift, ?OvertimeRequest $request): self
@@ -78,6 +84,12 @@ final readonly class ShiftLine
             reportDue: $r->reportDue(),
             flags: array_map(fn (ShiftFlag $flag) => $flag->value, $r->flags),
         );
+    }
+
+    /** @param array{flag: string, reviewed: bool}|null $locationMark */
+    public function withPlace(bool $wfh, ?array $locationMark): self
+    {
+        return new self(...[...get_object_vars($this), 'wfh' => $wfh, 'locationMark' => $locationMark]);
     }
 
     /** Overtime without a request yet has not been decided, so it counts as pending. */
@@ -141,6 +153,8 @@ final readonly class ShiftLine
             'idle_minutes' => $this->idleMinutes,
             'interruption_minutes' => $this->interruptionMinutes,
             'notes' => $this->notes(),
+            'wfh' => $this->wfh,
+            'location_mark' => $this->locationMark,
         ];
     }
 }

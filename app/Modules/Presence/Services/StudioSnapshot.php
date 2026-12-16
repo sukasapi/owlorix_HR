@@ -79,6 +79,7 @@ class StudioSnapshot
         $shifts = $this->whoIsIn->among($ids, $now);
         $in = array_keys(array_filter($shifts, fn (array $shift) => $shift['in']));
         $onLeave = $this->leaveDays->onDate($ids, $today);
+        $atHome = $this->leaveDays->wfhDates($in, $today, $today);
         $workdays = $this->workdays->rangeMany($ids, $today, $today);
         $tasks = $this->runningTasks->of($in);
         $statuses = StatusRow::query()->whereIn('user_id', $in)->get()->keyBy('user_id');
@@ -88,7 +89,7 @@ class StudioSnapshot
             ->pluck('id')
             ->flip();
 
-        return $people->map(function (User $person) use ($shifts, $onLeave, $workdays, $tasks, $statuses, $inStudio) {
+        return $people->map(function (User $person) use ($shifts, $onLeave, $atHome, $today, $workdays, $tasks, $statuses, $inStudio) {
             $shift = $shifts[$person->id] ?? null;
             $group = match (true) {
                 $shift !== null => $shift['in'] ? 'in' : 'out',
@@ -106,7 +107,13 @@ class StudioSnapshot
                 'team_ids' => $person->teams->modelKeys(),
                 'group' => $group,
                 'status' => $group === 'in' ? self::chosen($statuses->get($person->id), $shift['since']) : null,
-                'location' => $group === 'in' && $shift['device_id'] !== null && $inStudio->has($shift['device_id']) ? 'studio' : null,
+                // Permission to work from home says "remote" only while the person is not on a studio PC after all
+                'location' => match (true) {
+                    $group !== 'in' => null,
+                    $shift['device_id'] !== null && $inStudio->has($shift['device_id']) => 'studio',
+                    isset($atHome[$person->id][$today]) => 'remote',
+                    default => null,
+                },
                 'task' => $tasks[$person->id] ?? null,
             ];
         })->values()->all();

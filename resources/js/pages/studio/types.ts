@@ -18,7 +18,8 @@ export interface StudioPerson extends Person {
     /** Only while clocked in */
     status: { key: StatusKey; note: string | null; until_at: string | null } | null;
     /** `studio` when the person clocked in on a PC marked as a studio PC; null means it is not known */
-    location: 'studio' | null;
+    /** `remote`: working today with permission to work from home, not on a studio PC */
+    location: 'studio' | 'remote' | null;
     /** null also when the viewer may not see what this person works on */
     task: TaskRef | null;
 }

@@ -3,6 +3,7 @@
 namespace App\Modules\Leave\Models;
 
 use App\Modules\Identity\Models\User;
+use App\Modules\Leave\Enums\LeaveKind;
 use App\Modules\Leave\Enums\LeaveStatus;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
@@ -58,6 +59,30 @@ class LeaveRequest extends Model
     public function scopeHolding(Builder $query): void
     {
         $query->whereIn('status', LeaveStatus::holding());
+    }
+
+    /** Pending requests that can still be decided: a work from home request only before its first date (D31, W3). */
+    public function scopeAwaitingDecision(Builder $query, string $today): void
+    {
+        $query->where('status', LeaveStatus::Pending)->where(fn (Builder $q) => $q
+            ->where('start_date', '>', $today)
+            ->orWhereHas('type', fn (Builder $type) => $type->where('kind', '!=', LeaveKind::WorkLocation)));
+    }
+
+    /** Work from home requests nobody decided in time, whether or not the scheduled run has closed them yet. */
+    public function scopeUndecidedInTime(Builder $query, string $today): void
+    {
+        $query->where('status', LeaveStatus::Pending)
+            ->where('start_date', '<=', $today)
+            ->whereHas('type', fn (Builder $type) => $type->where('kind', LeaveKind::WorkLocation));
+    }
+
+    /** The status for this date: the scheduled run that writes `expired` can be a few minutes behind. */
+    public function statusOn(string $today): LeaveStatus
+    {
+        return $this->status === LeaveStatus::Pending && $this->startDate() <= $today && $this->type?->isWorkLocation()
+            ? LeaveStatus::Expired
+            : $this->status;
     }
 
     public function startDate(): string

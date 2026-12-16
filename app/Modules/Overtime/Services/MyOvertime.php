@@ -6,6 +6,7 @@ use App\Modules\Attendance\Enums\OvertimeEndReason;
 use App\Modules\Attendance\Services\ResolvedShift;
 use App\Modules\Attendance\Services\ShiftStateResolver;
 use App\Modules\Attendance\Services\WebClock;
+use App\Modules\Attendance\Services\WebOvertime;
 use App\Modules\Attendance\Support\Time;
 use App\Modules\Identity\Models\User;
 use App\Modules\Overtime\Enums\OvertimeStatus;
@@ -28,6 +29,7 @@ class MyOvertime
         private readonly OvertimeHistory $history,
         private readonly WebClock $webClock,
         private readonly Settings $settings,
+        private readonly WebOvertime $webOvertime,
     ) {}
 
     /**
@@ -153,15 +155,7 @@ class MyOvertime
      */
     private function lateClaims(array $byDate): array
     {
-        $claims = [];
-
-        foreach ($byDate as $shifts) {
-            foreach ($shifts as $resolved) {
-                if ($resolved->result->claimableUntil !== null) {
-                    $claims[] = $this->claim($resolved);
-                }
-            }
-        }
+        $claims = array_map($this->claim(...), $this->webOvertime->claimable(array_merge(...array_values($byDate))));
 
         usort($claims, fn (array $a, array $b) => strcmp($a['claimable_until'], $b['claimable_until']));
 

@@ -33,6 +33,8 @@ export default {
         non_workdays: 'Worked on non-workdays',
         days: ':count days',
         days_one: '1 day',
+        wfh: 'Working from home: :count days with permission. Hours count as on any other day.',
+        wfh_one: 'Working from home: 1 day with permission. Hours count as on any other day.',
         live: 'Includes a shift that is still running, counted up to when this page loaded.',
         empty_title: 'No shifts in :month yet.',
         empty_future: 'This month has not started, so there are no shifts.',
@@ -94,6 +96,8 @@ export default {
         no_shift: 'No shift was recorded on this date.',
         workday_rule: 'Regular time is :limit per date, counted from clock-in.',
         non_workday_rule: 'All hours on this date count as overtime.',
+        wfh: 'Working from home, approved',
+        wfh_by: 'Working from home, approved by :name',
         shift_n: 'Shift :n',
         shift_range: ':start to :end',
         shift_running: 'Since :start, still running',
@@ -117,6 +121,15 @@ export default {
         timeline: 'What happened',
         overtime_heading: 'Overtime',
         see_overtime: 'Open on the Overtime page',
+    },
+
+    review: {
+        web_without_wfh: 'This shift ran in a browser on a day without permission to work from home.',
+        wfh_no_timer: 'You had permission to work from home, but no task timer ran during this shift.',
+        not_a_violation: 'The mark is for Management to look at. It is not a violation, and your hours stay the same.',
+        waiting: 'Not reviewed yet',
+        done: 'Reviewed, :at',
+        done_by: 'Reviewed by :name, :at',
     },
 
     events: {

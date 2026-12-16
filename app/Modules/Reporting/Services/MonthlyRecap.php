@@ -3,6 +3,7 @@
 namespace App\Modules\Reporting\Services;
 
 use App\Modules\Attendance\Models\Shift;
+use App\Modules\Attendance\Services\ShiftReviews;
 use App\Modules\Attendance\Services\ShiftStateResolver;
 use App\Modules\Attendance\Support\Time;
 use App\Modules\Identity\Models\User;
@@ -26,6 +27,7 @@ class MonthlyRecap
         private readonly ShiftStateResolver $resolver,
         private readonly OvertimeLookup $overtime,
         private readonly LeaveDays $leaveDays,
+        private readonly ShiftReviews $reviews,
     ) {}
 
     /** @param int|null $teamId a team outside the viewer's scope is ignored */
@@ -56,15 +58,13 @@ class MonthlyRecap
             ->get())
             ->filter(fn (User $user) => $lines->has($user->id) || $this->expectedInMonth($user, $month));
 
-        $leave = $this->leave($users->map(fn (User $user) => $user->id)->values()->all(), $month, $now);
+        $ids = $users->map(fn (User $user) => $user->id)->values()->all();
+        $leave = $this->leave($ids, $month, $now);
+        $wfh = $this->wfh($ids, $month, $now);
+        $lines = $this->withPlaces($lines->only($ids), $wfh);
 
         $rows = $users
-            ->map(fn (User $user) => new PersonRow(
-                $user,
-                $teamNames[$user->id] ?? [],
-                Totals::forPerson($lines->get($user->id, []), count($leave[$user->id] ?? [])),
-                $lines->get($user->id, []),
-            ))
+            ->map(fn (User $user) => $this->row($user, $teamNames[$user->id] ?? [], $lines->get($user->id, []), $leave[$user->id] ?? [], $wfh[$user->id] ?? []))
             ->keyBy(fn (PersonRow $row) => $row->user->id);
 
         $groups = [];
@@ -116,10 +116,24 @@ class MonthlyRecap
             return null;
         }
 
-        $lines = $this->lines([$userId], $month, $now)->get($userId, []);
+        $wfh = $this->wfh([$userId], $month, $now);
+        $lines = $this->withPlaces($this->lines([$userId], $month, $now), $wfh)->get($userId, []);
         $leave = $this->leave([$userId], $month, $now)[$userId] ?? [];
 
-        return new PersonRow($user, $this->teamNamesByUser($this->scope->teams($viewer))[$userId] ?? [], Totals::forPerson($lines, count($leave)), $lines);
+        return $this->row($user, $this->teamNamesByUser($this->scope->teams($viewer))[$userId] ?? [], $lines, $leave, $wfh[$userId] ?? []);
+    }
+
+    /**
+     * @param  list<string>  $teamNames
+     * @param  list<ShiftLine>  $lines
+     * @param  list<string>  $leave
+     * @param  array<string, array{approved_by: ?string, is_workday: bool}>  $wfh
+     */
+    private function row(User $user, array $teamNames, array $lines, array $leave, array $wfh): PersonRow
+    {
+        $wfhDays = LeaveDays::countWfh($wfh, array_map(fn (ShiftLine $line) => $line->workDate, $lines));
+
+        return new PersonRow($user, $teamNames, Totals::forPerson($lines, count($leave), $wfhDays), $lines);
     }
 
     /**
@@ -177,13 +191,44 @@ class MonthlyRecap
      */
     private function leave(array $userIds, ReportMonth $month, CarbonImmutable $now): array
     {
-        if ($month->isFuture($now)) {
-            return [];
-        }
+        return $month->isFuture($now) ? [] : $this->leaveDays->approvedDates($userIds, $month->firstDate(), $this->until($month, $now));
+    }
 
-        $until = $month->isCurrent($now) ? Time::workDate($now) : $month->lastDate();
+    /**
+     * Dates with permission to work from home, cut to the same days as leave (D31, W12).
+     *
+     * @param  list<int>  $userIds
+     * @return array<int, array<string, array{approved_by: ?string, is_workday: bool}>>
+     */
+    private function wfh(array $userIds, ReportMonth $month, CarbonImmutable $now): array
+    {
+        return $month->isFuture($now) ? [] : $this->leaveDays->wfhDates($userIds, $month->firstDate(), $this->until($month, $now));
+    }
 
-        return $this->leaveDays->approvedDates($userIds, $month->firstDate(), $until);
+    private function until(ReportMonth $month, CarbonImmutable $now): string
+    {
+        return $month->isCurrent($now) ? Time::workDate($now) : $month->lastDate();
+    }
+
+    /**
+     * Adds to each shift whether it fell on a day worked from home, and the mark a lead looks at.
+     *
+     * @param  Collection<int, list<ShiftLine>>  $lines
+     * @param  array<int, array<string, mixed>>  $wfh
+     * @return Collection<int, list<ShiftLine>>
+     */
+    private function withPlaces(Collection $lines, array $wfh): Collection
+    {
+        $marks = $this->reviews->forShifts($lines->flatten(1)->map(fn (ShiftLine $line) => $line->shiftId));
+
+        return $lines->map(fn (array $own) => array_map(function (ShiftLine $line) use ($wfh, $marks) {
+            $mark = $marks[$line->shiftId] ?? null;
+
+            return $line->withPlace(
+                isset($wfh[$line->userId][$line->workDate]),
+                $mark === null ? null : ['flag' => $mark['flag'], 'reviewed' => $mark['reviewed_at'] !== null],
+            );
+        }, $own));
     }
 
     /** Active accounts that existed during the month are listed even without shifts, so a missing month shows. */

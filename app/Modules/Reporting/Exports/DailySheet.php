@@ -36,6 +36,7 @@ class DailySheet implements FromArray, WithColumnFormatting, WithColumnWidths, W
             $l('regular_minutes'), $l('regular_hours'),
             $l('overtime_minutes'), $l('overtime_hours'), $l('overtime_status'),
             $l('idle_minutes'), $l('interruption_minutes'), $l('notes'),
+            $l('wfh'), $l('location_mark'),
         ]];
 
         foreach ($this->recap->people as $person) {
@@ -57,11 +58,20 @@ class DailySheet implements FromArray, WithColumnFormatting, WithColumnWidths, W
                     $line->idleMinutes,
                     $line->interruptionMinutes,
                     implode(', ', array_map(fn (string $note) => MonthlyRecapExport::label('notes.'.$note), $line->notes())),
+                    $line->wfh ? $l('yes') : null,
+                    $this->locationMark($line->locationMark),
                 ];
             }
         }
 
         return $rows;
+    }
+
+    /** @param array{flag: string, reviewed: bool}|null $mark */
+    private function locationMark(?array $mark): ?string
+    {
+        return $mark === null ? null : MonthlyRecapExport::label('location_mark.'.$mark['flag'])
+            .' ('.MonthlyRecapExport::label('location_mark.'.($mark['reviewed'] ? 'reviewed' : 'not_reviewed')).')';
     }
 
     /** @return float|null an Excel serial for the Asia/Jakarta wall clock */
@@ -86,6 +96,7 @@ class DailySheet implements FromArray, WithColumnFormatting, WithColumnWidths, W
         return [
             'A' => 26, 'B' => 16, 'C' => 14, 'D' => 20, 'E' => 12, 'F' => 16, 'G' => 17, 'H' => 17,
             'I' => 11, 'J' => 11, 'K' => 11, 'L' => 11, 'M' => 13, 'N' => 11, 'O' => 11, 'P' => 36,
+            'Q' => 10, 'R' => 44,
         ];
     }
 

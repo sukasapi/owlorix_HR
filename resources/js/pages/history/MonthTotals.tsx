@@ -1,6 +1,7 @@
 import { OwlEyes } from '@/components/owl/OwlEyes';
 import { formatMinutes } from '@/lib/format';
 import { useLocale, useT } from '@/lib/i18n';
+import { HouseLine } from '@phosphor-icons/react';
 import { durationWords, monthLabel } from './dates';
 import { overtimeIcon, overtimeTone } from './shifts';
 import type { HistoryPageProps, OvertimeStatus } from './types';
@@ -81,6 +82,13 @@ export function MonthTotals({ month, totals, rules, busy, webClock }: Props) {
                 <Stat label={t('history.totals.short_days', { limit: durationWords(rules.regular_limit_minutes, locale) })} value={counted('history.totals.days', totals.short_days)} />
                 <Stat label={t('history.totals.non_workdays')} value={counted('history.totals.days', totals.non_workdays_worked)} />
             </dl>
+
+            {totals.wfh_days > 0 && (
+                <p className="num m-0 mt-4 flex items-start gap-2 text-sm">
+                    <HouseLine weight="bold" size={18} className="mt-px flex-none" aria-hidden />
+                    <span>{counted('history.totals.wfh', totals.wfh_days)}</span>
+                </p>
+            )}
 
             {totals.has_live_shift && <p className="m-0 mt-4 text-sm">{t('history.totals.live')}</p>}
         </section>

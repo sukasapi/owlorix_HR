@@ -4,6 +4,7 @@ namespace App\Modules\Shared\Http\Controllers\Admin;
 
 use App\Modules\Attendance\Models\Correction;
 use App\Modules\Attendance\Models\Shift;
+use App\Modules\Attendance\Models\ShiftReview;
 use App\Modules\Attendance\Support\Time;
 use App\Modules\Calendar\Models\CalendarDay;
 use App\Modules\Calendar\Models\OpenedWorkday;
@@ -81,6 +82,7 @@ class AuditLogEntries
             $model instanceof Team => $this->make('team', $model->name, href: $links['teams'] ? route('admin.teams.index', absolute: false) : null),
             $model instanceof OvertimeRequest => $this->make('overtime', person: $model->user?->name, date: $model->shift?->work_date),
             $model instanceof Shift => $this->make('shift', person: $model->user?->name, date: $model->work_date),
+            $model instanceof ShiftReview => $this->make('shift', person: $model->shift?->user?->name, date: $model->shift?->work_date),
             $model instanceof Correction => $this->make('correction', person: $model->shift?->user?->name, date: $model->shift?->work_date),
             $model instanceof CalendarDay => $this->make('calendar_day', $model->name, date: $model->date->toDateString(), href: $calendarHref($model->date->toDateString())),
             $model instanceof OpenedWorkday => $this->make('opened_workday', $model->scope_type->value === 'team' ? $model->team?->name : $model->user?->name, date: $model->date->toDateString(), href: $calendarHref($model->date->toDateString())),
@@ -115,6 +117,7 @@ class AuditLogEntries
             (new Team)->getMorphClass() => fn (array $ids) => Team::query()->whereIn('id', $ids)->get(),
             (new OvertimeRequest)->getMorphClass() => fn (array $ids) => OvertimeRequest::query()->with(['user:id,name', 'shift:id,work_date'])->whereIn('id', $ids)->get(),
             (new Shift)->getMorphClass() => fn (array $ids) => Shift::query()->with('user:id,name')->whereIn('id', $ids)->get(['id', 'user_id', 'work_date']),
+            (new ShiftReview)->getMorphClass() => fn (array $ids) => ShiftReview::query()->with('shift:id,user_id,work_date', 'shift.user:id,name')->whereIn('id', $ids)->get(),
             (new Correction)->getMorphClass() => fn (array $ids) => Correction::query()->with('shift:id,user_id,work_date', 'shift.user:id,name')->whereIn('id', $ids)->get(),
             (new CalendarDay)->getMorphClass() => fn (array $ids) => CalendarDay::query()->whereIn('id', $ids)->get(),
             (new OpenedWorkday)->getMorphClass() => fn (array $ids) => OpenedWorkday::query()->with(['team:id,name', 'user:id,name'])->whereIn('id', $ids)->get(),

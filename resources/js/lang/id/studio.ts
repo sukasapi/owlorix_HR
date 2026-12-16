@@ -6,6 +6,7 @@ export default {
         one: '1 orang sedang bekerja',
         many: ':count orang sedang bekerja',
         in_studio: ', :count di studio',
+        remote: ', :count jarak jauh',
     },
     errors: {
         poll_failed: 'Pembaruan pukul :time gagal. Yang tampil masih data pukul :shown.',
@@ -92,6 +93,7 @@ export default {
         others: 'Yang lain hari ini',
         you: 'kamu',
         in_studio: 'Di studio',
+        remote: 'Jarak jauh',
         task: 'Mengerjakan :task',
         nobody_title: 'Belum ada yang absen masuk.',
         nobody_body: 'Orang muncul di sini begitu mereka absen masuk lewat web atau aplikasi desktop.',

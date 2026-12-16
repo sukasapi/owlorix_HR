@@ -105,6 +105,18 @@ export default {
         suspended: 'Suspended',
         left: 'Left the studio',
     },
+    // Work from home and marks on web shifts (docs/02 3.13)
+    place: {
+        wfh: 'WFH',
+        wfh_long: 'Working from home',
+        mark: ':label, :state',
+        flags: {
+            web_without_wfh: 'Web clock-in, no WFH permission',
+            wfh_no_timer: 'WFH through the web, no task timer',
+        },
+        reviewed: 'reviewed',
+        not_reviewed: 'not reviewed yet',
+    },
     eyes: {
         open: 'Clocked in',
         half: 'PC quiet',

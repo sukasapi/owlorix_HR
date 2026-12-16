@@ -97,12 +97,14 @@ function Summary({ people }: { people: StudioData['people'] }) {
     const t = useT();
     const atWork = people.filter((person) => person.group === 'in');
     const inStudio = atWork.filter((person) => person.location === 'studio').length;
+    const remote = atWork.filter((person) => person.location === 'remote').length;
     const key = atWork.length === 0 ? 'none' : atWork.length === 1 ? 'one' : 'many';
 
     return (
         <p className="num m-0 mt-1">
             {t(`studio.summary.${key}`, { count: atWork.length })}
-            {inStudio > 0 && t('studio.summary.in_studio', { count: inStudio })}.
+            {inStudio > 0 && t('studio.summary.in_studio', { count: inStudio })}
+            {remote > 0 && t('studio.summary.remote', { count: remote })}.
         </p>
     );
 }

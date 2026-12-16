@@ -1,7 +1,7 @@
 import { formatMinutes } from '@/lib/format';
 import type { Translate } from '@/lib/i18n';
 import type { Locale } from '@/types';
-import { CheckCircle, ClockCountdown, HourglassMedium, type Icon, Timer, Warning, XCircle } from '@phosphor-icons/react';
+import { Browser, CheckCircle, ClockCountdown, HourglassMedium, type Icon, Timer, Warning, XCircle } from '@phosphor-icons/react';
 import { durationWords, minutesBetween, timeOn } from './dates';
 import type { HistoryDay, HistoryRules, HistoryShift, OvertimeStatus } from './types';
 
@@ -30,6 +30,8 @@ export function shiftChips(shift: HistoryShift, t: Translate, locale: Locale): C
     if (shift.late_claim) add('claim_possible', 'chip-pending', ClockCountdown, true);
     if (shift.is_short) add('short', '', Warning, false, t('history.flags.short', { limit: durationWords(shift.regular_limit_minutes, locale) }));
     if (shift.flags.includes('late_claim')) add('late_claim', 'chip-info', ClockCountdown, false);
+
+    if (shift.review) add(shift.review.flag, '', Browser, false, t(`common.place.flags.${shift.review.flag}`));
 
     const status = shift.overtime?.status;
     if (status) {
@@ -79,6 +81,7 @@ export function dayAccessibleLabel(day: HistoryDay, t: Translate, locale: Locale
     const parts = [longDate];
     if (day.is_today) parts.push(t('history.cell.today'));
     parts.push(dayStatusText(day, t));
+    if (day.wfh) parts.push(t('common.place.wfh_long'));
     if (day.shifts.length === 0) {
         if (!day.is_future) parts.push(t('history.cell.no_shift'));
         return parts.join('. ');

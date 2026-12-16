@@ -6,6 +6,7 @@ export default {
         one: '1 person is at work',
         many: ':count people are at work',
         in_studio: ', :count in the studio',
+        remote: ', :count remote',
     },
     errors: {
         poll_failed: 'The update at :time failed. You still see the data from :shown.',
@@ -92,6 +93,7 @@ export default {
         others: 'Everyone else today',
         you: 'you',
         in_studio: 'In the studio',
+        remote: 'Remote',
         task: 'Working on :task',
         nobody_title: 'Nobody has clocked in yet.',
         nobody_body: 'People show up here as soon as they clock in on the web or in the desktop app.',

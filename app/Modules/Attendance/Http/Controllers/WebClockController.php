@@ -8,6 +8,7 @@ use App\Modules\Attendance\Enums\EventType;
 use App\Modules\Attendance\Enums\ShiftStatus;
 use App\Modules\Attendance\Services\WebClock;
 use App\Modules\Attendance\Services\WebDevice;
+use App\Modules\Attendance\Services\WebOvertime;
 use App\Modules\Attendance\Support\Time;
 use App\Modules\Calendar\Services\WorkdayResolver;
 use Carbon\CarbonImmutable;
@@ -26,6 +27,7 @@ class WebClockController extends Controller
     public function __construct(
         private readonly WebClock $clock,
         private readonly WebDevice $devices,
+        private readonly WebOvertime $webOvertime,
     ) {}
 
     /** 3.1.2, 3.1.5: an explicit "Absen masuk"; a non-workday asks for the overtime reason first (3.4.8). */
@@ -86,6 +88,11 @@ class WebClockController extends Controller
 
             if ($open === null) {
                 throw WebClock::refuse('no_open_shift');
+            }
+
+            // Overtime on a registered PC cannot go on in a browser on a day worked from home (D31, W10)
+            if ($open->result->status === ShiftStatus::Overtime && $this->webOvertime->refusedFor($open)) {
+                throw WebClock::refuse('overtime_not_from_web');
             }
 
             if ($open->result->deviceId !== $device->id) {

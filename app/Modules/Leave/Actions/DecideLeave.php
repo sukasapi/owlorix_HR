@@ -2,12 +2,14 @@
 
 namespace App\Modules\Leave\Actions;
 
+use App\Modules\Attendance\Support\Time;
 use App\Modules\Identity\Models\User;
 use App\Modules\Leave\Enums\LeaveDecision;
 use App\Modules\Leave\Enums\LeaveStatus;
 use App\Modules\Leave\Models\LeaveRequest;
 use App\Modules\Leave\Services\LeaveApprovers;
 use App\Modules\Shared\Audit\Auditor;
+use Carbon\CarbonImmutable;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -15,6 +17,8 @@ use Illuminate\Validation\ValidationException;
 /**
  * Approves or rejects a pending leave request (docs/14 4.2). Rejecting needs a note. A decision is final; an
  * approved request can still be cancelled (CancelLeave). Leave never touches attendance or overtime.
+ *
+ * Working from home is approved before its first date begins at 00.00 in Jakarta, or not at all (D31, W3).
  */
 class DecideLeave
 {
@@ -38,9 +42,15 @@ class DecideLeave
                 throw new AuthorizationException(__('leave::messages.not_decider'));
             }
 
-            if ($request->status !== LeaveStatus::Pending) {
+            $status = $request->statusOn(Time::workDate(CarbonImmutable::now()));
+
+            if ($status === LeaveStatus::Expired) {
+                throw ValidationException::withMessages(['leave' => __('leave::messages.wfh_decided_late')]);
+            }
+
+            if ($status !== LeaveStatus::Pending) {
                 throw ValidationException::withMessages(['leave' => __('leave::messages.already_closed', [
-                    'status' => __('leave::messages.status.'.$request->status->value),
+                    'status' => __('leave::messages.status.'.$status->value),
                 ])]);
             }
 

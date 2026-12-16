@@ -20,7 +20,8 @@ use Carbon\CarbonImmutable;
  * the members of the teams they lead. The viewer is left out; their own day is on Hari ini.
  *
  * A person with approved leave today who has not clocked in shows as on leave (docs/14 4.3). Clocking in on a
- * leave day is recorded as usual, and they then show by their shift like anyone else.
+ * leave day is recorded as usual, and they then show by their shift like anyone else. Permission to work from home
+ * is only a label on the row (D31, W12).
  */
 class TeamBoard
 {
@@ -32,6 +33,7 @@ class TeamBoard
         private readonly LeaveDays $leaveDays,
         private readonly WeekTarget $weekTarget,
         private readonly TeamScope $scope,
+        private readonly ShiftReviews $reviews,
     ) {}
 
     /**
@@ -55,6 +57,7 @@ class TeamBoard
 
         $ids = $people->modelKeys();
         $onLeave = $this->leaveDays->onDate($ids, $today);
+        $atHome = $this->leaveDays->wfhDates($ids, $today, $today);
 
         $withShiftsToday = Shift::query()
             ->whereIn('user_id', $ids)
@@ -73,23 +76,28 @@ class TeamBoard
         $todays = $this->resolver->workDateMany($withShiftsToday->keys()->map(fn ($id) => (int) $id)->all(), $today, $now);
         $carriedShifts = $this->resolver->shifts($unclosed->values(), $now);
 
-        $rows = $people->map(function (User $person) use ($withShiftsToday, $todays, $unclosed, $carriedShifts, $onLeave, $today) {
+        $marks = $this->reviews->forShifts([
+            ...collect($todays)->flatten(1)->map(fn (ResolvedShift $r) => $r->shift->id),
+            ...$unclosed->pluck('id'),
+        ]);
+
+        $rows = $people->map(function (User $person) use ($withShiftsToday, $todays, $unclosed, $carriedShifts, $onLeave, $today, $marks) {
             $leave = $onLeave[$person->id] ?? null;
 
             if (! $withShiftsToday->has($person->id)) {
-                return $this->row($person, [], null, $today, $leave);
+                return $this->row($person, [], null, $today, $leave, $marks);
             }
 
             $shifts = $todays[$person->id] ?? [];
             $carried = $unclosed->get($person->id);
             $carriedResolved = $carried !== null ? ($carriedShifts[$carried->id] ?? null) : null;
 
-            return $this->row($person, $shifts, $carriedResolved?->result->isLive() ? $carriedResolved : null, $today, $leave);
+            return $this->row($person, $shifts, $carriedResolved?->result->isLive() ? $carriedResolved : null, $today, $leave, $marks);
         });
 
         // Each person's week against their target (docs/02 3.12); null for a type without one
         $weeks = $this->weekTarget->forMany($people, WeekTarget::mondayOf($today), $now);
-        $rows = $rows->map(fn (array $row) => [...$row, 'week' => $weeks[$row['id']] ?? null]);
+        $rows = $rows->map(fn (array $row) => [...$row, 'week' => $weeks[$row['id']] ?? null, 'wfh' => isset($atHome[$row['id']][$today])]);
 
         $hostnames = Device::query()->whereIn('id', $rows->pluck('device')->filter()->unique())->pluck('hostname', 'id');
 
@@ -116,9 +124,10 @@ class TeamBoard
     /**
      * @param  list<ResolvedShift>  $shifts  today's shifts
      * @param  array{request_id: int, type: string}|null  $leave  approved leave today
+     * @param  array<int, array<string, mixed>>  $marks  ShiftReviews::forShifts
      * @return array<string, mixed>
      */
-    private function row(User $person, array $shifts, ?ResolvedShift $carried, string $today, ?array $leave = null): array
+    private function row(User $person, array $shifts, ?ResolvedShift $carried, string $today, ?array $leave, array $marks): array
     {
         $all = $carried !== null ? [$carried, ...$shifts] : $shifts;
 
@@ -148,6 +157,13 @@ class TeamBoard
             default => ['not_started', 'not_started', null, 'closed'],
         };
 
+        // One chip per person: a mark nobody looked at yet comes before a reviewed one
+        $mark = collect($all)
+            ->map(fn (ResolvedShift $r) => $marks[$r->shift->id] ?? null)
+            ->filter()
+            ->sortBy(fn (array $m) => $m['reviewed_at'] === null ? 0 : 1)
+            ->first();
+
         $todays = array_filter($all, fn (ResolvedShift $r) => $r->shift->work_date === $today);
 
         return [
@@ -170,6 +186,7 @@ class TeamBoard
             ],
             'needs_review' => collect($all)->contains(fn (ResolvedShift $r) => $r->result->status === ShiftStatus::NeedsReview),
             'leave' => $leave === null ? null : ['type' => $leave['type']],
+            'location_mark' => $mark === null ? null : ['flag' => $mark['flag'], 'reviewed' => $mark['reviewed_at'] !== null],
         ];
     }
 

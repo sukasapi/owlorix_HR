@@ -26,13 +26,15 @@ final readonly class Totals
         public int $pendingShifts = 0,
         public int $runningShifts = 0,
         public int $leaveDays = 0,
+        public int $wfhDays = 0,
     ) {}
 
     /**
      * @param  list<ShiftLine>  $lines
      * @param  int  $leaveDays  workdays of approved leave in the month (docs/14 4.3); leave never changes the minutes
+     * @param  int  $wfhDays  days worked from home (LeaveDays::countWfh); these are days at work, never leave
      */
-    public static function forPerson(array $lines, int $leaveDays = 0): self
+    public static function forPerson(array $lines, int $leaveDays = 0, int $wfhDays = 0): self
     {
         $minutes = fn (OvertimeStatus $status) => array_sum(array_map(
             fn (ShiftLine $l) => $l->overtimeStatus === $status ? $l->overtimeMinutes : 0,
@@ -58,6 +60,7 @@ final readonly class Totals
             pendingShifts: $count(fn (ShiftLine $l) => $l->overtimeStatus === OvertimeStatus::Pending),
             runningShifts: $count(fn (ShiftLine $l) => $l->isRunning()),
             leaveDays: $leaveDays,
+            wfhDays: $wfhDays,
         );
     }
 
@@ -93,6 +96,7 @@ final readonly class Totals
             'pending_shifts' => $this->pendingShifts,
             'running_shifts' => $this->runningShifts,
             'leave_days' => $this->leaveDays,
+            'wfh_days' => $this->wfhDays,
         ];
     }
 }

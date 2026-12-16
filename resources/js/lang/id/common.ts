@@ -105,6 +105,18 @@ export default {
         suspended: 'Dinonaktifkan',
         left: 'Sudah keluar',
     },
+    // Work from home and marks on web shifts (docs/02 3.13)
+    place: {
+        wfh: 'WFH',
+        wfh_long: 'Kerja dari rumah',
+        mark: ':label, :state',
+        flags: {
+            web_without_wfh: 'Absen web, tanpa izin WFH',
+            wfh_no_timer: 'WFH lewat web, timer tugas tidak jalan',
+        },
+        reviewed: 'sudah ditinjau',
+        not_reviewed: 'belum ditinjau',
+    },
     eyes: {
         open: 'Absen masuk',
         half: 'PC diam',

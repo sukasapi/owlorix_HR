@@ -1,3 +1,4 @@
+import { WfhChip } from '@/components/PlaceChips';
 import { formatLongDate } from '@/lib/format';
 import { useLocale, useT } from '@/lib/i18n';
 import { CalendarX, CaretRight } from '@phosphor-icons/react';
@@ -37,6 +38,11 @@ export function MonthList({ days, labelledBy, busy, onSelect }: Props) {
                                 {!day.is_workday && <CalendarX weight="bold" size={16} className="flex-none" />}
                                 {special ? dayStatusText(day, t) : day.is_future ? '' : t('history.cell.no_shift')}
                             </span>
+                            {day.wfh && (
+                                <span className="flex-none" aria-hidden>
+                                    <WfhChip className="px-2 py-0.5 text-[12px]" />
+                                </span>
+                            )}
                         </li>
                     );
                 }
@@ -62,8 +68,9 @@ export function MonthList({ days, labelledBy, busy, onSelect }: Props) {
                                 )}
                                 <span className="num font-semibold [overflow-wrap:anywhere]">{day.shifts.map((s) => shiftRange(s, t, locale)).join(', ')}</span>
                                 <span className="num text-[14px] [overflow-wrap:anywhere]">{minutesLine(day, t, locale)}</span>
-                                {chips.length > 0 && (
+                                {(day.wfh || chips.length > 0) && (
                                     <span className="mt-1 flex flex-wrap gap-1.5">
+                                        {day.wfh && <WfhChip className="px-2 py-0.5 text-[12px]" />}
                                         {chips.map(({ key, label: chipLabel, tone: chipTone, icon: Icon }) => (
                                             <span key={key} className={`chip max-w-full px-2 py-0.5 text-[12px] ${chipTone}`}>
                                                 <Icon weight="bold" size={13} className="flex-none" />
