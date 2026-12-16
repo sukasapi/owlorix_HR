@@ -8,6 +8,7 @@ use App\Modules\Leave\Enums\LeaveDecision;
 use App\Modules\Leave\Enums\LeaveStatus;
 use App\Modules\Leave\Models\LeaveRequest;
 use App\Modules\Leave\Services\LeaveApprovers;
+use App\Modules\Leave\Services\LeaveNotifier;
 use App\Modules\Shared\Audit\Auditor;
 use Carbon\CarbonImmutable;
 use Illuminate\Auth\Access\AuthorizationException;
@@ -25,6 +26,7 @@ class DecideLeave
     public function __construct(
         private readonly LeaveApprovers $approvers,
         private readonly Auditor $auditor,
+        private readonly LeaveNotifier $notifier,
     ) {}
 
     public function __invoke(User $actor, LeaveRequest $request, LeaveDecision $decision, ?string $note = null): LeaveRequest
@@ -72,6 +74,7 @@ class DecideLeave
                 ['status' => $decision->value, 'note' => $note],
                 $actor->id,
             );
+            $this->notifier->decided($request, $actor);
 
             return $request;
         });

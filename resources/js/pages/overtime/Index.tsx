@@ -125,7 +125,7 @@ export default function OvertimeIndex({ filters, months, has_requests, requests,
                     ) : (
                         <ul className={`m-0 flex list-none flex-col gap-4 p-0 transition-opacity ${loading ? 'opacity-60' : ''}`} aria-busy={loading}>
                             {requests.data.map((item) => (
-                                <li key={item.id}>
+                                <li key={item.id} id={`lembur-${item.id}`} className="scroll-mt-20">
                                     <RequestCard item={item} webClock={webClock} />
                                 </li>
                             ))}

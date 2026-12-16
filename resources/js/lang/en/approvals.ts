@@ -94,7 +94,7 @@ export default {
         change_to_approved: 'Change to approved',
         change_to_rejected: 'Change to rejected',
         change_label: 'Reason for the change',
-        change_help: 'Required. The change and its reason go into the audit log.',
+        change_help: 'Required. :name reads this reason, and the change goes into the audit log.',
         change_required: 'Write the reason for changing the decision.',
         reload: 'Reload the list',
     },

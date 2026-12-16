@@ -3,9 +3,11 @@
 namespace App\Modules\Leave;
 
 use App\Modules\Calendar\Events\CalendarDatesChanged;
+use App\Modules\Inbox\Services\NotificationTargets;
 use App\Modules\Leave\Console\ExpireWfhRequestsCommand;
 use App\Modules\Leave\Listeners\RecountLeaveDays;
 use Illuminate\Console\Scheduling\Schedule;
+use Illuminate\Notifications\DatabaseNotification;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\ServiceProvider;
 
@@ -20,6 +22,12 @@ class LeaveServiceProvider extends ServiceProvider
         $this->loadTranslationsFrom(__DIR__.'/lang', 'leave');
 
         Event::listen(CalendarDatesChanged::class, RecountLeaveDays::class);
+
+        NotificationTargets::register('leave.', function (DatabaseNotification $notification) {
+            $id = data_get($notification->data, 'leave.id');
+
+            return route('leave.mine').(is_int($id) ? "#pengajuan-{$id}" : '');
+        });
 
         if ($this->app->runningInConsole()) {
             $this->commands([ExpireWfhRequestsCommand::class]);

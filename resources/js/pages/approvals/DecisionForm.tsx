@@ -95,7 +95,7 @@ export function DecisionForm({ item, decisions, onSubmit, startInReject = false 
             >
                 <TextAreaField
                     label={t('approvals.decide.change_label')}
-                    help={t('approvals.decide.change_help')}
+                    help={t('approvals.decide.change_help', { name })}
                     value={note}
                     onChange={(e) => setNote(e.target.value)}
                     error={noteError}

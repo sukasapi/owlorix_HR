@@ -13,7 +13,7 @@ export default {
         team: 'Tim',
     },
     notifications: {
-        empty: 'Belum ada notifikasi. Kabar tentang tugasmu akan muncul di sini.',
+        empty: 'Belum ada notifikasi. Kabar tentang tugas, cuti, dan lemburmu akan muncul di sini.',
         read_all: 'Tandai semua sudah dibaca',
         unread: 'Belum dibaca',
         note: 'Catatan: :note',
@@ -33,6 +33,20 @@ export default {
             },
             correction: {
                 applied: ':by mengoreksi :field kamu tanggal :date',
+            },
+            leave: {
+                approved: ':by menyetujui pengajuanmu: :leave',
+                rejected: ':by menolak pengajuanmu: :leave',
+                cancelled: ':by membatalkan pengajuanmu: :leave',
+                expired: 'Pengajuanmu berakhir tanpa keputusan: :leave',
+            },
+            overtime: {
+                approved: ':by menyetujui lemburmu tanggal :date',
+                approved_many: ':by menyetujui :count lemburmu',
+                rejected: ':by menolak lemburmu tanggal :date',
+                changed_to_approved: ':by mengubah keputusan lemburmu tanggal :date jadi disetujui',
+                changed_to_rejected: ':by mengubah keputusan lemburmu tanggal :date jadi ditolak',
+                reset: 'Menit lemburmu tanggal :date berubah, jadi keputusan sebelumnya tidak berlaku lagi',
             },
             announcement: { important: 'Pengumuman penting: :title' },
             help: {

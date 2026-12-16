@@ -8,6 +8,7 @@ use App\Modules\Identity\Models\User;
 use App\Modules\Leave\Enums\LeaveStatus;
 use App\Modules\Leave\Events\WfhCancelled;
 use App\Modules\Leave\Models\LeaveRequest;
+use App\Modules\Leave\Services\LeaveNotifier;
 use App\Modules\Shared\Audit\Auditor;
 use Carbon\CarbonImmutable;
 use Illuminate\Auth\Access\AuthorizationException;
@@ -28,7 +29,10 @@ class CancelLeave
 
     public const MANAGE = 'manage';
 
-    public function __construct(private readonly Auditor $auditor) {}
+    public function __construct(
+        private readonly Auditor $auditor,
+        private readonly LeaveNotifier $notifier,
+    ) {}
 
     /** How the actor may cancel now: OWN (no note), MANAGE (note required), or null. */
     public function mode(User $actor, LeaveRequest $request, ?CarbonImmutable $now = null): ?string
@@ -87,6 +91,7 @@ class CancelLeave
             ]);
 
             $this->auditor->record('leave.cancelled', $request, ['status' => $before], ['status' => LeaveStatus::Cancelled->value, 'note' => $note], $actor->id);
+            $this->notifier->cancelled($request, $actor);
 
             return $request;
         });

@@ -5,6 +5,7 @@ namespace App\Modules\Overtime\Listeners;
 use App\Modules\Attendance\Events\ShiftRecalculated;
 use App\Modules\Overtime\Enums\OvertimeStatus;
 use App\Modules\Overtime\Models\OvertimeRequest;
+use App\Modules\Overtime\Services\OvertimeNotifier;
 use App\Modules\Shared\Audit\Auditor;
 
 /**
@@ -12,9 +13,9 @@ use App\Modules\Shared\Audit\Auditor;
  * routed to Management; later recalculations update times, minutes, reason and report.
  *
  * A decision covers the minutes it was made on. When the minutes change afterwards (late claim, late events, a
- * calendar change, a correction), the request goes back to pending and the reset is audited, so an approval never
- * silently covers different minutes (3.4.5). A request whose overtime disappeared keeps its decision history with
- * zero minutes; one never decided is removed.
+ * calendar change, a correction), the request goes back to pending, the reset is audited and the person is told, so an
+ * approval never silently covers different minutes (3.4.5). A request whose overtime disappeared keeps its decision
+ * history with zero minutes; one never decided is removed.
  *
  * Overtime that ended with 0 minutes has nothing to decide, so it is treated like overtime that disappeared: no request
  * is created and an undecided one is removed. A decided one keeps its history. Running overtime keeps its request at
@@ -22,7 +23,10 @@ use App\Modules\Shared\Audit\Auditor;
  */
 class SyncOvertimeRequest
 {
-    public function __construct(private readonly Auditor $auditor) {}
+    public function __construct(
+        private readonly Auditor $auditor,
+        private readonly OvertimeNotifier $notifier,
+    ) {}
 
     public function handle(ShiftRecalculated $event): void
     {
@@ -82,6 +86,7 @@ class SyncOvertimeRequest
                 'minutes' => $request->minutes,
                 'reason' => 'minutes_changed',
             ]);
+            $this->notifier->reset($request);
         }
     }
 }

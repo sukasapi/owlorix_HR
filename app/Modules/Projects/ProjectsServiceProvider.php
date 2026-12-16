@@ -2,6 +2,7 @@
 
 namespace App\Modules\Projects;
 
+use App\Modules\Inbox\Services\NotificationTargets;
 use App\Modules\Projects\Models\PipelineStage;
 use App\Modules\Projects\Models\Program;
 use App\Modules\Projects\Models\Project;
@@ -21,6 +22,7 @@ use App\Modules\Projects\Policies\SubProjectPolicy;
 use App\Modules\Projects\Policies\TaskPolicy;
 use App\Modules\Projects\Policies\WorkActivityLogPolicy;
 use App\Modules\Projects\Services\TaskNotifier;
+use Illuminate\Notifications\DatabaseNotification;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\ServiceProvider;
 
@@ -45,5 +47,12 @@ class ProjectsServiceProvider extends ServiceProvider
         Gate::policy(ProjectLink::class, ProjectLinkPolicy::class);
         Gate::policy(ProjectType::class, ProjectTypePolicy::class);
         Gate::policy(Program::class, ProgramPolicy::class);
+
+        // A task that was deleted since goes to Tugas saya instead of a missing page
+        NotificationTargets::register('task.', function (DatabaseNotification $notification) {
+            $id = data_get($notification->data, 'task.id');
+
+            return is_int($id) && Task::query()->whereKey($id)->exists() ? route('tasks.show', $id) : route('projects.mine');
+        });
     }
 }

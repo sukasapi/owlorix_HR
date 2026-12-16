@@ -522,6 +522,7 @@ const articles: Article[] = [
         questions: ['Lembur saya sudah disetujui belum?', 'Melihat alasan lembur ditolak'],
         blocks: [
             { type: 'p', text: 'Menu **Lembur** berisi semua lemburmu dengan alasan, laporan kerja, status, dan riwayat keputusan. Lembur yang ditolak menampilkan catatan dari yang menolak. Saring dengan **Status** dan **Bulan**.' },
+            { type: 'p', text: 'Setiap keputusan masuk lonceng. Kalau menit lemburnya berubah setelah diputuskan, misalnya karena klaim susulan atau koreksi, keputusan itu tidak berlaku lagi dan kamu diberi tahu.' },
             { type: 'p', text: 'Tidak setuju dengan keputusan? Baca catatannya, bicarakan dengan yang menolak, lalu Team Lead dan HR.' },
         ],
     },
@@ -541,7 +542,7 @@ const articles: Article[] = [
                 items: [
                     'Buka **Cuti & izin**, pilih jenis, tanggal mulai, dan tanggal selesai. Jumlah hari kerja yang terhitung tampil sebelum kamu mengirim.',
                     'Tulis alasan. Sakit, izin, cuti khusus, dan cuti tanpa upah wajib beralasan. Lampiran (surat dokter, undangan) boleh PDF atau gambar, maksimal 5 MB.',
-                    'Kirim pengajuannya. Team Lead timmu, Project Manager, Project Director, atau Superadmin yang memutuskan.',
+                    'Kirim pengajuannya. Team Lead timmu, Project Manager, Project Director, atau Superadmin yang memutuskan. Keputusannya masuk lonceng.',
                 ],
             },
             {
@@ -588,13 +589,13 @@ const articles: Article[] = [
         summary: 'Ajukan paling lambat sehari sebelumnya, tunggu disetujui, lalu absen dari web seperti biasa dengan timer tugas menyala.',
         audience: ['leave.request', 'leave.approve', 'leave.manage'],
         keywords: ['wfh', 'kerja dari rumah', 'work from home', 'remote', 'jarak jauh', 'rumah', 'absen web', 'tanpa izin', 'timer', 'tanda', 'ditinjau', 'kedaluwarsa'],
-        questions: ['Cara mengajukan kerja dari rumah', 'Boleh lembur dari rumah?', 'Kenapa shift saya bertanda tanpa izin WFH?', 'Apakah kerja dari rumah memotong cuti?', 'Kenapa pengajuan saya kedaluwarsa?'],
+        questions: ['Cara mengajukan kerja dari rumah', 'Boleh lembur dari rumah?', 'Kenapa shift saya bertanda tanpa izin WFH?', 'Apakah kerja dari rumah memotong cuti?', 'Kenapa pengajuan saya tidak diputuskan?'],
         blocks: [
             {
                 type: 'steps',
                 items: [
                     'Buka **Cuti & izin**, pilih **Kerja dari rumah**, isi tanggal dan alasan, lalu kirim. Tanggal paling cepat besok.',
-                    'Team Lead timmu, Project Manager, Project Director, atau Superadmin memutuskan. Izin harus disetujui sebelum hari pertamanya, pukul 00.00. Lewat dari itu, pengajuan menjadi **Kedaluwarsa** dan kamu perlu mengajukan tanggal lain.',
+                    'Team Lead timmu, Project Manager, Project Director, atau Superadmin memutuskan. Izin harus disetujui sebelum hari pertamanya, pukul 00.00. Lewat dari itu, statusnya menjadi **Tidak diputuskan** dan kamu perlu mengajukan tanggal lain. Keputusannya, atau kabar bahwa tidak ada yang memutuskan, masuk lonceng.',
                     'Di harinya, buka **Hari ini** dan tekan **Absen masuk** seperti biasa. Halaman menampilkan bahwa kamu punya izin hari itu.',
                     'Buka **Tugas saya** dan jalankan timer di tugas yang kamu kerjakan.',
                     'Selesai: **Absen pulang**.',
@@ -665,22 +666,22 @@ const articles: Article[] = [
         id: 'untuk-kamu',
         chapter: 'proyek',
         title: 'Lonceng: notifikasi dan tugas berikutnya',
-        summary: 'Tombol lonceng berisi kabar tentang tugasmu, tugas yang dikerjakan berikutnya, dan progres minggu ini. Team Lead ke atas juga melihat tugas tim yang perlu didahulukan.',
+        summary: 'Tombol lonceng berisi kabar tentang tugas, cuti, dan lemburmu, tugas yang dikerjakan berikutnya, dan progres minggu ini. Team Lead ke atas juga melihat tugas tim yang perlu didahulukan.',
         keywords: ['lonceng', 'notifikasi', 'pemberitahuan', 'untuk kamu', 'belum dibaca', 'tugas berikutnya', 'progres', 'prioritas', 'prioritaskan', 'tim', 'pintasan', 'shortcut'],
-        questions: ['Di mana notifikasi saya?', 'Tugas apa yang harus saya kerjakan dulu?', 'Cara melihat progres tim', 'Tugas tim mana yang didahulukan?'],
+        questions: ['Di mana notifikasi saya?', 'Bagaimana saya tahu cuti atau lembur saya sudah diputuskan?', 'Tugas apa yang harus saya kerjakan dulu?', 'Cara melihat progres tim', 'Tugas tim mana yang didahulukan?'],
         blocks: [
             { type: 'p', text: 'Tombol lonceng ada di atas menu, di sebelah logo. Di HP letaknya di bar atas. Angka emas di lonceng adalah jumlah notifikasi yang belum kamu baca.' },
             {
                 type: 'table',
                 head: ['Bagian', 'Isinya'],
                 rows: [
-                    ['Notifikasi', 'Kabar tentang tugasmu: ditugaskan, diminta revisi, bagianmu disetujui, usulanmu diputuskan, dan keputusan klien. Juga koreksi absen, permintaan bantuan, dan **Pengumuman** penting. Tekan satu notifikasi untuk membuka halamannya, dan notifikasi itu ditandai sudah dibaca.'],
+                    ['Notifikasi', 'Kabar tentang tugasmu: ditugaskan, diminta revisi, bagianmu disetujui, usulanmu diputuskan, dan keputusan klien. Juga keputusan cuti, izin kerja dari rumah, dan lembur, koreksi absen, permintaan bantuan, dan **Pengumuman** penting. Tekan satu notifikasi untuk membuka halamannya, dan notifikasi itu ditandai sudah dibaca.'],
                     ['Tugas', 'Minggu ini: tenggat yang sudah selesai, tugas selesai, waktu tercatat, dan tugas yang masih terbuka. Di bawahnya lima tugas yang dikerjakan berikutnya, urutannya sama dengan **Tugas saya**: revisi dulu, lalu tenggat terdekat.'],
                     ['Tim', 'Untuk Team Lead ke atas. **Prioritaskan** berisi tugas tim yang perlu didahulukan, lalu progres tiap orang minggu ini.'],
                 ],
             },
             { type: 'p', text: 'Urutan **Prioritaskan**: lewat tenggat, menunggu keputusanmu, prioritas Tinggi atau Mendesak, tenggat 3 hari lagi, belum ada pengerja, lalu sedang dikerjakan tapi tidak ada aktivitas 3 hari. Satu tugas hanya muncul sekali, di alasan pertama yang cocok. Team Lead melihat anggota tim yang dipimpinnya dan sub proyek yang dipimpinnya; PM, PD, dan Superadmin melihat seluruh studio, sama seperti **Monitor kerja**.' },
-            { type: 'p', text: 'Kalau lead membuat banyak tugas sekaligus, misalnya 52 shot, kamu cukup mendapat satu notifikasi berisi jumlah tugasnya.' },
+            { type: 'p', text: 'Kalau lead membuat banyak tugas sekaligus, misalnya 52 shot, kamu cukup mendapat satu notifikasi berisi jumlah tugasnya. Begitu juga kalau beberapa lemburmu disetujui sekaligus.' },
         ],
     },
     {
