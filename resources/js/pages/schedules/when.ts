@@ -35,3 +35,18 @@ export function describeOnDay(schedule: Schedule & { ongoing?: boolean }, locale
 
     return schedule.ends_at ? t('schedules.item.time_range', { start: startTime, end: formatTime(schedule.ends_at, locale) }) : startTime;
 }
+
+/**
+ * A jadwal's time as the first column of an agenda row: the start ("16.00") with the end under it ("s.d. 17.40"), or
+ * "Sepanjang hari" and "Berjalan" for jadwal without a time or started on an earlier day.
+ */
+export function timeColumn(schedule: Schedule & { ongoing?: boolean }, locale: Locale, t: Translate): { main: string; sub?: string } {
+    const sameDay = schedule.starts_on === schedule.ends_on;
+    const untilDate = t('schedules.item.until_short', { time: formatShortDate(schedule.ends_on, locale) });
+
+    if (schedule.ongoing) return { main: t('schedules.item.ongoing'), sub: untilDate };
+    if (!schedule.starts_at) return { main: t('schedules.item.all_day'), sub: sameDay ? undefined : untilDate };
+
+    const sub = !sameDay ? untilDate : schedule.ends_at ? t('schedules.item.until_short', { time: formatTime(schedule.ends_at, locale) }) : undefined;
+    return { main: formatTime(schedule.starts_at, locale), sub };
+}

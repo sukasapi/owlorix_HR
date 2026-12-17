@@ -201,6 +201,7 @@ const articles: Article[] = [
         questions: ['Siapa yang sedang bekerja sekarang?', 'Cara mengganti status jadi fokus', 'Cara minta bantuan ke tim', 'Apa yang dilihat rekan tentang saya?', 'Kenapa saya tidak bisa memilih status?', 'Cara masuk ruang rapat atau Pantry'],
         blocks: [
             { type: 'p', text: 'Buka **{hub}** di menu, kelompok **Tim**. Halaman ini diperbarui setiap 30 detik selama terbuka. Akun freelance tidak membuka halaman ini dan tidak tampil di dalamnya.' },
+            { type: 'p', text: 'Di komputer, **Sedang bekerja** dan **Agenda hari ini** ada di kolom kiri, sedangkan **Statusmu**, **Ruang**, dan pengumuman terbaru di kolom kanan. Di HP semuanya bersusun. Permintaan bantuan dari rekan dan pengumuman penting yang belum kamu baca tampil paling atas, dalam kartu berkepala emas.' },
             {
                 type: 'table',
                 head: ['Status', 'Artinya', 'Berakhir'],
@@ -211,7 +212,7 @@ const articles: Article[] = [
                     ['Istirahat', 'Sebentar lagi kembali. Jam kerjamu tidak berubah', 'Setelah 1 jam'],
                 ],
             },
-            { type: 'p', text: 'Status hanya bisa dipilih selama kamu absen masuk. Setelah waktunya habis, statusmu kembali ke Tersedia. **Catatan singkat** (80 karakter) tampil di bawah statusmu dan terhapus saat statusmu diganti. Aplikasi tidak menyimpan riwayat status dan catatan.' },
+            { type: 'p', text: 'Status hanya bisa dipilih selama kamu absen masuk. Jam berakhirnya tampil di kepala kartu **Statusmu**. Setelah waktunya habis, statusmu kembali ke Tersedia. **Catatan singkat** (80 karakter) tampil di bawah statusmu dan terhapus saat statusmu diganti. Aplikasi tidak menyimpan riwayat status dan catatan.' },
             { type: 'p', text: 'Bagian **Ruang** berisi ruang studio, misalnya ruang rapat dan Pantry. Tekan **Masuk**: ruangnya terbuka di tab baru, dan statusmu berubah jadi Rapat, atau Istirahat untuk ruang mengobrol. Namamu tampil di ruang itu sampai statusmu berakhir, kamu menekan **Keluar**, atau kamu memilih status lain. **Keluar** hanya mengubah tampilan di sini; tutup juga panggilannya di Discord. Discord bisa meminta satu klik lagi untuk bergabung ke suaranya. Orang yang masuk langsung dari Discord tidak terbaca di halaman ini. Bagian ini tidak tampil kalau Superadmin belum menambahkan ruang.' },
             {
                 type: 'steps',
@@ -246,7 +247,7 @@ const articles: Article[] = [
         questions: ['Di mana melihat pengumuman studio?', 'Apa arti Sudah saya baca?', 'Cara menulis pengumuman', 'Siapa yang belum membaca pengumuman?'],
         blocks: [
             { type: 'p', text: 'Buka **{hub}** di menu, lalu tab **Pengumuman**. Tiga judul terbaru juga tampil di halaman **{hub}**. Yang tanggalnya sudah habis pindah ke **Sudah lewat** di bagian bawah, dan masih bisa dibuka.' },
-            { type: 'p', text: 'Pengumuman bertanda **Penting** masuk lonceng dan tampil dengan garis emas sampai kamu menekan **Sudah saya baca**. Selama belum, jumlahnya tampil di menu dan di **Perlu kamu** di halaman Hari ini. Baca isinya dulu: Project Manager, Project Director, dan Superadmin melihat siapa yang sudah menandai dan pukul berapa. Rekan lain tidak melihatnya.' },
+            { type: 'p', text: 'Pengumuman bertanda **Penting** masuk lonceng dan tampil di kartu **Perlu kamu baca** yang kepalanya emas sampai kamu menekan **Sudah saya baca**. Selama belum, jumlahnya tampil di menu dan di **Perlu kamu** di halaman Hari ini. Baca isinya dulu: Project Manager, Project Director, dan Superadmin melihat siapa yang sudah menandai dan pukul berapa. Rekan lain tidak melihatnya.' },
             {
                 type: 'steps',
                 items: [
@@ -389,7 +390,7 @@ const articles: Article[] = [
         keywords: ['target', '40 jam', 'mingguan', 'minggu ini', 'kurang jam', 'magang', 'intern', 'freelance', 'kontrak', 'karyawan tetap', 'pulang cepat'],
         questions: ['Berapa target jam saya minggu ini?', 'Pulang sebelum 8 jam, bagaimana?', 'Target magang berapa?', 'Apakah lembur mengisi target?'],
         blocks: [
-            { type: 'p', text: 'Kotak **Minggu ini** di Hari ini menunjukkan jam reguler minggu ini (Senin sampai Minggu) dibanding targetmu, dan berapa yang kurang. Jam dari PC dan dari web sama-sama dihitung.' },
+            { type: 'p', text: 'Kartu **Minggu ini** di Hari ini menunjukkan jam reguler minggu ini (Senin sampai Minggu) dibanding targetmu, dan berapa yang kurang. Jam dari PC dan dari web sama-sama dihitung.' },
             {
                 type: 'table',
                 head: ['Jenis karyawan', 'Target'],
@@ -694,7 +695,7 @@ const articles: Article[] = [
         keywords: ['minggu ini', 'hari ini', 'board', 'agenda', 'jadwal', 'pengingat', 'reminder', 'tenggat', 'deadline', 'pic', 'rapat', 'review klien', 'render', 'periode produksi', 'lewat tenggat', 'tautan rapat', 'link meeting', 'google meet', 'discord', 'ruang rapat'],
         questions: ['Pekerjaan saya hari ini apa saja?', 'Apa yang jatuh tempo minggu ini?', 'Cara menambah jadwal rapat', 'Cara masuk rapat dari jadwal', 'Kenapa tombol Masuk rapat tidak muncul?', 'Di mana jadwal proyek?', 'Kenapa jadwal tidak muncul di board saya?'],
         blocks: [
-            { type: 'p', text: 'Buka **Hari ini**. Di bawah jam ada **Agenda**: satu baris per hari, mulai hari ini sampai 6 hari lagi. Hari tanpa apa pun dilewati, kecuali hari ini. **Lewat tenggat** ada di paling atas, dan tugasmu yang belum punya tenggat ada di paling bawah.' },
+            { type: 'p', text: 'Buka **Hari ini**. Di bawah jam ada kartu **Agenda**, mulai hari ini sampai 6 hari lagi. Tiap hari punya pita abu-abu berisi tanggal dan jumlahnya, lalu satu baris per tugas, milestone, atau jadwal. Hari tanpa apa pun dilewati, kecuali hari ini. **Lewat tenggat** ada di paling atas, dan tugasmu yang belum punya tenggat ada di paling bawah.' },
             {
                 type: 'table',
                 head: ['Pilihan', 'Isinya'],
@@ -960,7 +961,7 @@ const articles: Article[] = [
         title: 'Tim hari ini',
         summary: 'Papan status tim yang diperbarui tiap 30 detik.',
         audience: ['team_board.view'],
-        keywords: ['papan', 'board', 'status tim', 'siapa masuk', 'siapa lembur', 'wfh', 'tempat kerja', 'tinjau', 'tanda'],
+        keywords: ['papan', 'board', 'status tim', 'siapa masuk', 'siapa lembur', 'wfh', 'tempat kerja', 'tinjau', 'tanda', 'pc diam tim', 'sudah dicek', 'minta penjelasan', 'log kerja tim'],
         questions: ['Melihat siapa yang sudah absen', 'Siapa yang sedang lembur?', 'Cara meninjau absen web tanpa izin WFH'],
         blocks: [
             { type: 'p', text: 'Buka **{hub}**, lalu tab **Papan hari ini**. Orang dikelompokkan: **Perlu jawaban**, **Lembur**, **Masuk**, **PC diam atau terputus**, **Sudah pulang**, dan **Belum absen hari ini**. Team Lead hanya melihat anggota tim yang dia pimpin.' },
@@ -973,6 +974,8 @@ const articles: Article[] = [
                     'Jamnya salah? Usulkan lewat **Koreksi**. Tanda dan tinjauan tidak mengubah jam.',
                 ],
             },
+            { type: 'p', text: 'Tab **PC diam** berisi waktu PC tanpa keyboard atau mouse selama orang di timmu absen masuk, dengan tanda yang mereka pilih di aplikasi desktop. Tekan **Sudah dicek**, atau **Minta penjelasan**: pertanyaannya muncul di Hari ini orang itu, dan jawabannya tampil di tab ini.' },
+            { type: 'p', text: 'Tab **Log kerja** menampilkan catatan kerja orang di timmu dan hanya untuk dibaca. Setiap orang mengubah lognya sendiri di menu **Log kerja**.' },
         ],
     },
     {

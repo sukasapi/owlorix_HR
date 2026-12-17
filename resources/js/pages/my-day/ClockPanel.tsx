@@ -4,8 +4,9 @@ import { Notice } from '@/components/ui/Notice';
 import { formatMinutes, formatTime } from '@/lib/format';
 import { useLocale, useT } from '@/lib/i18n';
 import { Link, useForm } from '@inertiajs/react';
-import { ArrowsLeftRight, Bell, BellSlash, HourglassMedium, Info, SignIn, SignOut } from '@phosphor-icons/react';
+import { ArrowsLeftRight, Bell, BellSlash, Info, SignIn, SignOut } from '@phosphor-icons/react';
 import { type FormEvent, useEffect, useId, useRef, useState } from 'react';
+import { DayLine } from './DayLine';
 import { type ReminderPermission, useEyesMotion, useNow } from './hooks';
 import { errorText, type Summary } from './types';
 
@@ -40,8 +41,10 @@ function useReturnFocus(stepOpen: boolean) {
 const visit = { preserveScroll: true, only: ['summary', 'week'] };
 
 /**
- * The focal panel of Hari ini (DESIGN.md: live timer). Before clock-in its one action is "Absen masuk"; after clock-in
- * it shows the timer and the one action that fits the state: clock out, continue, or move the shift here.
+ * The clock card, focal point of Hari ini (docs/desainUI_v3, DESIGN.md: live timer). The feather-mist top holds the
+ * eyes, the state, the timer, and the one action that fits it (clock out, continue, move the shift here); forms that
+ * open from that action take the full width under it. Then the day line, the day's facts, and on white the clock-in
+ * button or the notes about clocking from the web.
  */
 export function ClockPanel({ summary, permission, onEnableReminders, heartbeatFailedAt }: Props) {
     const t = useT();
@@ -49,10 +52,10 @@ export function ClockPanel({ summary, permission, onEnableReminders, heartbeatFa
     const open = summary.open_shift;
     const mine = open?.on_this_browser ?? false;
     const hasShifts = summary.shifts.length > 0;
-    const eyes = useEyesMotion(hasShifts || open ? eyesFor[summary.status] : 'closed');
+    const timerShown = hasShifts || open !== null;
+    const eyes = useEyesMotion(timerShown ? eyesFor[summary.status] : 'closed');
     const time = (iso: string | null | undefined) => (iso ? formatTime(iso, locale) : '');
     const regularMinutes = useLiveRegularMinutes(summary);
-    const progress = Math.min(100, Math.round((regularMinutes / Math.max(1, summary.regular_limit_minutes)) * 100));
 
     const heading = (() => {
         if (!open) return hasShifts ? t('my-day.status.signed_out') : t('my-day.not_clocked_in');
@@ -69,86 +72,115 @@ export function ClockPanel({ summary, permission, onEnableReminders, heartbeatFa
         return t(mine ? 'my-day.detail.since_here' : 'my-day.detail.since', { time: time(open.clock_in_at) });
     })();
 
+    const webOn = summary.web_clock_in_enabled;
+    const bottom = !webOn ? 'off' : !open ? 'clock_in' : mine ? 'notes' : null;
+
     return (
-        <section className="brow px-5 py-6 sm:px-8 sm:py-7" aria-labelledby="today-status">
-            <div className="flex items-center gap-3.5 sm:gap-4">
-                <span ref={eyes} className="inline-block flex-none origin-center">
-                    <OwlEyes state={hasShifts || open ? eyesFor[summary.status] : 'closed'} size={60} />
-                </span>
-                <div className="min-w-0">
-                    <h2 id="today-status" className="h2" aria-live="polite">
-                        {heading}
-                    </h2>
-                    {detail && <p className="num m-0 mt-0.5 text-muted">{detail}</p>}
+        <section className="card card-clock" aria-labelledby="today-status">
+            <div className="px-4 pt-5 pb-5 sm:px-6 sm:pt-6">
+                <div className="flex flex-wrap items-center gap-x-5 gap-y-4">
+                    <span ref={eyes} className="inline-block flex-none origin-center">
+                        <OwlEyes state={timerShown ? eyesFor[summary.status] : 'closed'} size={56} />
+                    </span>
+                    <div className="min-w-0 flex-1">
+                        <h2 id="today-status" className={timerShown ? 'text-[15px] font-semibold text-ink' : 'text-[18px] font-bold text-heading'} aria-live="polite">
+                            {heading}
+                        </h2>
+                        {timerShown && (
+                            <p className="m-0 mt-0.5 flex flex-wrap items-baseline gap-x-2.5">
+                                <span className="display num text-[38px] text-heading sm:text-[46px]">{formatMinutes(regularMinutes, locale)}</span>
+                                <span className="text-sm font-semibold text-muted">{t('my-day.worked_today')}</span>
+                            </p>
+                        )}
+                        {detail && <p className="num m-0 mt-1 text-sm text-muted">{detail}</p>}
+                    </div>
+
+                    {webOn &&
+                        open &&
+                        (!mine ? (
+                            <MoveHere hostname={open.device_hostname} status={open.status} />
+                        ) : open.status === 'interrupted' ? (
+                            <ResumeAction until={open.resume_until} />
+                        ) : open.status === 'prompted' ? (
+                            <p className="m-0 basis-full font-semibold">{t(open.overtime_refused ? 'my-day.web.answer_prompt_wfh' : 'my-day.web.answer_prompt')}</p>
+                        ) : (
+                            <ClockOutAction overtime={open.status === 'overtime'} reason={open.overtime?.reason ?? null} />
+                        ))}
                 </div>
+
+                {webOn && mine && open && (
+                    <>
+                        {heartbeatFailedAt && open.status !== 'interrupted' && (
+                            <Notice tone="danger" className="mt-4">
+                                {t('my-day.web.heartbeat_failed', { time: time(heartbeatFailedAt), minutes: summary.rules.interrupted_after_minutes })}
+                            </Notice>
+                        )}
+                        {summary.undo_until && <UndoBar until={summary.undo_until} />}
+                    </>
+                )}
+
+                {hasShifts && <DayLine summary={summary} />}
             </div>
 
-            {(hasShifts || open) && (
-                <>
-                    <p className="m-0 mt-6 flex flex-wrap items-baseline gap-x-3 gap-y-1">
-                        <span className="display num text-[44px] text-heading sm:text-[64px] xl:text-[72px]">{formatMinutes(regularMinutes, locale)}</span>
-                        <span className="text-base font-semibold text-muted sm:text-lg">{t('my-day.worked_today')}</span>
-                    </p>
-                    {summary.is_workday && (
-                        <div
-                            className="meter mt-5"
-                            role="progressbar"
-                            aria-valuemin={0}
-                            aria-valuemax={summary.regular_limit_minutes}
-                            aria-valuenow={regularMinutes}
-                            aria-label={t('my-day.worked_today')}
-                        >
-                            <span style={{ width: `${progress}%` }} />
+            {hasShifts && <Facts summary={summary} regularMinutes={regularMinutes} />}
+
+            {bottom && (
+                <div className={`border-t bg-surface px-4 py-4 sm:px-6 ${hasShifts ? 'border-line' : 'border-edge'}`}>
+                    {bottom === 'off' && <p className="m-0 max-w-[64ch]">{t('my-day.how_to_clock_in')}</p>}
+                    {bottom === 'clock_in' && <ClockInAction summary={summary} />}
+                    {bottom === 'notes' && open && (
+                        <div className="flex flex-col gap-3">
+                            {summary.wfh?.timer_missing && open.status !== 'prompted' && <TimerReminder />}
+                            {open.status === 'overtime' && summary.presence_check && !summary.presence_check.check_shown_at && (
+                                <p className="num m-0 text-sm">{t('my-day.presence.next', { time: time(summary.presence_check.next_check_at) })}</p>
+                            )}
+                            <WebNotes rules={summary.rules} permission={permission} onEnableReminders={onEnableReminders} />
                         </div>
                     )}
-                    <div className="mt-3 flex flex-wrap items-center justify-between gap-x-6 gap-y-2">
-                        <span className="num font-semibold">
-                            {summary.is_workday &&
-                                (regularMinutes >= summary.regular_limit_minutes
-                                    ? t('my-day.regular_done')
-                                    : summary.regular_ends_at && open
-                                      ? t('my-day.regular_mark', { time: time(summary.regular_ends_at) })
-                                      : null)}
-                        </span>
-                        {summary.overtime_minutes > 0 && (
-                            <span className="chip chip-pending num">
-                                <HourglassMedium weight="bold" size={15} aria-hidden />
-                                {t('my-day.overtime_today', { duration: formatMinutes(summary.overtime_minutes, locale) })}
-                            </span>
-                        )}
-                    </div>
-                </>
-            )}
-
-            {!summary.web_clock_in_enabled ? (
-                <p className="m-0 mt-5 max-w-[60ch] text-base">{t('my-day.how_to_clock_in')}</p>
-            ) : !open ? (
-                <ClockInAction summary={summary} />
-            ) : !mine ? (
-                <MoveHere hostname={open.device_hostname} status={open.status} />
-            ) : (
-                <>
-                    {heartbeatFailedAt && open.status !== 'interrupted' && (
-                        <Notice tone="danger" className="mt-5">
-                            {t('my-day.web.heartbeat_failed', { time: time(heartbeatFailedAt), minutes: summary.rules.interrupted_after_minutes })}
-                        </Notice>
-                    )}
-                    {summary.undo_until && <UndoBar until={summary.undo_until} />}
-                    {open.status === 'interrupted' ? (
-                        <ResumeAction until={open.resume_until} />
-                    ) : open.status === 'prompted' ? (
-                        <p className="m-0 mt-5 font-semibold">{t(open.overtime_refused ? 'my-day.web.answer_prompt_wfh' : 'my-day.web.answer_prompt')}</p>
-                    ) : (
-                        <ClockOutAction overtime={open.status === 'overtime'} reason={open.overtime?.reason ?? null} />
-                    )}
-                    {summary.wfh?.timer_missing && open.status !== 'prompted' && <TimerReminder />}
-                    {open.status === 'overtime' && summary.presence_check && !summary.presence_check.check_shown_at && (
-                        <p className="num m-0 mt-3 text-sm">{t('my-day.presence.next', { time: time(summary.presence_check.next_check_at) })}</p>
-                    )}
-                    <WebNotes rules={summary.rules} permission={permission} onEnableReminders={onEnableReminders} />
-                </>
+                </div>
             )}
         </section>
+    );
+}
+
+/** The day in four facts, each in its own column: first clock-in, the 8-hour mark, overtime, and PC diam. */
+function Facts({ summary, regularMinutes }: { summary: Summary; regularMinutes: number }) {
+    const t = useT();
+    const locale = useLocale();
+    const first = summary.shifts[0];
+    const onlyWeb = summary.shifts.every((shift) => shift.device_id.startsWith('web:'));
+
+    const facts: { key: string; label: string; value: string }[] = [{ key: 'in', label: t('my-day.facts.in'), value: formatTime(first.clock_in_at, locale) }];
+    if (summary.is_workday) {
+        const value =
+            regularMinutes >= summary.regular_limit_minutes
+                ? t('my-day.facts.regular_done')
+                : summary.open_shift && summary.regular_ends_at
+                  ? formatTime(summary.regular_ends_at, locale)
+                  : t('my-day.facts.regular_not_yet');
+        facts.push({ key: 'mark', label: t('my-day.facts.regular_mark'), value });
+    }
+    if (summary.overtime_minutes > 0 || !summary.is_workday) {
+        facts.push({ key: 'overtime', label: t('my-day.facts.overtime'), value: formatMinutes(summary.overtime_minutes, locale) });
+    }
+    facts.push({
+        key: 'idle',
+        label: t('my-day.facts.idle'),
+        value: summary.idle_periods.length > 0 ? formatMinutes(summary.idle_minutes, locale) : onlyWeb ? t('my-day.facts.idle_web') : t('my-day.facts.idle_none'),
+    });
+
+    return (
+        <dl className={`m-0 grid grid-cols-2 border-t border-edge bg-surface ${facts.length === 4 ? 'sm:grid-cols-4' : 'sm:grid-cols-3'}`}>
+            {facts.map((fact, i) => (
+                <div
+                    key={fact.key}
+                    className={`min-w-0 px-4 py-3 sm:px-6 ${i % 2 === 1 ? 'border-l border-line' : ''} ${i >= 2 ? 'border-t border-line sm:border-t-0' : ''} ${i >= 1 ? 'sm:border-l' : ''}`}
+                >
+                    <dt className="text-[13px] text-muted">{fact.label}</dt>
+                    <dd className="num m-0 font-semibold break-words">{fact.value}</dd>
+                </div>
+            ))}
+        </dl>
     );
 }
 
@@ -186,7 +218,7 @@ function ClockInAction({ summary }: { summary: Summary }) {
         const tooShort = form.data.reason.trim().length < summary.rules.reason_min_length;
 
         return (
-            <form onSubmit={clockIn} className="mt-5 flex max-w-[520px] flex-col gap-3">
+            <form onSubmit={clockIn} className="flex max-w-[520px] flex-col gap-3">
                 <p className="m-0 font-semibold">{t('my-day.clock_in.non_workday')}</p>
                 <TextAreaField
                     autoFocus
@@ -212,7 +244,7 @@ function ClockInAction({ summary }: { summary: Summary }) {
     }
 
     return (
-        <div className="mt-5 flex flex-col gap-3">
+        <div className="flex flex-col gap-3">
             <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-4">
                 <button
                     ref={trigger}
@@ -243,7 +275,7 @@ function UndoBar({ until }: { until: string }) {
     const label = `${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}`;
 
     return (
-        <div className="mt-5 flex flex-wrap items-center justify-between gap-3 rounded-md border border-line-strong bg-surface px-4 py-3" role="status">
+        <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-md border border-line-strong bg-surface px-4 py-3" role="status">
             <span className="text-sm font-semibold">{t('my-day.undo.text')}</span>
             <button type="button" className="btn btn-secondary btn-sm num min-h-[44px]" disabled={form.processing} onClick={() => form.post(route('web-clock.cancel'), visit)}>
                 {t('my-day.undo.button', { time: label })}
@@ -267,10 +299,16 @@ function MoveHere({ hostname, status }: { hostname: string | null; status: strin
     }, [confirm]);
 
     return (
-        <div className="mt-5 flex flex-col gap-3">
-            <p className="m-0 text-sm">{status === 'prompted' ? t('my-day.elsewhere.prompted', { device }) : t('my-day.elsewhere.lead', { device })}</p>
-            {confirm ? (
-                <div role="group" aria-labelledby={questionId} className="flex flex-col gap-3 rounded-md border border-line-strong bg-surface px-4 py-4">
+        <>
+            {!confirm && (
+                <button ref={trigger} type="button" className="btn btn-secondary w-full bg-surface sm:w-auto" onClick={() => setConfirm(true)}>
+                    <ArrowsLeftRight weight="bold" size={18} aria-hidden />
+                    {t('my-day.elsewhere.move')}
+                </button>
+            )}
+            <p className="m-0 basis-full text-sm">{status === 'prompted' ? t('my-day.elsewhere.prompted', { device }) : t('my-day.elsewhere.lead', { device })}</p>
+            {confirm && (
+                <div role="group" aria-labelledby={questionId} className="flex basis-full flex-col gap-3 rounded-md border border-line-strong bg-surface px-4 py-4">
                     <p id={questionId} ref={questionRef} tabIndex={-1} className="m-0 font-semibold">
                         {t('my-day.elsewhere.confirm', { device })}
                     </p>
@@ -284,13 +322,8 @@ function MoveHere({ hostname, status }: { hostname: string | null; status: strin
                     </div>
                     {(form.errors as Record<string, string>).clock && <Notice tone="danger">{errorText(t, (form.errors as Record<string, string>).clock, { device })}</Notice>}
                 </div>
-            ) : (
-                <button ref={trigger} type="button" className="btn btn-secondary self-start bg-surface" onClick={() => setConfirm(true)}>
-                    <ArrowsLeftRight weight="bold" size={18} aria-hidden />
-                    {t('my-day.elsewhere.move')}
-                </button>
             )}
-        </div>
+        </>
     );
 }
 
@@ -299,7 +332,7 @@ function TimerReminder() {
     const t = useT();
 
     return (
-        <Notice className="mt-5 max-w-[64ch] border border-line-strong bg-surface">
+        <Notice className="max-w-[64ch]">
             <p className="m-0">{t('my-day.wfh.timer_missing')}</p>
             <Link href={route('projects.mine')} className="link mt-1 inline-flex min-h-11 items-center font-semibold">
                 {t('my-day.wfh.open_tasks')}
@@ -314,8 +347,8 @@ function ResumeAction({ until }: { until: string | null }) {
     const form = useForm({});
 
     return (
-        <div className="mt-5 flex flex-col gap-2">
-            <button type="button" className="btn btn-primary self-start" disabled={form.processing} onClick={() => form.post(route('web-clock.resume'), visit)}>
+        <div className="flex w-full flex-col items-stretch gap-1.5 sm:w-auto sm:items-end">
+            <button type="button" className="btn btn-primary" disabled={form.processing} onClick={() => form.post(route('web-clock.resume'), visit)}>
                 {form.processing ? t('my-day.saving') : t('my-day.resume.button')}
             </button>
             {until && <p className="num m-0 text-sm">{t('my-day.resume.until', { time: formatTime(until, locale) })}</p>}
@@ -336,7 +369,7 @@ function ClockOutAction({ overtime, reason }: { overtime: boolean; reason: strin
 
     if (overtime && step === 'report') {
         return (
-            <form onSubmit={submit} className="mt-5 flex max-w-[560px] flex-col gap-3">
+            <form onSubmit={submit} className="flex max-w-[560px] basis-full flex-col gap-3">
                 {reason && <p className="m-0 border-l-2 border-line-strong pl-3 text-sm text-muted">{t('my-day.report.your_reason', { reason })}</p>}
                 <TextAreaField
                     autoFocus
@@ -361,8 +394,8 @@ function ClockOutAction({ overtime, reason }: { overtime: boolean; reason: strin
     }
 
     return (
-        <div className="mt-5 flex flex-col gap-2">
-            <button ref={trigger} type="button" className="btn btn-secondary self-start bg-surface" disabled={form.processing} onClick={() => (overtime ? setStep('report') : submit())}>
+        <div className="flex w-full flex-col items-stretch gap-1.5 sm:w-auto sm:items-end">
+            <button ref={trigger} type="button" className="btn btn-secondary bg-surface" disabled={form.processing} onClick={() => (overtime ? setStep('report') : submit())}>
                 <SignOut weight="bold" size={18} aria-hidden />
                 {form.processing ? t('my-day.saving') : t('my-day.clock_out.button')}
             </button>
@@ -379,7 +412,7 @@ function WebNotes({ rules, permission, onEnableReminders }: { rules: Summary['ru
     const t = useT();
 
     return (
-        <div className="mt-5 flex flex-col gap-2 border-t border-[color-mix(in_srgb,var(--eye-brow)_25%,transparent)] pt-4 text-sm">
+        <div className="flex flex-col gap-2 text-sm">
             {permission === 'default' && (
                 <button type="button" className="btn btn-secondary btn-sm min-h-11 self-start" onClick={onEnableReminders}>
                     <Bell weight="bold" size={16} aria-hidden />

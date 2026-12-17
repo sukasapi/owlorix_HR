@@ -18,7 +18,7 @@ function AskCard({ labelledBy, eyesTime, title, children }: { labelledBy: string
     const eyes = useEyesMotion('attention');
 
     return (
-        <section aria-labelledby={labelledBy} className="overflow-hidden rounded-[var(--r-brow)] border border-line bg-surface">
+        <section aria-labelledby={labelledBy} className="overflow-hidden rounded-[var(--r-brow)] border border-gold bg-surface">
             <div className="bg-panel px-5 pt-5 pb-4 sm:px-7">
                 <div className="flex items-start justify-between gap-3">
                     <span ref={eyes} className="inline-block origin-center">

@@ -1,4 +1,5 @@
 import { Avatar } from '@/components/ui/Avatar';
+import { Card, CardBody } from '@/components/ui/Card';
 import { Dialog } from '@/components/ui/Dialog';
 import { SelectField, TextAreaField } from '@/components/ui/Field';
 import { Notice } from '@/components/ui/Notice';
@@ -20,23 +21,18 @@ function useSince() {
     return (iso: string) => (studioDay(new Date(iso)) === studioDay(new Date()) ? formatTime(iso, locale) : formatDateTime(iso, locale));
 }
 
-/** Colleagues waiting for someone. Gold frame: the one part of this page that needs the viewer (DESIGN.md). */
+/** Colleagues waiting for someone. Gold head: the part of this page that needs the viewer (DESIGN.md). */
 export function AskingList({ rows }: { rows: HelpRow[] }) {
     const t = useT();
-    const headingId = useId();
 
     return (
-        <section aria-labelledby={headingId}>
-            <h2 id={headingId} className="h2 flex items-center gap-2.5">
-                {t('studio.help.asking_heading')}
-                <span className="chip chip-pending num">{rows.length}</span>
-            </h2>
-            <ul className="m-0 mt-3 grid list-none gap-3 p-0 lg:grid-cols-2">
+        <Card title={t('studio.help.asking_heading')} count={rows.length} tone="need">
+            <ul className="card-rows">
                 {rows.map((row) => (
                     <Asking key={row.id} row={row} />
                 ))}
             </ul>
-        </section>
+        </Card>
     );
 }
 
@@ -46,7 +42,7 @@ function Asking({ row }: { row: HelpRow }) {
     const take = useSend();
 
     return (
-        <li className="flex min-w-0 flex-col gap-3 rounded-md border-2 border-gold bg-surface px-4 py-3.5 sm:flex-row sm:items-center">
+        <li className="card-row flex min-w-0 flex-col gap-3 sm:flex-row sm:items-center">
             <div className="flex min-w-0 flex-1 items-start gap-3">
                 <Avatar initials={row.person.initials} photoUrl={row.person.photo_url} className="h-10 w-10" />
                 <div className="min-w-0 flex-1">
@@ -81,33 +77,27 @@ function Asking({ row }: { row: HelpRow }) {
 /** The person's own request, and the ones they took on. */
 export function MyHelp({ own, helping }: { own: HelpRow | null; helping: HelpRow[] }) {
     const t = useT();
-    const ownId = useId();
-    const helpingId = useId();
 
     return (
         <>
             {own && (
-                <section aria-labelledby={ownId}>
-                    <h2 id={ownId} className="h2">
-                        {t('studio.help.own_heading')}
-                    </h2>
-                    <p className={`chip mt-2 mb-0 whitespace-normal ${own.status === 'open' ? 'chip-pending' : 'chip-info'}`}>
+                <Card title={t('studio.help.own_heading')}>
+                    <CardBody>
+                    <p className={`chip m-0 whitespace-normal ${own.status === 'open' ? 'chip-pending' : 'chip-info'}`}>
                         {own.status === 'open' ? <HourglassMedium weight="bold" size={15} aria-hidden className="flex-none" /> : <HandHeart weight="bold" size={15} aria-hidden className="flex-none" />}
                         {own.status === 'open' ? t('studio.help.own_waiting') : t('studio.help.own_taken', { name: own.taken_by?.name ?? '' })}
                     </p>
                     <p className="m-0 mt-2 break-words">{own.body}</p>
                     <TaskLine task={own.task} />
                     <CloseButton id={own.id} label={t(own.status === 'open' ? 'studio.help.own_close' : 'studio.help.own_done')} />
-                </section>
+                    </CardBody>
+                </Card>
             )}
             {helping.length > 0 && (
-                <section aria-labelledby={helpingId}>
-                    <h2 id={helpingId} className="h2">
-                        {t('studio.help.helping_heading')}
-                    </h2>
-                    <ul className="rows m-0 list-none p-0">
+                <Card title={t('studio.help.helping_heading')} count={helping.length}>
+                    <ul className="card-rows">
                         {helping.map((row) => (
-                            <li key={row.id} className="py-2.5">
+                            <li key={row.id} className="card-row">
                                 <p className="m-0 break-words">
                                     <span className="font-semibold">{row.person.name}</span>: {row.body}
                                 </p>
@@ -116,7 +106,7 @@ export function MyHelp({ own, helping }: { own: HelpRow | null; helping: HelpRow
                             </li>
                         ))}
                     </ul>
-                </section>
+                </Card>
             )}
         </>
     );

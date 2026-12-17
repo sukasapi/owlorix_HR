@@ -1,3 +1,4 @@
+import { Card } from '@/components/ui/Card';
 import { formatMinutes, formatShortDate } from '@/lib/format';
 import { useLocale, useT } from '@/lib/i18n';
 import type { WeekTargetData } from '@/types';
@@ -57,7 +58,7 @@ export function WeekTargetBar({ week, className = '' }: { week: WeekTargetData; 
     );
 }
 
-/** Hari ini: the week so far, what is left, and how the target was set. */
+/** Hari ini: the week so far, what is left, and how the target was set, as one card. */
 export function WeekTargetCard({ week }: { week: WeekTargetData }) {
     const t = useT();
     const locale = useLocale();
@@ -71,28 +72,20 @@ export function WeekTargetCard({ week }: { week: WeekTargetData }) {
               });
 
     return (
-        <>
-            <div>
-                <h2 id="week-target" className="h2">
-                    {t('week-target.heading')}
-                </h2>
-                <p className="num m-0 text-sm text-muted">
-                    {t('week-target.range', { from: formatShortDate(week.week_start, locale), to: formatShortDate(week.week_end, locale) })}
-                </p>
-            </div>
+        <Card title={t('week-target.heading')} titleId="week-target" aside={<span className="num text-sm text-muted">{t('week-target.range', { from: formatShortDate(week.week_start, locale), to: formatShortDate(week.week_end, locale) })}</span>}>
             {week.target_minutes === 0 ? (
-                <p className="m-0">{t('week-target.none')}</p>
+                <p className="card-body m-0">{t('week-target.none')}</p>
             ) : (
-                <>
-                    <p className="num m-0 font-semibold">{text}</p>
+                <div className="card-body flex flex-col gap-2.5">
+                    <p className="num m-0 text-[19px] leading-snug font-bold text-heading">{text}</p>
                     <WeekTargetBar week={week} />
                     <p className="num m-0">
                         {week.short_minutes === 0 ? t('week-target.done') : t('week-target.short', { duration: formatMinutes(week.short_minutes, locale) })}
                     </p>
                     <p className="m-0 text-sm text-muted">{basis}</p>
-                </>
+                </div>
             )}
-            <p className="m-0 text-[13px] text-muted">{t('week-target.note')}</p>
-        </>
+            <p className="card-foot m-0">{t('week-target.note')}</p>
+        </Card>
     );
 }

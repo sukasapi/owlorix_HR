@@ -1,6 +1,6 @@
 export default {
     title: 'Team work log',
-    lead: 'Work log entries of the people on your team. Read only: each person edits their own log in Work log.',
+    lead: 'Work log entries of the people on your team, read only.',
     filters: {
         label: 'Filter work log',
         person: 'Person',

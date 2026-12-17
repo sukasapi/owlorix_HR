@@ -59,11 +59,7 @@ export default function TeamIdle({ filters, today, people, groups }: Props) {
     };
 
     return (
-        <AppShell title={t('team-idle.title')}>
-            <header className="mb-6">
-                <h1 className="h1">{t('team-idle.title')}</h1>
-                <p className="m-0 mt-1.5 max-w-[72ch] text-muted">{t('team-idle.lead')}</p>
-            </header>
+        <AppShell title={t('team-idle.title')} header={{ title: t('team-idle.title'), line: <p className="m-0 max-w-[72ch]">{t('team-idle.lead')}</p> }}>
 
             {people.length === 0 ? (
                 <div className="card px-5 py-6 sm:px-6">

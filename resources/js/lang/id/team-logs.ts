@@ -1,6 +1,6 @@
 export default {
     title: 'Log kerja tim',
-    lead: 'Catatan kerja orang di timmu. Halaman ini hanya untuk dibaca: setiap orang mengubah lognya sendiri di Log kerja.',
+    lead: 'Catatan kerja orang di timmu, hanya untuk dibaca.',
     filters: {
         label: 'Saring log kerja',
         person: 'Orang',

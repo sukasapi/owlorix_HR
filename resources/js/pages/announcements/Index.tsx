@@ -1,9 +1,10 @@
+import { Card, CardBody } from '@/components/ui/Card';
 import AppShell from '@/layouts/AppShell';
 import { useT } from '@/lib/i18n';
 import type { SharedProps } from '@/types';
 import { Link, usePage } from '@inertiajs/react';
 import { CaretLeft, CaretRight, CheckCircle, PencilSimple, Plus } from '@phosphor-icons/react';
-import { useState } from 'react';
+import { type ReactNode, useState } from 'react';
 import { AnnouncementDialog } from './AnnouncementDialog';
 import { Body, ImportantChip, Meta, ReadButton, focusFirst, usePublished } from './Parts';
 import { ReadersDialog } from './ReadersDialog';
@@ -23,8 +24,9 @@ const CURRENT_ID = 'pengumuman-berlaku';
 const PAST_ID = 'pengumuman-lewat';
 
 /**
- * Pengumuman (docs/23). Focal point: the important ones this person still has to read, in the gold frame that means
- * "needs you" (DESIGN.md). The rest are plain rows, and the ones that are over stay folded at the bottom.
+ * Pengumuman (docs/23, docs/desainUI_v3). Focal point: the important ones this person still has to read, in the gold
+ * card that means "needs you" (DESIGN.md). The rest sit in a plain card, and the ones that are over stay folded in the
+ * last card. Who wrote one and when sits in its own column on a wide screen, under the title on a phone.
  */
 export default function AnnouncementsIndex() {
     const t = useT();
@@ -40,63 +42,61 @@ export default function AnnouncementsIndex() {
     const emptyText = waiting.length > 0 ? 'none_left' : can_manage ? 'empty_writer' : 'empty';
 
     return (
-        <AppShell title={t('announcements.title')}>
-            <div className="flex flex-col gap-8">
-                <header className="flex flex-wrap items-start justify-between gap-x-6 gap-y-4">
-                    <div className="min-w-0">
-                        <h1 className="h1">{t('announcements.title')}</h1>
-                        <p className="m-0 mt-1 text-muted">{t('announcements.lead')}</p>
-                    </div>
-                    {can_manage && (
-                        <button type="button" className="btn btn-primary w-full sm:w-auto" onClick={() => setEditing('new')}>
-                            <Plus weight="bold" size={18} aria-hidden />
-                            {t('announcements.write')}
-                        </button>
-                    )}
-                </header>
-
+        <AppShell
+            title={t('announcements.title')}
+            header={{
+                title: t('announcements.title'),
+                line: (
+                    <p className="num m-0">
+                        {waiting.length > 0 && <strong>{t('announcements.line.waiting', { count: waiting.length })} </strong>}
+                        {t('announcements.line.current', { count: others.length })}
+                    </p>
+                ),
+                // Secondary: on this page the one primary button is Sudah saya baca
+                actions: can_manage && (
+                    <button type="button" className="btn btn-secondary w-full sm:w-auto" onClick={() => setEditing('new')}>
+                        <Plus weight="bold" size={18} aria-hidden />
+                        {t('announcements.write')}
+                    </button>
+                ),
+            }}
+        >
+            <div className="flex flex-col gap-3 sm:gap-4">
                 {waiting.length > 0 && (
-                    <section aria-labelledby={WAITING_ID}>
-                        <h2 id={WAITING_ID} tabIndex={-1} className="h2 flex items-center gap-2.5">
-                            {t('announcements.waiting_heading')}
-                            <span className="chip chip-pending num">{waiting.length}</span>
-                        </h2>
-                        <ul className="m-0 mt-3 flex list-none flex-col gap-4 p-0">
-                            {waiting.map((item) => (
-                                <li key={item.id} id={`pengumuman-${item.id}`} className="scroll-mt-20 rounded-md border-2 border-gold bg-surface px-4 py-4 sm:px-5">
-                                    <Head item={item} />
+                    <Card title={t('announcements.waiting_heading')} titleId={WAITING_ID} titleFocusable count={waiting.length} tone="need">
+                        <ul className="card-rows">
+                            {waiting.map((item, index) => (
+                                <Item key={item.id} item={item}>
                                     <div className="mt-2.5 mb-4">
                                         <Body text={item.body} />
                                     </div>
                                     <div className="flex flex-wrap items-start gap-2.5">
-                                        <ReadButton item={item} onRead={() => focusFirst(WAITING_ID, CURRENT_ID)} />
+                                        <ReadButton item={item} look={index === 0 ? 'primary' : 'secondary'} onRead={() => focusFirst(WAITING_ID, CURRENT_ID)} />
                                         <Tools item={item} {...tools} />
                                     </div>
-                                </li>
+                                </Item>
                             ))}
                         </ul>
-                    </section>
+                    </Card>
                 )}
 
-                <section aria-labelledby={CURRENT_ID}>
-                    <h2 id={CURRENT_ID} tabIndex={-1} className="h2">
-                        {t('announcements.current_heading')}
-                    </h2>
+                <Card title={t('announcements.current_heading')} titleId={CURRENT_ID} titleFocusable count={others.length}>
                     {others.length === 0 ? (
-                        <p className="m-0 mt-1.5 max-w-[60ch] text-muted">{t(`announcements.${emptyText}`)}</p>
+                        <CardBody>
+                            <p className="m-0 max-w-[60ch] text-muted">{t(`announcements.${emptyText}`)}</p>
+                        </CardBody>
                     ) : (
-                        <ul className="rows m-0 mt-1 list-none p-0">
+                        <ul className="card-rows">
                             {others.map((item) => (
-                                <li key={item.id} id={`pengumuman-${item.id}`} className="scroll-mt-20 py-4">
-                                    <Head item={item} />
+                                <Item key={item.id} item={item}>
                                     <div className="mt-2.5">
                                         <Details item={item} tools={tools} />
                                     </div>
-                                </li>
+                                </Item>
                             ))}
                         </ul>
                     )}
-                </section>
+                </Card>
 
                 {past.data.length > 0 && <Past page={past} tools={tools} />}
             </div>
@@ -107,15 +107,22 @@ export default function AnnouncementsIndex() {
     );
 }
 
-function Head({ item }: { item: Announcement }) {
+/**
+ * One announcement row: the title, then its text and buttons below it. The facts (who, when, until when) go under the
+ * title on a phone and into a right-hand column from a medium screen up.
+ */
+function Item({ item, children }: { item: Announcement; children: ReactNode }) {
     return (
-        <>
-            <h3 className="m-0 flex flex-wrap items-baseline gap-x-2.5 gap-y-1 text-[17px] leading-snug font-bold text-heading">
+        <li id={`pengumuman-${item.id}`} className="card-row grid scroll-mt-20 md:grid-cols-[minmax(0,1fr)_200px] md:gap-x-8">
+            <h3 className="m-0 flex flex-wrap items-baseline gap-x-2.5 gap-y-1 text-[17px] leading-snug font-bold text-heading md:col-start-1 md:row-start-1">
                 <span className="min-w-0 break-words">{item.title}</span>
                 {item.important && <ImportantChip />}
             </h3>
-            <Meta item={item} />
-        </>
+            <div className="md:col-start-2 md:row-span-2 md:row-start-1 md:pt-0.5">
+                <Meta item={item} stacked />
+            </div>
+            <div className="min-w-0 md:col-start-1 md:row-start-2">{children}</div>
+        </li>
     );
 }
 
@@ -175,15 +182,12 @@ function Past({ page, tools }: { page: PastPage; tools: ToolsProps }) {
     const t = useT();
 
     return (
-        <section aria-labelledby={PAST_ID}>
-            <h2 id={PAST_ID} className="h2">
-                {t('announcements.past_heading')}
-            </h2>
-            <ul className="rows m-0 mt-1 list-none p-0">
+        <Card title={t('announcements.past_heading')} titleId={PAST_ID}>
+            <ul className="card-rows">
                 {page.data.map((item) => (
                     <li key={item.id}>
                         <details className="group">
-                            <summary className="flex min-h-11 cursor-pointer list-none items-start gap-2.5 py-3 [&::-webkit-details-marker]:hidden">
+                            <summary className="card-row flex min-h-11 cursor-pointer list-none items-start gap-2.5 hover:bg-band focus-visible:outline-offset-[-2px] [&::-webkit-details-marker]:hidden">
                                 <CaretRight weight="bold" size={16} aria-hidden className="mt-1 flex-none text-muted group-open:rotate-90" />
                                 <span className="min-w-0">
                                     <span className="flex flex-wrap items-baseline gap-x-2.5">
@@ -193,7 +197,7 @@ function Past({ page, tools }: { page: PastPage; tools: ToolsProps }) {
                                     <Meta item={item} showUntil={false} />
                                 </span>
                             </summary>
-                            <div className="pb-4 pl-[26px]">
+                            <div className="px-4 pb-4 pl-[42px] sm:px-5 sm:pl-[46px]">
                                 <Details item={item} tools={tools} />
                             </div>
                         </details>
@@ -201,13 +205,13 @@ function Past({ page, tools }: { page: PastPage; tools: ToolsProps }) {
                 ))}
             </ul>
             {page.last_page > 1 && (
-                <nav aria-label={t('announcements.pagination.label')} className="mt-3 flex items-center justify-between gap-3">
+                <nav aria-label={t('announcements.pagination.label')} className="card-foot flex items-center justify-between gap-3">
                     <PageLink href={page.prev_page_url} direction="previous" />
                     <span className="num text-sm text-muted">{t('announcements.pagination.page', { current: page.current_page, last: page.last_page })}</span>
                     <PageLink href={page.next_page_url} direction="next" />
                 </nav>
             )}
-        </section>
+        </Card>
     );
 }
 

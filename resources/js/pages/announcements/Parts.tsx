@@ -50,8 +50,11 @@ export function usePublished() {
     };
 }
 
-/** Who wrote it and when, with the last day while it is current. */
-export function Meta({ item, showUntil = true }: { item: Announcement; showUntil?: boolean }) {
+/**
+ * Who wrote it and when, with the last day while it is current: each fact on its own, never joined by dots. `stacked`
+ * puts them under each other from a medium screen up, for the right-hand column of the Pengumuman page.
+ */
+export function Meta({ item, showUntil = true, stacked = false }: { item: Announcement; showUntil?: boolean; stacked?: boolean }) {
     const t = useT();
     const locale = useLocale();
     const published = usePublished();
@@ -62,11 +65,18 @@ export function Meta({ item, showUntil = true }: { item: Announcement; showUntil
         showUntil && item.expires_on && t('announcements.until', { date: formatShortDate(item.expires_on, locale) }),
     ].filter(Boolean);
 
-    return <span className="num mt-0.5 block text-sm text-muted">{parts.join(' · ')}</span>;
+    return (
+        <span className={`num mt-0.5 flex flex-wrap gap-x-4 gap-y-0.5 text-sm text-muted ${stacked ? 'md:mt-0 md:flex-col md:gap-1' : ''}`}>
+            {parts.map((part) => (
+                <span key={String(part)}>{part}</span>
+            ))}
+        </span>
+    );
 }
 
 /** "Sudah saya baca". The button goes away once it worked, so the caller says where focus goes. */
-export function ReadButton({ item, onRead }: { item: Announcement; onRead: () => void }) {
+/** `secondary` where the screen already has its one primary button (DESIGN.md), such as a second one waiting. */
+export function ReadButton({ item, onRead, look = 'primary' }: { item: Announcement; onRead: () => void; look?: 'primary' | 'secondary' }) {
     const t = useT();
     const mark = useSend();
 
@@ -74,7 +84,7 @@ export function ReadButton({ item, onRead }: { item: Announcement; onRead: () =>
         <div className="flex flex-col items-start gap-1.5">
             <button
                 type="button"
-                className="btn btn-primary"
+                className={`btn ${look === 'primary' ? 'btn-primary' : 'btn-secondary'}`}
                 disabled={mark.busy}
                 aria-label={t('announcements.read_label', { title: item.title })}
                 onClick={() => mark.send('post', route('announcements.read', item.id), { revision: item.revision }, onRead)}

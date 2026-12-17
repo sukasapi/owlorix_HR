@@ -3,6 +3,7 @@ import { useLocale, useT } from '@/lib/i18n';
 import type { SharedProps } from '@/types';
 import { Link, usePage } from '@inertiajs/react';
 import { WarningCircle } from '@phosphor-icons/react';
+import { Card, CardBody } from '@/components/ui/Card';
 import { type FormEvent, useEffect, useId, useState } from 'react';
 import { STATUS_ICON } from './StatusLabel';
 import type { StatusKey, StudioPerson } from './types';
@@ -11,19 +12,19 @@ import { useSend } from './useSend';
 const KEYS: StatusKey[] = ['available', 'focus', 'meeting', 'break'];
 const NOTE_MAX = 80;
 
-/** The person's own status, on the one brow-cut panel of this page: it is the part they act on. */
+/** The person's own status: the part of this page they act on. When it ends shows in the head of the card. */
 export function OwnStatus({ me, focusMinutes }: { me: StudioPerson; focusMinutes: number[] }) {
     const t = useT();
-    const headingId = useId();
+    const locale = useLocale();
     const status = me.status;
 
     return (
-        <section className="brow px-5 pt-6 pb-5" aria-labelledby={headingId}>
-            <h2 id={headingId} className="h2">
-                {me.group === 'in' ? t('studio.mine.heading') : t(`studio.mine.out_heading.${me.group}`)}
-            </h2>
-            {status ? <Choices status={status} focusMinutes={focusMinutes} /> : <NotIn />}
-        </section>
+        <Card
+            title={me.group === 'in' ? t('studio.mine.heading') : t(`studio.mine.out_heading.${me.group}`)}
+            aside={status?.until_at ? <span className="num text-sm text-muted">{t('studio.status.until', { time: formatTime(status.until_at, locale) })}</span> : undefined}
+        >
+            <CardBody>{status ? <Choices status={status} focusMinutes={focusMinutes} /> : <NotIn />}</CardBody>
+        </Card>
     );
 }
 
@@ -33,7 +34,7 @@ function NotIn() {
 
     return (
         <>
-            <p className="m-0 mt-1.5 text-sm">{t('studio.mine.out_body')}</p>
+            <p className="m-0 text-sm">{t('studio.mine.out_body')}</p>
             {canClockIn && (
                 <Link href={route('my-day')} className="btn btn-secondary mt-4">
                     {t('studio.mine.open_my_day')}
@@ -52,7 +53,7 @@ function Choices({ status, focusMinutes }: { status: NonNullable<StudioPerson['s
 
     return (
         <>
-            <div className="mt-3.5 grid grid-cols-2 gap-2" role="group" aria-label={t('studio.mine.heading')}>
+            <div className="grid grid-cols-2 gap-2" role="group" aria-label={t('studio.mine.heading')}>
                 {KEYS.map((key) => {
                     const StatusIcon = STATUS_ICON[key];
                     const chosen = status.key === key;
@@ -71,10 +72,6 @@ function Choices({ status, focusMinutes }: { status: NonNullable<StudioPerson['s
                     );
                 })}
             </div>
-            <p className="num m-0 mt-2.5 text-sm">
-                {t(`studio.mine.hint.${status.key}`)}
-                {status.until_at && ` ${t('studio.mine.until', { time: formatTime(status.until_at, locale) })}`}
-            </p>
             {choice.error && <ErrorText>{choice.error}</ErrorText>}
 
             {status.key === 'focus' && (

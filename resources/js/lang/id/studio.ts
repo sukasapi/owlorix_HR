@@ -22,13 +22,6 @@ export default {
     },
     mine: {
         heading: 'Statusmu',
-        hint: {
-            available: 'Artinya: boleh dihubungi kapan saja.',
-            focus: 'Artinya: hubungi hanya kalau mendesak.',
-            meeting: 'Artinya: sedang bicara dengan orang lain.',
-            break: 'Artinya: sebentar lagi kembali. Jam kerjamu tidak berubah.',
-        },
-        until: 'Kembali ke Tersedia pukul :time.',
         focus_length: 'Lama fokus',
         focus_change: 'Ubah lamanya',
         focus_option: ':length dari sekarang',
@@ -85,12 +78,12 @@ export default {
         less: 'Tampilkan lebih sedikit',
     },
     people: {
+        columns: { person: 'Orang', status: 'Status', place: 'Tempat' },
         at_work: 'Sedang bekerja',
         out: 'Sudah pulang',
         not_in: 'Belum masuk',
         away: 'Tidak masuk',
         off: 'Libur',
-        others: 'Yang lain hari ini',
         you: 'kamu',
         in_studio: 'Di studio',
         remote: 'Jarak jauh',

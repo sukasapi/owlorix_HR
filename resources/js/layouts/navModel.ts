@@ -8,9 +8,23 @@ export function isCurrent(url: string, href: string) {
     return href === '/' ? path === '/' : path === href || path.startsWith(`${href}/`);
 }
 
-/** An item is open when its own page or one of its tabs is open. */
-export function itemIsCurrent(url: string, item: NavItem) {
-    return item.children?.length ? item.children.some((child) => isCurrent(url, child.href)) || isCurrent(url, item.href) : isCurrent(url, item.href);
+/** How closely an item's own page or one of its tabs matches the address: the longest matching address, 0 for none. */
+function matchLength(url: string, item: NavItem): number {
+    const hrefs = [item.href, ...(item.children ?? []).map((child) => child.href)];
+    return Math.max(0, ...hrefs.filter((href) => isCurrent(url, href)).map((href) => href.length));
+}
+
+/**
+ * The one menu item of the open page: the item whose page or tab matches the address most closely. Without this
+ * "/cuti/persetujuan" lit both "Cuti & izin" (at "/cuti") and Persetujuan (whose tab it is).
+ */
+export function currentItemKey(groups: NavGroup[], url: string): string | null {
+    let best: { key: string; length: number } | null = null;
+    for (const item of groups.flatMap((group) => group.items)) {
+        const length = matchLength(url, item);
+        if (length > 0 && (best === null || length > best.length)) best = { key: item.key, length };
+    }
+    return best?.key ?? null;
 }
 
 /** Keys whose badge counts toward an item: its tabs, or the item itself. */

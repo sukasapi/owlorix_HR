@@ -74,41 +74,35 @@ export default function TeamToday({ scope, board, location_reviews }: TeamTodayP
     const showTeam = teamId === 'all' && board.teams.length > 1;
 
     return (
-        <AppShell title={t('team-today.title')}>
+        <AppShell
+            title={t('team-today.title')}
+            header={{
+                title: t('team-today.title'),
+                line: canHavePeople && (
+                    <p className="num m-0 flex items-center gap-1.5">
+                        <ArrowsClockwise weight="bold" size={16} aria-hidden />
+                        {t('team-today.updated', { time: formatTime(board.generated_at, locale) })}
+                    </p>
+                ),
+                actions: canHavePeople && board.teams.length > 1 && (
+                    <label className="flex w-full items-center gap-2 sm:w-auto">
+                        <span className="text-sm font-semibold">{t('team-today.team')}</span>
+                        <select className="input w-full sm:w-auto" value={teamId} onChange={(e) => setTeamId(e.target.value === 'all' ? 'all' : Number(e.target.value))}>
+                            <option value="all">{t('team-today.all_teams')}</option>
+                            {board.teams.map((team) => (
+                                <option key={team.id} value={team.id}>
+                                    {team.name}
+                                </option>
+                            ))}
+                        </select>
+                    </label>
+                ),
+            }}
+        >
             <div className="flex flex-col gap-6">
-                <header className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
-                    <h1 className="h1">{t('team-today.title')}</h1>
-                    {canHavePeople && (
-                        <div className="flex w-full flex-wrap items-center gap-x-5 gap-y-2 sm:w-auto">
-                            {board.teams.length > 1 && (
-                                <label className="flex w-full items-center gap-2 sm:w-auto">
-                                    <span className="text-sm font-semibold">{t('team-today.team')}</span>
-                                    <select
-                                        className="input w-full sm:w-auto"
-                                        value={teamId}
-                                        onChange={(e) => setTeamId(e.target.value === 'all' ? 'all' : Number(e.target.value))}
-                                    >
-                                        <option value="all">{t('team-today.all_teams')}</option>
-                                        {board.teams.map((team) => (
-                                            <option key={team.id} value={team.id}>
-                                                {team.name}
-                                            </option>
-                                        ))}
-                                    </select>
-                                </label>
-                            )}
-                            <p className="num m-0 flex items-center gap-1.5 text-sm text-muted">
-                                <ArrowsClockwise weight="bold" size={16} aria-hidden />
-                                {t('team-today.updated', {
-                                    time: formatTime(board.generated_at, locale),
-                                })}
-                            </p>
-                        </div>
-                    )}
-                </header>
 
                 {reviews.length > 0 && (
-                    <a href="#tempat-kerja" className="link num -mt-3 inline-flex min-h-11 items-center self-start font-semibold">
+                    <a href="#tempat-kerja" className="link num inline-flex min-h-11 items-center self-start font-semibold">
                         {t(reviews.length === 1 ? 'team-today.location.waiting_one' : 'team-today.location.waiting_other', { count: reviews.length })}
                     </a>
                 )}

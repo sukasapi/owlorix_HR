@@ -1,3 +1,4 @@
+import { Card } from '@/components/ui/Card';
 import { Dialog } from '@/components/ui/Dialog';
 import { TextAreaField, TextField } from '@/components/ui/Field';
 import { Notice } from '@/components/ui/Notice';
@@ -39,18 +40,14 @@ export function NeedsYou({
     const count = reports.length + claims.length + questions.length + (approvals > 0 ? 1 : 0) + (tasks > 0 ? 1 : 0) + (announcements > 0 ? 1 : 0);
 
     return (
-        <section className="card px-5 pt-4 pb-1.5 sm:px-6" aria-labelledby="needs-you">
-            <h2 id="needs-you" className="h2 flex items-center gap-2">
-                {t('my-day.needs.heading')}
-                {count > 0 && <span className="num font-medium text-muted">{count}</span>}
-            </h2>
+        <Card title={t('my-day.needs.heading')} titleId="needs-you" count={count > 0 ? count : undefined} tone={count > 0 ? 'need' : 'plain'}>
             {count === 0 ? (
-                <p className="m-0 flex items-start gap-2.5 py-4 text-muted">
+                <p className="card-body m-0 flex items-start gap-2.5 text-muted">
                     <CheckCircle weight="bold" size={18} aria-hidden className="mt-0.5 flex-none text-success" />
                     {t('my-day.needs.empty')}
                 </p>
             ) : (
-                <ul className="rows m-0 mt-1 list-none p-0">
+                <ul className="card-rows">
                     {reports.map((report) => (
                         <ReportItem key={`report-${report.shift_id}`} report={report} canWrite={webEnabled} />
                     ))}
@@ -65,23 +62,20 @@ export function NeedsYou({
                     {tasks > 0 && <LinkItem text={t('my-day.needs.tasks', { count: tasks })} href={route('projects.mine')} />}
                 </ul>
             )}
-            {!webEnabled && reports.length + claims.length > 0 && <p className="m-0 pb-3 text-[13px] text-muted">{t('my-day.follow_ups.desktop_only')}</p>}
-        </section>
+            {!webEnabled && reports.length + claims.length > 0 && <p className="card-foot m-0">{t('my-day.follow_ups.desktop_only')}</p>}
+        </Card>
     );
 }
 
-/** One waiting thing: what it is, the detail, and the one action that answers it. */
+/** One waiting thing: what it is, the detail, and the one action that answers it. The gold head already says it waits. */
 function Row({ title, detail, action, children }: { title: ReactNode; detail?: ReactNode; action?: ReactNode; children?: ReactNode }) {
     return (
-        <li className="flex flex-col gap-2.5 py-3.5">
-            <span className="flex items-start gap-2.5">
-                <WarningCircle weight="bold" size={18} aria-hidden className="mt-0.5 flex-none text-gold-text" />
-                <span className="flex min-w-0 flex-col gap-0.5">
-                    <span className="font-semibold break-words">{title}</span>
-                    {detail && <span className="num text-sm text-muted">{detail}</span>}
-                </span>
+        <li className="card-row flex flex-col items-start gap-2.5 py-3.5">
+            <span className="flex min-w-0 flex-col gap-0.5">
+                <span className="font-semibold break-words">{title}</span>
+                {detail && <span className="num text-sm text-muted">{detail}</span>}
             </span>
-            {action && <span className="pl-7">{action}</span>}
+            {action}
             {children}
         </li>
     );
@@ -192,7 +186,12 @@ function ReportItem({ report, canWrite }: { report: ReportDue; canWrite: boolean
             detail={
                 <>
                     {range} ({formatMinutes(report.overtime_minutes, locale)})
-                    {report.status === 'needs_review' && ` · ${t('my-day.shift_flags.needs_review')}`}
+                    {report.status === 'needs_review' && (
+                        <span className="chip chip-bad mt-1 flex">
+                            <WarningCircle weight="bold" size={15} aria-hidden />
+                            {t('my-day.shift_flags.needs_review')}
+                        </span>
+                    )}
                 </>
             }
             action={

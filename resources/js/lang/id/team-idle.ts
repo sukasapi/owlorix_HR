@@ -1,6 +1,6 @@
 export default {
     title: 'PC diam tim',
-    lead: 'Waktu PC tanpa keyboard atau mouse selama absen masuk, dengan tanda dari orangnya di aplikasi desktop. Tandai sudah dicek, atau minta penjelasan: pertanyaannya muncul di Hari ini orang itu.',
+    lead: 'Waktu PC tanpa keyboard atau mouse selama orang di timmu absen masuk.',
     filters: {
         label: 'Saring PC diam',
         date: 'Tanggal',

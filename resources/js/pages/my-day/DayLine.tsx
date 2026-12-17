@@ -7,8 +7,8 @@ import type { Summary } from './types';
 const HOUR = 3_600_000;
 
 /**
- * Today on one line: work, PC idle (hatched), and the 8-hour mark. A picture of the shift list below it, so it is
- * hidden from screen readers; the list carries the same times as text.
+ * Today on one line inside the clock card: work, PC idle (hatched), and the 8-hour mark. A picture of the facts and
+ * the Shift hari ini card, so it is hidden from screen readers; those carry the same times as text.
  */
 export function DayLine({ summary }: { summary: Summary }) {
     const t = useT();
@@ -36,50 +36,45 @@ export function DayLine({ summary }: { summary: Summary }) {
     const ticks = Array.from({ length: Math.round(span / HOUR / step) + 1 }, (_, i) => from + i * step * HOUR);
 
     return (
-        <section className="mt-10" aria-labelledby="day-line">
-            <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-2">
-                <h2 id="day-line" className="h2">
-                    {t('my-day.day_line.heading')}
-                </h2>
-                <ul className="m-0 flex list-none flex-wrap gap-x-4 gap-y-1 p-0 text-[13px] text-muted" aria-hidden>
-                    <li className="flex items-center gap-1.5">
-                        <span className="inline-block h-2.5 w-4 rounded-[2px] bg-[var(--primary-bg)]" />
-                        {t('my-day.day_line.work')}
-                    </li>
+        <div aria-hidden className="mt-5">
+            <div className="relative h-6 rounded-[5px] border border-edge bg-surface">
+                {work.map(([a, b]) => (
+                    <span key={`w${a}`} className="absolute inset-y-[3px] rounded-[3px] bg-[var(--primary-bg)]" style={{ left: pos(a), width: width(a, b) }} />
+                ))}
+                {idle.map(([a, b]) => (
+                    <span key={`i${a}`} className="day-idle absolute inset-y-[3px] rounded-[3px]" style={{ left: pos(a), width: width(a, b) }} />
+                ))}
+                {mark && <span className="absolute -inset-y-1 w-0.5 bg-heading" style={{ left: pos(mark) }} />}
+            </div>
+            <div className="num relative mt-1.5 h-5 text-[12px] text-muted">
+                {ticks.map((tick, i) => (
+                    <span
+                        key={tick}
+                        className={`absolute ${i % 2 === 1 ? 'hidden sm:inline' : ''}`}
+                        style={i === 0 ? { left: 0 } : i === ticks.length - 1 ? { right: 0 } : { left: pos(tick), transform: 'translateX(-50%)' }}
+                    >
+                        {hour.format(tick)}
+                    </span>
+                ))}
+            </div>
+            <ul className="m-0 mt-1 flex list-none flex-wrap gap-x-4 gap-y-1 p-0 text-[13px] text-muted">
+                <li className="flex items-center gap-1.5">
+                    <span className="inline-block h-2.5 w-4 rounded-[2px] bg-[var(--primary-bg)]" />
+                    {t('my-day.day_line.work')}
+                </li>
+                {idle.length > 0 && (
                     <li className="flex items-center gap-1.5">
                         <span className="day-idle inline-block h-2.5 w-4 rounded-[2px]" />
                         {t('my-day.day_line.idle')}
                     </li>
-                    {mark && (
-                        <li className="flex items-center gap-1.5">
-                            <span className="inline-block h-3 w-0.5 bg-ink" />
-                            {t('my-day.day_line.mark')}
-                        </li>
-                    )}
-                </ul>
-            </div>
-            <div aria-hidden className="mt-4">
-                <div className="relative h-8 rounded-md bg-[color-mix(in_srgb,var(--line)_60%,transparent)]">
-                    {work.map(([a, b]) => (
-                        <span key={`w${a}`} className="absolute inset-y-1.5 rounded-[3px] bg-[var(--primary-bg)]" style={{ left: pos(a), width: width(a, b) }} />
-                    ))}
-                    {idle.map(([a, b]) => (
-                        <span key={`i${a}`} className="day-idle absolute inset-y-1.5 rounded-[3px]" style={{ left: pos(a), width: width(a, b) }} />
-                    ))}
-                    {mark && <span className="absolute -inset-y-1 w-0.5 bg-ink" style={{ left: pos(mark) }} />}
-                </div>
-                <div className="num relative mt-1.5 h-5 text-[12px] text-muted">
-                    {ticks.map((tick, i) => (
-                        <span
-                            key={tick}
-                            className={`absolute ${i % 2 === 1 ? 'hidden sm:inline' : ''}`}
-                            style={i === 0 ? { left: 0 } : i === ticks.length - 1 ? { right: 0 } : { left: pos(tick), transform: 'translateX(-50%)' }}
-                        >
-                            {hour.format(tick)}
-                        </span>
-                    ))}
-                </div>
-            </div>
-        </section>
+                )}
+                {mark && (
+                    <li className="flex items-center gap-1.5">
+                        <span className="inline-block h-3 w-0.5 bg-heading" />
+                        {t('my-day.day_line.mark')}
+                    </li>
+                )}
+            </ul>
+        </div>
     );
 }

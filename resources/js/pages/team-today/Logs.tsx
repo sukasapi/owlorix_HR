@@ -39,11 +39,7 @@ export default function TeamLogs({ filters, today, people, projects, total_minut
     };
 
     return (
-        <AppShell title={t('team-logs.title')}>
-            <header className="mb-6">
-                <h1 className="h1">{t('team-logs.title')}</h1>
-                <p className="m-0 mt-1.5 max-w-[72ch] text-muted">{t('team-logs.lead')}</p>
-            </header>
+        <AppShell title={t('team-logs.title')} header={{ title: t('team-logs.title'), line: <p className="m-0 max-w-[72ch]">{t('team-logs.lead')}</p> }}>
 
             {people.length === 0 ? (
                 <div className="card px-5 py-6 sm:px-6">

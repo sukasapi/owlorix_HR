@@ -10,10 +10,19 @@ import { type ReactNode, useEffect, useId, useRef, useState } from 'react';
 import { CountBadge } from './CountBadge';
 import { InboxButton, useInboxUnread } from './Inbox';
 import { navIcons } from './navIcons';
-import { PINNED_GROUP, badgeCount, currentChild, currentSection, itemIsCurrent } from './navModel';
+import { PINNED_GROUP, badgeCount, currentChild, currentItemKey, currentSection } from './navModel';
+
+/** The white strip at the top of a page (docs/desainUI_v3): title, one line, and the page's buttons. */
+export interface PageHeader {
+    title: ReactNode;
+    line?: ReactNode;
+    actions?: ReactNode;
+}
 
 interface Props {
     title: string;
+    /** Pages on the UI v3 layout pass their header here; the others still draw their own title inside the page */
+    header?: PageHeader;
     children: ReactNode;
 }
 
@@ -67,7 +76,7 @@ function useBadges(): Record<string, number> {
  * running task timer and the account (language and theme live there, not on every page). Phones get a slim top bar,
  * a bottom bar with the four most used pages, and a Menu sheet for the rest.
  */
-export default function AppShell({ title, children }: Props) {
+export default function AppShell({ title, header, children }: Props) {
     useThemeSync();
     const { props, url } = usePage<SharedProps>();
     const t = useT();
@@ -93,6 +102,7 @@ export default function AppShell({ title, children }: Props) {
     const pinned = nav.find((group) => group.group === PINNED_GROUP);
     const flat = nav.flatMap((group) => group.items);
     const bottomItems = [...flat].sort((a, b) => bottomRank(a.key) - bottomRank(b.key)).slice(0, 4);
+    const currentKey = currentItemKey(nav, url);
     const menuCount = flat.filter((item) => !bottomItems.includes(item)).reduce((sum, item) => sum + badgeCount(item, badges), 0);
 
     // md+: lock the shell to the viewport so the menu never grows past the screen; only the page column scrolls.
@@ -133,11 +143,11 @@ export default function AppShell({ title, children }: Props) {
                     )}
 
                     <div className={`min-h-0 flex-1 overflow-x-hidden overflow-y-auto overscroll-contain pb-3 ${collapsed ? 'px-2' : 'px-3'}`}>
-                        <NavList groups={mainGroups} url={url} collapsed={collapsed} />
+                        <NavList groups={mainGroups} currentKey={currentKey} collapsed={collapsed} />
                     </div>
 
                     <div className={`flex flex-none flex-col gap-2 border-t border-line py-3 ${collapsed ? 'px-2' : 'px-3'}`}>
-                        {pinned && <NavList groups={[pinned]} url={url} collapsed={collapsed} />}
+                        {pinned && <NavList groups={[pinned]} currentKey={currentKey} collapsed={collapsed} />}
                         {props.auth && <AccountMenu variant={collapsed ? 'rail' : 'sidebar'} />}
                     </div>
                 </aside>
@@ -145,17 +155,33 @@ export default function AppShell({ title, children }: Props) {
                 <div className="flex min-h-dvh min-w-0 flex-col md:h-full md:min-h-0 md:overflow-y-auto">
                     <MobileTopBar title={title} unread={unread} onUnread={setUnread} />
                     {props.auth?.imposter && <ImposterBanner name={props.auth.imposter.actor_name} actingAs={props.auth.user.name} />}
-                    <main id="main" className="flex-1 px-4 pt-5 pb-10 sm:px-6 sm:pt-7 lg:px-10 lg:pt-9">
-                        <div className="w-full max-w-[1280px]">
-                            <SectionHeader groups={nav} url={url} />
-                            {props.flash.status && (
-                                <Notice tone="success" className="mb-5">
-                                    {props.flash.status}
-                                </Notice>
-                            )}
-                            {children}
-                        </div>
-                    </main>
+                    {header ? (
+                        <main id="main" className="flex-1">
+                            <PageTop header={header} groups={nav} url={url} />
+                            <div className="px-3 pt-3 pb-10 sm:px-6 sm:pt-5 lg:px-10">
+                                <div className="w-full max-w-[1280px]">
+                                    {props.flash.status && (
+                                        <Notice tone="success" className="mb-4">
+                                            {props.flash.status}
+                                        </Notice>
+                                    )}
+                                    {children}
+                                </div>
+                            </div>
+                        </main>
+                    ) : (
+                        <main id="main" className="flex-1 px-4 pt-5 pb-10 sm:px-6 sm:pt-7 lg:px-10 lg:pt-9">
+                            <div className="w-full max-w-[1280px]">
+                                <SectionHeader groups={nav} url={url} />
+                                {props.flash.status && (
+                                    <Notice tone="success" className="mb-5">
+                                        {props.flash.status}
+                                    </Notice>
+                                )}
+                                {children}
+                            </div>
+                        </main>
+                    )}
                     <AppFooter />
                 </div>
             </div>
@@ -165,7 +191,7 @@ export default function AppShell({ title, children }: Props) {
                     <ul className="m-0 grid list-none grid-cols-5 p-0">
                         {bottomItems.map((item) => {
                             const Icon = navIcons[item.key];
-                            const current = itemIsCurrent(url, item);
+                            const current = item.key === currentKey;
                             return (
                                 <li key={item.key}>
                                     <Link
@@ -201,7 +227,7 @@ export default function AppShell({ title, children }: Props) {
                 </nav>
             )}
 
-            {menuOpen && <MobileMenu groups={nav} url={url} onClose={() => setMenuOpen(false)} />}
+            {menuOpen && <MobileMenu groups={nav} currentKey={currentKey} onClose={() => setMenuOpen(false)} />}
         </>
     );
 }
@@ -220,7 +246,7 @@ function BrandLink({ collapsed }: { collapsed?: boolean }) {
     return (
         <Link href={route('my-day')} className={`flex min-w-0 items-center gap-2.5 rounded-sm py-1 ${collapsed ? 'p-1' : 'px-1.5'}`} aria-label={collapsed ? brand.name : undefined}>
             <BrandLogo brand={brand} size={34} />
-            {!collapsed && <span className="truncate font-display text-[18px] font-[750] tracking-[-0.01em] text-heading">{brand.name}</span>}
+            {!collapsed && <span className="line-clamp-2 font-display text-[17px] leading-tight font-[750] tracking-[-0.01em] break-words text-heading">{brand.name}</span>}
         </Link>
     );
 }
@@ -294,31 +320,48 @@ function TimerChip({ timer }: { timer: TaskTimer }) {
     );
 }
 
-/** Tabs of the open section (Persetujuan, Pantauan), or the way back to the Pengaturan page from one of its pages. */
-function SectionHeader({ groups, url }: { groups: NavGroup[]; url: string }) {
+/** The page title strip: the way back to Pengaturan, the title, one line, the buttons, then the section's tabs. */
+function PageTop({ header, groups, url }: { header: PageHeader; groups: NavGroup[]; url: string }) {
+    const section = currentSection(groups, url);
+    const tabs = section && section.key !== 'settings' && (section.children?.length ?? 0) >= 2;
+
+    return (
+        <div className="page-top px-4 pt-4 sm:px-6 sm:pt-5 lg:px-10">
+            <div className="w-full max-w-[1280px]">
+                {section?.key === 'settings' && <SettingsCrumb href={section.href} className="mb-1" />}
+                <div className={`flex flex-wrap items-start justify-between gap-x-6 gap-y-3 ${tabs ? 'pb-3' : 'pb-4 sm:pb-5'}`}>
+                    <div className="min-w-0">
+                        <h1 className="h1 break-words">{header.title}</h1>
+                        {header.line && <div className="page-line">{header.line}</div>}
+                    </div>
+                    {header.actions && <div className="flex w-full flex-wrap gap-2.5 sm:w-auto [&>*]:max-sm:flex-1">{header.actions}</div>}
+                </div>
+                {tabs && <SectionTabs section={section} url={url} className="tabbar-strip" />}
+            </div>
+        </div>
+    );
+}
+
+function SettingsCrumb({ href, className = '' }: { href: string; className?: string }) {
     const t = useT();
+
+    return (
+        <p className={`m-0 text-sm ${className}`}>
+            <Link href={href} className="link">
+                {t('common.nav.settings')}
+            </Link>
+        </p>
+    );
+}
+
+function SectionTabs({ section, url, className }: { section: NavItem; url: string; className: string }) {
     const badges = useBadges();
     const navLabel = useNavLabel();
-    const section = currentSection(groups, url);
-
-    if (!section?.children) return null;
-
-    if (section.key === 'settings') {
-        return (
-            <p className="m-0 mb-3 text-sm">
-                <Link href={section.href} className="link">
-                    {t('common.nav.settings')}
-                </Link>
-            </p>
-        );
-    }
-
-    if (section.children.length < 2) return null;
     const open = currentChild(section, url);
 
     return (
-        <nav aria-label={navLabel(section.key)} className="tabbar mb-6">
-            {section.children.map((child) => (
+        <nav aria-label={navLabel(section.key)} className={`tabbar ${className}`}>
+            {(section.children ?? []).map((child) => (
                 <Link key={child.key} href={child.href} aria-current={open?.key === child.key ? 'page' : undefined}>
                     {navLabel(child.key, 'tab')}
                     <CountBadge count={badges[child.key] ?? 0} />
@@ -326,6 +369,20 @@ function SectionHeader({ groups, url }: { groups: NavGroup[]; url: string }) {
             ))}
         </nav>
     );
+}
+
+/**
+ * Pages not yet on the UI v3 layout: the tabs of the open section (Persetujuan, Pantauan) above the page, or the way
+ * back to the Pengaturan page from one of its pages.
+ */
+function SectionHeader({ groups, url }: { groups: NavGroup[]; url: string }) {
+    const section = currentSection(groups, url);
+
+    if (!section?.children) return null;
+    if (section.key === 'settings') return <SettingsCrumb href={section.href} className="mb-3" />;
+    if (section.children.length < 2) return null;
+
+    return <SectionTabs section={section} url={url} className="mb-6" />;
 }
 
 /** Footer text, credit link, and contact come from Pengaturan aplikasi; empty values are left out. */
@@ -387,7 +444,7 @@ function ImposterBanner({ name, actingAs }: { name: string; actingAs: string }) 
     );
 }
 
-function NavList({ groups, url, collapsed = false, large = false }: { groups: NavGroup[]; url: string; collapsed?: boolean; large?: boolean }) {
+function NavList({ groups, currentKey, collapsed = false, large = false }: { groups: NavGroup[]; currentKey: string | null; collapsed?: boolean; large?: boolean }) {
     const t = useT();
     const badges = useBadges();
 
@@ -403,7 +460,7 @@ function NavList({ groups, url, collapsed = false, large = false }: { groups: Na
                             )
                           : null}
                     {group.items.map((item) => (
-                        <NavLink key={item.key} item={item} url={url} collapsed={collapsed} large={large} count={badgeCount(item, badges)} />
+                        <NavLink key={item.key} item={item} current={item.key === currentKey} collapsed={collapsed} large={large} count={badgeCount(item, badges)} />
                     ))}
                 </div>
             ))}
@@ -411,7 +468,7 @@ function NavList({ groups, url, collapsed = false, large = false }: { groups: Na
     );
 }
 
-function NavLink({ item, url, collapsed, large, count }: { item: NavItem; url: string; collapsed: boolean; large: boolean; count: number }) {
+function NavLink({ item, current, collapsed, large, count }: { item: NavItem; current: boolean; collapsed: boolean; large: boolean; count: number }) {
     const Icon = navIcons[item.key];
     const label = useNavLabel()(item.key);
 
@@ -419,7 +476,7 @@ function NavLink({ item, url, collapsed, large, count }: { item: NavItem; url: s
         <Link
             href={item.href}
             className={`nav-item ${large ? '' : 'nav-item--compact'} ${collapsed ? 'justify-center px-0' : ''}`}
-            aria-current={itemIsCurrent(url, item) ? 'page' : undefined}
+            aria-current={current ? 'page' : undefined}
             aria-label={collapsed ? label : undefined}
             title={collapsed ? label : undefined}
         >
@@ -578,7 +635,7 @@ function AccountMenu({ variant }: { variant: 'sidebar' | 'rail' | 'top' }) {
     );
 }
 
-function MobileMenu({ groups, url, onClose }: { groups: NavGroup[]; url: string; onClose: () => void }) {
+function MobileMenu({ groups, currentKey, onClose }: { groups: NavGroup[]; currentKey: string | null; onClose: () => void }) {
     const t = useT();
     const ref = useRef<HTMLDialogElement>(null);
     const titleId = useId();
@@ -602,7 +659,7 @@ function MobileMenu({ groups, url, onClose }: { groups: NavGroup[]; url: string;
                     <X weight="bold" size={16} aria-hidden />
                 </button>
             </div>
-            <NavList groups={groups} url={url} large />
+            <NavList groups={groups} currentKey={currentKey} large />
             <p className="m-0 px-2.5 pt-4 pb-1 text-[13px] font-semibold text-muted">{t('common.shell.account')}</p>
             <AccountLinks />
             <Preferences />

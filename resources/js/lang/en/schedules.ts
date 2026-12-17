@@ -1,14 +1,8 @@
 export default {
     board: {
         heading: 'Agenda',
-        lead: 'Today to :until.',
         scope_label: 'Show',
         scope: { mine: 'Mine', all: 'My projects', studio: 'All projects' },
-        scope_help: {
-            mine: 'Tasks you work on, sub projects you lead, milestones of your projects, and schedules for you, made by you, or for everyone.',
-            all: 'Everything due in the projects you are part of, and every studio schedule.',
-            studio: 'Everything due in projects that are not finished, and every studio schedule.',
-        },
         add: 'Add schedule',
         loading: 'Loading the agenda...',
         failed: 'The agenda could not be loaded. Check the connection, then try again.',
@@ -30,6 +24,9 @@ export default {
     item: {
         kind: { task: 'Task', milestone: 'Milestone', sub_project: 'Sub project', schedule: 'Schedule' },
         late_days: ':count days late',
+        due: 'Due',
+        ongoing: 'Ongoing',
+        until_short: 'to :time',
         all_day: 'All day',
         running_until: 'Running until :date',
         until_date: 'until :date',

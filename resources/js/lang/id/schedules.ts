@@ -1,14 +1,8 @@
 export default {
     board: {
         heading: 'Agenda',
-        lead: 'Hari ini sampai :until.',
         scope_label: 'Tampilkan',
         scope: { mine: 'Punya saya', all: 'Proyek saya', studio: 'Semua proyek' },
-        scope_help: {
-            mine: 'Tugas yang kamu kerjakan, sub proyek yang kamu pimpin, milestone proyekmu, dan jadwal untukmu, buatanmu, atau untuk semua orang.',
-            all: 'Semua yang jatuh tempo di proyek tempat kamu terlibat, dan semua jadwal studio.',
-            studio: 'Semua yang jatuh tempo di proyek yang belum selesai, dan semua jadwal studio.',
-        },
         add: 'Tambah jadwal',
         loading: 'Memuat agenda...',
         failed: 'Agenda belum bisa dimuat. Cek koneksi, lalu coba lagi.',
@@ -30,6 +24,9 @@ export default {
     item: {
         kind: { task: 'Tugas', milestone: 'Milestone', sub_project: 'Sub proyek', schedule: 'Jadwal' },
         late_days: 'Lewat :count hari',
+        due: 'Tenggat',
+        ongoing: 'Berjalan',
+        until_short: 's.d. :time',
         all_day: 'Sepanjang hari',
         running_until: 'Berjalan sampai :date',
         until_date: 'sampai :date',

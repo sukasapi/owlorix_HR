@@ -1,7 +1,7 @@
 import { useT } from '@/lib/i18n';
 import { JoinLink } from '@/pages/schedules/Join';
 import { WarningCircle } from '@phosphor-icons/react';
-import { useId } from 'react';
+import { Card } from '@/components/ui/Card';
 import type { StudioPerson, StudioRoom } from './types';
 import { useSend } from './useSend';
 
@@ -11,22 +11,18 @@ import { useSend } from './useSend';
  */
 export function Rooms({ rooms, people, me }: { rooms: StudioRoom[]; people: StudioPerson[]; me: StudioPerson | null }) {
     const t = useT();
-    const headingId = useId();
 
     if (rooms.length === 0) return null;
 
     return (
-        <section aria-labelledby={headingId}>
-            <h2 id={headingId} className="h2">
-                {t('rooms.list.heading')}
-            </h2>
-            <ul className="rows m-0 mt-1 list-none p-0">
+        <Card title={t('rooms.list.heading')}>
+            <ul className="card-rows">
                 {rooms.map((room) => (
                     <Room key={room.id} room={room} inside={people.filter((person) => person.status?.room?.id === room.id)} myId={me?.id ?? null} />
                 ))}
             </ul>
-            <p className="help m-0 mt-1">{t(me?.group === 'in' ? 'rooms.list.hint_in' : 'rooms.list.hint_out')}</p>
-        </section>
+            <p className="card-foot m-0">{t(me?.group === 'in' ? 'rooms.list.hint_in' : 'rooms.list.hint_out')}</p>
+        </Card>
     );
 }
 
@@ -37,7 +33,7 @@ function Room({ room, inside, myId }: { room: StudioRoom; inside: StudioPerson[]
     const here = inside.some((person) => person.id === myId);
 
     return (
-        <li className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 py-2.5">
+        <li className="card-row flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
             <div className="min-w-[8rem] flex-1">
                 <p className="m-0 font-semibold break-words">{room.name}</p>
                 <p className="m-0 text-sm break-words text-muted">{room.service}</p>

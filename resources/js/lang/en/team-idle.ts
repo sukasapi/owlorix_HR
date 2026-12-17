@@ -1,6 +1,6 @@
 export default {
     title: 'Team idle PC',
-    lead: 'Time without keyboard or mouse input while clocked in, with the tag the person gave in the desktop app. Mark it checked, or ask for an explanation: the question shows on that person’s My day.',
+    lead: 'Time without keyboard or mouse input while people on your team are clocked in.',
     filters: {
         label: 'Filter idle PC',
         date: 'Date',

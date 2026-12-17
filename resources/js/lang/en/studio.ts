@@ -22,13 +22,6 @@ export default {
     },
     mine: {
         heading: 'Your status',
-        hint: {
-            available: 'It means: reach me any time.',
-            focus: 'It means: reach me only if it is urgent.',
-            meeting: 'It means: talking with someone else.',
-            break: 'It means: back soon. Your work hours do not change.',
-        },
-        until: 'Back to Available at :time.',
         focus_length: 'Focus length',
         focus_change: 'Change the length',
         focus_option: ':length from now',
@@ -85,12 +78,12 @@ export default {
         less: 'Show less',
     },
     people: {
+        columns: { person: 'Person', status: 'Status', place: 'Place' },
         at_work: 'At work',
         out: 'Gone home',
         not_in: 'Not in yet',
         away: 'Away',
         off: 'Day off',
-        others: 'Everyone else today',
         you: 'you',
         in_studio: 'In the studio',
         remote: 'Remote',
