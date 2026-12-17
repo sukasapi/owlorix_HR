@@ -1,4 +1,5 @@
 import { Avatar } from '@/components/ui/Avatar';
+import { Card, CardBody } from '@/components/ui/Card';
 import { TextField, SelectField, TextAreaField } from '@/components/ui/Field';
 import { Dialog } from '@/components/ui/Dialog';
 import AppShell from '@/layouts/AppShell';
@@ -150,48 +151,69 @@ export default function ProjectShow() {
     };
     const counts: Partial<Record<Tab, number>> = { subs: props.sub_projects.length, tasks: props.tasks.length, milestones: props.milestones.length, links: props.links?.length, members: project.members.length };
     const parts = project.type?.parts ?? [];
-    const meta = [project.code ?? t('projects.no_code'), t(`projects.status.${project.status}`), project.type?.name ?? t('projects.type.none')].join(' · ');
+    const canEdit = can_manage;
+    const canLog = is_assigned || can_manage;
 
     return (
-        <AppShell title={project.name}>
-            <p className="m-0 text-sm">
-                <Link href={route('projects.index')} className="link">
-                    {t('projects.title')}
-                </Link>
-            </p>
-            <header className="mt-1.5 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-                <div className="min-w-0">
-                    {project.program && (
-                        <p className="m-0 text-sm font-semibold">
-                            <Link href={route('projects.index', { program: project.program.id })} className="link">
-                                {project.program.name}
-                            </Link>
-                        </p>
-                    )}
-                    <h1 className="h1 break-words">{project.name}</h1>
-                    <p className="m-0 mt-1 text-muted">{meta}</p>
-                </div>
-                <div className="flex flex-wrap gap-2.5 sm:flex-none">
-                    {can_manage && (
-                        <button type="button" className="btn btn-secondary" onClick={() => setEditing(true)}>
-                            {t('projects.manage')}
-                        </button>
-                    )}
-                    {(is_assigned || can_manage) && (
-                        <Link href={route('activity.index', { project_id: project.id })} className="btn btn-primary">
-                            <NotePencil weight="bold" size={18} aria-hidden />
-                            {t('projects.log_activity')}
+        <AppShell
+            title={project.name}
+            header={{
+                crumb: (
+                    <>
+                        <Link href={route('projects.index')} className="link">
+                            {t('projects.title')}
                         </Link>
-                    )}
-                </div>
-            </header>
-            {project.description && <p className="m-0 mt-3 max-w-[72ch]">{project.description}</p>}
-
-            <ProjectFacts summary={props.summary} budget={props.budget} />
-
-            <Tabs tab={tab} onChoose={choose} labels={labels} counts={counts} />
-
-            <div role="tabpanel" id={`panel-${tab}`} aria-labelledby={`tab-${tab}`} tabIndex={0} className="pt-6 focus-visible:outline-offset-4">
+                        {project.program && (
+                            <>
+                                <span className="text-muted"> / </span>
+                                <Link href={route('projects.index', { program: project.program.id })} className="link">
+                                    {project.program.name}
+                                </Link>
+                            </>
+                        )}
+                    </>
+                ),
+                title: project.name,
+                line: (
+                    <>
+                        <strong>{t(`projects.status.${project.status}`)}.</strong> {project.code && `${t('projects.line_code', { code: project.code })} `}
+                        {`${project.type?.name ?? t('projects.type.none')}.`}
+                    </>
+                ),
+                actions:
+                    canEdit || canLog ? (
+                        <>
+                            {canEdit && (
+                                <button type="button" className="btn btn-secondary" onClick={() => setEditing(true)}>
+                                    {t('projects.manage')}
+                                </button>
+                            )}
+                            {canLog && (
+                                <Link href={route('activity.index', { project_id: project.id })} className="btn btn-secondary">
+                                    <NotePencil weight="bold" size={18} aria-hidden />
+                                    {t('projects.log_activity')}
+                                </Link>
+                            )}
+                        </>
+                    ) : undefined,
+                tabs: <Tabs tab={tab} onChoose={choose} labels={labels} counts={counts} />,
+            }}
+        >
+            <div role="tabpanel" id={`panel-${tab}`} aria-labelledby={`tab-${tab}`} tabIndex={0} className="focus-visible:outline-offset-4">
+                {tab === 'overview' && (
+                    <div className="mb-4 flex flex-col gap-4">
+                        <Card title={t('projects.facts.heading')}>
+                            <ProjectFacts summary={props.summary} budget={props.budget} />
+                        </Card>
+                        {project.description && (
+                            <Card title={t('projects.about')}>
+                                <CardBody>
+                                    <p className="m-0 max-w-[72ch] break-words whitespace-pre-line">{project.description}</p>
+                                </CardBody>
+                            </Card>
+                        )}
+                    </div>
+                )}
                 {tab === 'overview' && (
                     <Overview
                         summary={props.summary}
@@ -314,14 +336,17 @@ function PanelLead({ text, children }: { text: string; children?: ReactNode }) {
     );
 }
 
-/** Condition, tasks done, the next milestone, and the hour budget (budget holders only), in one ruled row. */
+/**
+ * Condition, tasks done, the next milestone, and the hour budget (budget holders only): one ruled row on a wide
+ * screen, two by two below it, one under another on the narrowest phones. The hairlines are the gaps of the grid, so they hold for three facts or four.
+ */
 function ProjectFacts({ summary, budget }: { summary: ProjectSummary; budget?: BudgetData }) {
     const t = useT();
     const locale = useLocale();
     const next = summary.next_milestone;
 
     return (
-        <dl className={`m-0 mt-6 grid border-y border-line sm:mt-7 ${budget ? 'lg:grid-cols-4' : 'lg:grid-cols-3'}`}>
+        <dl className={`m-0 grid gap-px overflow-hidden bg-line min-[380px]:grid-cols-2 ${budget ? 'lg:grid-cols-4' : 'lg:grid-cols-3'}`}>
             <Fact label={t('projects.facts.condition')}>
                 <ConditionLine summary={summary} />
             </Fact>
@@ -382,10 +407,10 @@ function BudgetFact({ logged, limit }: { logged: number; limit: number }) {
     );
 }
 
-/** Stacked below a wide screen, one ruled row on it. */
+/** A lone last fact on the two-column grid takes the whole row, so no empty cell shows. */
 function Fact({ label, children }: { label: string; children: ReactNode }) {
     return (
-        <div className="border-line py-4 not-first:border-t lg:px-6 lg:first:pl-0 lg:not-first:border-t-0 lg:not-first:border-l">
+        <div className="min-w-0 bg-surface px-4 py-4 sm:px-5 min-[380px]:last:odd:col-span-2 lg:last:odd:col-span-1">
             <dt className="text-sm text-muted">{label}</dt>
             <dd className="m-0 mt-1 text-[17px] font-semibold">{children}</dd>
         </div>
@@ -408,7 +433,7 @@ function Tabs({ tab, onChoose, labels, counts }: { tab: Tab; onChoose: (tab: Tab
     };
 
     return (
-        <div role="tablist" aria-label={t('projects.tabs.label')} className="tabbar mt-8" onKeyDown={onKeyDown}>
+        <div role="tablist" aria-label={t('projects.tabs.label')} className="tabbar tabbar-strip" onKeyDown={onKeyDown}>
             {TABS.map((key) => (
                 <button
                     key={key}

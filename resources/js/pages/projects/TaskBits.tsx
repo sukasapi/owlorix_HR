@@ -3,32 +3,58 @@ import { formatMinutes, formatShortDate } from '@/lib/format';
 import { useLocale, useT } from '@/lib/i18n';
 import type { Person, SharedProps } from '@/types';
 import { Link, usePage } from '@inertiajs/react';
-import { ArrowCounterClockwise, CaretDoubleUp, CaretUp, CheckCircle, CircleDashed, HourglassMedium, Paperclip } from '@phosphor-icons/react';
+import { ArrowCounterClockwise, CaretDoubleUp, CaretUp, CheckCircle, CircleDashed, HourglassMedium, type Icon, Paperclip, PlayCircle, XCircle } from '@phosphor-icons/react';
 import { type AssigneeName, PART_CHIP, STATUS_CHIP, studioToday, type PartStatus, type TaskPriority, type TaskRow, type TaskStatus } from './taskTypes';
 
-/** A done task the client still has to approve reads "Menunggu klien" instead of "Selesai" (docs/18 section 9.5). */
-export function StatusChip({ status, client = null }: { status: TaskStatus; client?: 'waiting' | 'approved' | null }) {
+/** Icons tell the states apart without relying on the fill. */
+const STATUS_ICON: Record<TaskStatus, Icon> = {
+    proposed: HourglassMedium,
+    in_review: HourglassMedium,
+    changes_requested: ArrowCounterClockwise,
+    in_progress: PlayCircle,
+    todo: CircleDashed,
+    done: CheckCircle,
+    rejected: XCircle,
+};
+
+/**
+ * A task's status: fill, icon, and word (docs/desainUI_v3 rule 7). `yours`: the decision waits for the viewer, so the chip
+ * turns gold and says so. A done task the client still has to approve reads "Menunggu klien" (docs/18 section 9.5).
+ */
+export function StatusChip({ status, client = null, yours = false }: { status: TaskStatus; client?: 'waiting' | 'approved' | null; yours?: boolean }) {
     const t = useT();
-    if (status === 'done' && client === 'waiting') return <span className="chip chip-info">{t('tasks.client.status_waiting')}</span>;
-    return <span className={`chip ${STATUS_CHIP[status]}`}>{t(`tasks.status.${status}`)}</span>;
+    const [tone, Icon, label] = yours
+        ? ['is-need', HourglassMedium, t('projects.attention.yours')]
+        : status === 'done' && client === 'waiting'
+          ? ['', HourglassMedium, t('tasks.client.status_waiting')]
+          : [STATUS_CHIP[status], STATUS_ICON[status], t(`tasks.status.${status}`)];
+
+    return (
+        <span className={`chip chip-task ${tone}`}>
+            <Icon weight="bold" size={14} aria-hidden />
+            {label}
+        </span>
+    );
 }
 
-/** Icons tell the four part states apart without relying on the chip color. */
-const PART_ICON = {
+const PART_ICON: Record<PartStatus, Icon> = {
     open: CircleDashed,
     submitted: HourglassMedium,
     changes_requested: ArrowCounterClockwise,
     approved: CheckCircle,
-} as const;
+};
 
-/** The state of one person's part: icon plus text, never color alone. `label` prefixes it, for example "Bagianmu". */
-export function PartChip({ status, label }: { status: PartStatus; label?: string }) {
+/**
+ * The state of one person's part, in the same look as the task status. `label` prefixes it, for example "Bagianmu";
+ * `yours` turns a submitted part gold for the person who reviews it.
+ */
+export function PartChip({ status, label, yours = false }: { status: PartStatus; label?: string; yours?: boolean }) {
     const t = useT();
     const Icon = PART_ICON[status];
 
     return (
-        <span className={`chip ${PART_CHIP[status]}`}>
-            <Icon weight="bold" size={14} aria-hidden className="flex-none" />
+        <span className={`chip chip-task ${yours && status === 'submitted' ? 'is-need' : PART_CHIP[status]}`}>
+            <Icon weight="bold" size={14} aria-hidden />
             {label ? `${label}: ${t(`tasks.part.${status}`)}` : t(`tasks.part.${status}`)}
         </span>
     );

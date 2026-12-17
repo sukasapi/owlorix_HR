@@ -62,6 +62,11 @@
   --muted: #5b6676;
   --danger: #b42318;
   --success: #2a7352;
+  /* Task status fills (docs/desainUI_v3 rule 7); gold-tint is the fourth, for "needs your decision" */
+  --st-todo: #e8edf0;
+  --st-doing: #d9eef2;
+  --st-bad: #fbe4e1;
+  --st-ok: #dcefe5;
 
   --primary-bg: #0f7383;
   --primary-bg-hover: #0c616e;
@@ -115,6 +120,10 @@
   --gold-tint: #3a2f17;
   --danger: #f97066;
   --success: #6cc59a;
+  --st-todo: #26313b;
+  --st-doing: #1d3a43;
+  --st-bad: #43211f;
+  --st-ok: #1c3a2d;
 
   --primary-bg: #5bb3c1;
   --primary-bg-hover: #74c2ce;
@@ -349,6 +358,43 @@
   .chip-info {
     background: var(--panel);
   }
+  /*
+   * Task and part status (docs/desainUI_v3 rule 7): a soft fill, an icon, and the word, so a column of statuses scans
+   * at a glance. Gold only when the viewer has to decide; every pair is checked in DESIGN.md.
+   */
+  .chip-task {
+    padding: 2px 9px 2px 7px;
+    border-radius: 5px;
+    background: var(--st-todo);
+  }
+  .chip-task > svg {
+    flex: none;
+    color: var(--muted);
+  }
+  .chip-task.is-doing {
+    background: var(--st-doing);
+  }
+  .chip-task.is-doing > svg {
+    color: var(--teal-text);
+  }
+  .chip-task.is-need {
+    background: var(--gold-tint);
+  }
+  .chip-task.is-need > svg {
+    color: var(--gold-text);
+  }
+  .chip-task.is-bad {
+    background: var(--st-bad);
+  }
+  .chip-task.is-bad > svg {
+    color: var(--danger);
+  }
+  .chip-task.is-ok {
+    background: var(--st-ok);
+  }
+  .chip-task.is-ok > svg {
+    color: var(--success);
+  }
 
   /* Brow cut: the owl brow echo, only on key panels (DESIGN.md, Identity motif). */
   .brow {
@@ -541,6 +587,68 @@
   }
   .table tbody tr:last-child td {
     border-bottom: 0;
+  }
+  /* A table that fills a card lines its first and last column up with the card head. */
+  .card .table th:first-child,
+  .card .table td:first-child {
+    padding-left: 20px;
+  }
+  .card .table th:last-child,
+  .card .table td:last-child {
+    padding-right: 20px;
+  }
+  .card .table thead th {
+    border-bottom: 1px solid var(--line);
+  }
+  /* A group of rows under a grey band that folds them away (Tugas tab of a project). */
+  .table .table-group > th {
+    padding: 0;
+    background: var(--band);
+    border-bottom: 1px solid var(--line);
+  }
+  .table tbody + tbody .table-group > th {
+    border-top: 1px solid var(--line);
+  }
+  .table-group-toggle {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    width: 100%;
+    min-height: 44px;
+    padding: 12px 20px;
+    font-size: 13.5px;
+    line-height: 20px;
+    font-weight: 700;
+    color: var(--heading);
+    text-align: left;
+    cursor: pointer;
+  }
+  .table-group-toggle:focus-visible {
+    outline-offset: -2px;
+  }
+  div.table-group + div.table-group {
+    border-top: 1px solid var(--line);
+  }
+  div.table-group > .table-group-toggle {
+    background: var(--band);
+  }
+  div.table-group > .table-group-toggle[aria-expanded='true'] {
+    border-bottom: 1px solid var(--line);
+  }
+  /* .card does not clip, so the bands at its top and bottom round their own corners */
+  .card > div.table-group:first-child > .table-group-toggle {
+    border-top-left-radius: calc(var(--radius-md) - 1px);
+    border-top-right-radius: calc(var(--radius-md) - 1px);
+  }
+  .card > div.table-group:last-child > .table-group-toggle:last-child {
+    border-bottom-left-radius: calc(var(--radius-md) - 1px);
+    border-bottom-right-radius: calc(var(--radius-md) - 1px);
+  }
+  @media (max-width: 639px) {
+    .table-group-toggle {
+      padding-left: 16px;
+      padding-right: 16px;
+    }
   }
 
   .seg {

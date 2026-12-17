@@ -245,23 +245,26 @@ export function sumField(field: PartField, subs: Pick<SubProjectData, 'field_val
 /** Order of the groups on a sub project: what needs a decision first, finished work last. */
 export const STATUS_ORDER: TaskStatus[] = ['proposed', 'in_review', 'changes_requested', 'in_progress', 'todo', 'done', 'rejected'];
 
-/** Chip tone per status: gold is the accent for "someone must act", so only waiting states get it. */
+/**
+ * Fill per status on top of `.chip-task` (grey when empty). Waiting states stay grey: gold (`is-need`) is only for a
+ * decision that waits for the viewer, which the caller knows and the status does not.
+ */
 export const STATUS_CHIP: Record<TaskStatus, string> = {
-    proposed: 'chip-pending',
-    in_review: 'chip-pending',
-    changes_requested: 'chip-bad',
-    in_progress: 'chip-info',
+    proposed: '',
+    in_review: '',
+    changes_requested: 'is-bad',
+    in_progress: 'is-doing',
     todo: '',
-    done: 'chip-ok',
-    rejected: 'chip-bad',
+    done: 'is-ok',
+    rejected: 'is-bad',
 };
 
-/** Chip tone per part: gold for "waiting for the lead", the same tones as the task statuses otherwise. */
+/** Fill per part, the same tones as the task statuses. */
 export const PART_CHIP: Record<PartStatus, string> = {
     open: '',
-    submitted: 'chip-pending',
-    changes_requested: 'chip-bad',
-    approved: 'chip-ok',
+    submitted: '',
+    changes_requested: 'is-bad',
+    approved: 'is-ok',
 };
 
 /** Today in the studio time zone as Y-m-d, to compare with due dates. */

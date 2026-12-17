@@ -17,6 +17,10 @@ export interface PageHeader {
     title: ReactNode;
     line?: ReactNode;
     actions?: ReactNode;
+    /** Links above the title back to where the page sits, such as Proyek and its program */
+    crumb?: ReactNode;
+    /** The page's own tabs (class tabbar-strip), drawn where the section tabs would be */
+    tabs?: ReactNode;
 }
 
 interface Props {
@@ -323,12 +327,14 @@ function TimerChip({ timer }: { timer: TaskTimer }) {
 /** The page title strip: the way back to Pengaturan, the title, one line, the buttons, then the section's tabs. */
 function PageTop({ header, groups, url }: { header: PageHeader; groups: NavGroup[]; url: string }) {
     const section = currentSection(groups, url);
-    const tabs = section && section.key !== 'settings' && (section.children?.length ?? 0) >= 2;
+    const sectionTabs = !header.tabs && section && section.key !== 'settings' && (section.children?.length ?? 0) >= 2;
+    const tabs = Boolean(header.tabs) || sectionTabs;
 
     return (
         <div className="page-top px-4 pt-4 sm:px-6 sm:pt-5 lg:px-10">
             <div className="w-full max-w-[1280px]">
                 {section?.key === 'settings' && <SettingsCrumb href={section.href} className="mb-1" />}
+                {header.crumb && <p className="m-0 mb-1 text-sm">{header.crumb}</p>}
                 <div className={`flex flex-wrap items-start justify-between gap-x-6 gap-y-3 ${tabs ? 'pb-3' : 'pb-4 sm:pb-5'}`}>
                     <div className="min-w-0">
                         <h1 className="h1 break-words">{header.title}</h1>
@@ -336,7 +342,8 @@ function PageTop({ header, groups, url }: { header: PageHeader; groups: NavGroup
                     </div>
                     {header.actions && <div className="flex w-full flex-wrap gap-2.5 sm:w-auto [&>*]:max-sm:flex-1">{header.actions}</div>}
                 </div>
-                {tabs && <SectionTabs section={section} url={url} className="tabbar-strip" />}
+                {header.tabs}
+                {sectionTabs && <SectionTabs section={section} url={url} className="tabbar-strip" />}
             </div>
         </div>
     );

@@ -660,7 +660,7 @@ const articles: Article[] = [
                     ['Belum ada tugas', 'Proyek belum berisi tugas'],
                 ],
             },
-            { type: 'p', text: 'Halaman proyek dibuka di tab **Ringkasan**: hal yang perlu perhatian (lewat tenggat, menunggu keputusan, belum ada pengerja, menunggu klien), progres per tahap, dan **Beban kerja** per orang dan tahap, lengkap dengan total kolom angka seperti frame per animator. Tab **Sub proyek** menampilkan matriks: baris untuk sub proyek, kolom untuk tahap, dan status di tiap sel. Sub proyek satu kelompok tampil bersama dengan totalnya. Tab **Tugas** berisi semua tugas proyek dengan filter, jadi kamu tidak perlu membuka sub proyek satu per satu.' },
+            { type: 'p', text: 'Halaman proyek dibuka di tab **Ringkasan**: kondisi proyek, tugas selesai, milestone berikutnya, hal yang perlu perhatian (lewat tenggat, menunggu keputusan, belum ada pengerja, menunggu klien), progres per tahap, dan **Beban kerja** per orang dan tahap, lengkap dengan total kolom angka seperti frame per animator. Tab **Sub proyek** menampilkan matriks: baris untuk sub proyek, kolom untuk tahap, dan status di tiap sel. Sub proyek satu kelompok tampil bersama dengan totalnya. Tab **Tugas** berisi semua tugas proyek, dikelompokkan per sub proyek, jadi kamu tidak perlu membuka sub proyek satu per satu. Tekan nama sub proyek untuk melipat atau membuka tugasnya, dan saring daftarnya menurut status, tahap, atau orang.' },
             { type: 'p', text: 'Contoh untuk serial: program **DOWIE**, satu proyek per episode (**DOWIE EPS 002**), lalu sub proyek Shot dengan kelompok SC01 sampai SC05. Pilih program di daftar **Proyek** untuk melihat semua episodenya dan progres gabungannya.' },
         ],
     },

@@ -5,6 +5,7 @@ import { Link, usePage } from '@inertiajs/react';
 import { CheckCircle } from '@phosphor-icons/react';
 import { type ReactNode, useId } from 'react';
 import type { TaskShow } from './ProjectTasks';
+import { StatusChip } from './TaskBits';
 import { formatFieldValue, isOverdue, OPEN_STATUSES, type PartField, type ProjectSummary, type StageOption, studioToday, type SubProjectData, type TrackTask, type TypePart } from './taskTypes';
 
 /** Rows per attention group before "Lihat semua" */
@@ -159,13 +160,12 @@ function AttentionGroup({ title, tasks, subName, waitingIds, tone, onAll }: { ti
                             <span className="block text-sm break-words text-muted">{[subName.get(task.sub_project_id), task.stage?.name].filter(Boolean).join(' · ')}</span>
                         </span>
                         <span className="flex flex-wrap items-center gap-3 sm:flex-none">
-                            {waitingIds.includes(task.id) && <span className="chip chip-pending">{t('projects.attention.yours')}</span>}
+                            {(waitingIds.includes(task.id) || task.status === 'proposed') && <StatusChip status={task.status} client={task.client} yours={waitingIds.includes(task.id)} />}
                             {task.due_date && (
                                 <span className={`num text-sm ${tone === 'late' ? 'font-semibold text-danger' : 'text-muted'}`}>
                                     {tone === 'late' ? t('projects.tasks_tab.late_on', { date: formatShortDate(task.due_date, locale) }) : t('tasks.list.due', { date: formatShortDate(task.due_date, locale) })}
                                 </span>
                             )}
-                            {task.status === 'proposed' && <span className="text-sm text-muted">{t('tasks.status.proposed')}</span>}
                         </span>
                     </li>
                 ))}
