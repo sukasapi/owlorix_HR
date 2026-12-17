@@ -41,13 +41,14 @@ export function conditionReason(summary: ProjectSummary, t: ReturnType<typeof us
     }
 }
 
-export function ConditionLine({ summary }: { summary: ProjectSummary }) {
+/** The condition chip and its reason; `inline` puts the reason beside the chip, for a list row on a phone. */
+export function ConditionLine({ summary, inline = false }: { summary: ProjectSummary; inline?: boolean }) {
     const t = useT();
     const locale = useLocale();
     const reason = conditionReason(summary, t, locale);
 
     return (
-        <span className="flex flex-col items-start gap-0.5">
+        <span className={inline ? 'flex flex-wrap items-center gap-x-2.5 gap-y-1' : 'flex flex-col items-start gap-0.5'}>
             <ConditionChip condition={summary.condition} />
             {reason && <span className="text-sm break-words text-muted">{reason}</span>}
         </span>

@@ -722,6 +722,17 @@
   .seg button:focus-visible {
     outline-offset: -2px;
   }
+  /* The status filter above the project list: full touch height, the chosen status in teal on the selected fill */
+  .seg-board {
+    font-size: 13.5px;
+  }
+  .seg-board button {
+    min-height: 44px;
+    padding: 0 14px;
+  }
+  .seg-board button[aria-pressed='true'] {
+    color: var(--teal-text);
+  }
 
   .nav-item {
     display: flex;

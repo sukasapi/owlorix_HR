@@ -340,7 +340,7 @@ function PageTop({ header, groups, url }: { header: PageHeader; groups: NavGroup
                         <h1 className="h1 break-words">{header.title}</h1>
                         {header.line && <div className="page-line">{header.line}</div>}
                     </div>
-                    {header.actions && <div className="flex w-full flex-wrap gap-2.5 sm:w-auto [&>*]:max-sm:flex-1">{header.actions}</div>}
+                    {header.actions && <div className="flex w-full flex-wrap gap-2.5 sm:w-auto [&>*]:max-sm:grow">{header.actions}</div>}
                 </div>
                 {header.tabs}
                 {sectionTabs && <SectionTabs section={section} url={url} className="tabbar-strip" />}

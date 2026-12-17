@@ -182,7 +182,14 @@ export default {
         no_milestone: 'Nothing scheduled',
     },
     board: {
-        lead: 'Every studio project and where it stands. Late ones and those to look at come first.',
+        line_late: ':count late.',
+        line_running: ':count running.',
+        heading: {
+            active: 'Running projects',
+            planned: 'Planned projects',
+            done: 'Finished projects',
+        },
+        next_short: 'Milestone',
         types_link: 'Manage project types',
         empty_manage: 'Create the first project. Pick its type, then follow the steps on the project page.',
         filter_label: 'Show projects',
@@ -198,7 +205,7 @@ export default {
             next: 'Next milestone',
             stuck: 'Held up',
         },
-        at_stage: 'now at :name',
+        at_stage: 'Now at :name',
         stuck: {
             overdue: ':count past due',
             waiting: ':count waiting for a decision',

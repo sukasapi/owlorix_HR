@@ -3,7 +3,8 @@ import { useLocale, useT } from '@/lib/i18n';
 import type { SharedProps } from '@/types';
 import { Link, usePage } from '@inertiajs/react';
 import { CaretDown, CaretRight } from '@phosphor-icons/react';
-import { type ReactNode, useEffect, useId, useState } from 'react';
+import { useEffect, useState } from 'react';
+import { ToolSelect } from './TabTools';
 import { AssigneeStack, PriorityMark, StatusChip } from './TaskBits';
 import { groupOf, isOverdue, OPEN_STATUSES, type StageOption, studioToday, type SubProjectData, type TrackTask } from './taskTypes';
 
@@ -258,21 +259,6 @@ export function ProjectTasks({ tasks, subs, stages, waitingIds }: Props) {
 }
 
 /** A filter in the toolbar: the first option says what it filters, so the label is for screen readers only. */
-function ToolSelect({ label, value, onChange, children }: { label: string; value: string; onChange: (value: string) => void; children: ReactNode }) {
-    const id = useId();
-
-    return (
-        <div>
-            <label htmlFor={id} className="sr-only">
-                {label}
-            </label>
-            <select id={id} className="input font-medium sm:w-auto sm:max-w-[16rem]" value={value} onChange={(e) => onChange(e.target.value)}>
-                {children}
-            </select>
-        </div>
-    );
-}
-
 /** The band over one sub project's rows: its name and how many of all its tasks are done; it folds the rows away. */
 function GroupToggle({ group, open, onToggle, controls }: { group: Group; open: boolean; onToggle: () => void; controls?: string }) {
     const t = useT();

@@ -1,14 +1,16 @@
+import { Card, CardBody } from '@/components/ui/Card';
 import { Dialog } from '@/components/ui/Dialog';
 import { SelectField, TextAreaField, TextField } from '@/components/ui/Field';
+import { Notice } from '@/components/ui/Notice';
 import AppShell from '@/layouts/AppShell';
 import { formatShortDate } from '@/lib/format';
 import { useLocale, useT } from '@/lib/i18n';
 import type { SharedProps } from '@/types';
-import { Notice } from '@/components/ui/Notice';
 import { Link, router, useForm, usePage } from '@inertiajs/react';
-import { Plus, Trash, X } from '@phosphor-icons/react';
+import { PencilSimple, Plus, Trash, X } from '@phosphor-icons/react';
 import { type FormEvent, useEffect, useId, useState } from 'react';
 import { ProgramField, programPayload } from './ProgramField';
+import { ToolSelect } from './TabTools';
 import { ConditionLine } from './TrackBits';
 import type { ProgramInfo, ProjectCondition, ProjectStatus, ProjectSummary, ProjectTypeInfo } from './taskTypes';
 
@@ -57,9 +59,9 @@ function programFromUrl(): string {
 }
 
 /**
- * The project list as a tracking board (docs/18 section 4): one row per project with its condition, progress, the
- * next milestone, and what is stuck. Projects that need someone sort to the top, so the first rows are the ones to
- * open.
+ * The project list as a tracking board (docs/18 section 4, docs/desainUI_v3 picture 9): one card, one row per project
+ * with its condition, progress, the next milestone, and what is held up. Projects that need someone sort to the top,
+ * so the first rows are the ones to open. The header line counts the late and running projects of the whole studio.
  */
 export default function ProjectsIndex() {
     const { props } = usePage<SharedProps & PageProps>();
@@ -100,49 +102,47 @@ export default function ProjectsIndex() {
     const counts = Object.fromEntries(FILTERS.map((f) => [f, inProgram.filter((p) => p.status === f).length])) as Record<Filter, number>;
     const shown = inProgram.filter((project) => project.status === filter).sort((a, b) => CONDITION_ORDER[a.summary.condition] - CONDITION_ORDER[b.summary.condition] || a.name.localeCompare(b.name));
 
-    return (
-        <AppShell title={t('projects.title')}>
-            <div className="flex flex-wrap items-end justify-between gap-3">
-                <div>
-                    <h1 className="h1">{t('projects.title')}</h1>
-                    <p className="m-0 mt-1 max-w-[60ch] text-muted">{t('projects.board.lead')}</p>
-                </div>
-                {props.can_manage && (
-                    <div className="flex flex-wrap items-center gap-2.5">
-                        <Link href={route('admin.project-types.index')} className="btn btn-quiet">
-                            {t('projects.board.types_link')}
-                        </Link>
-                        <button type="button" className="btn btn-primary" onClick={() => setCreating(true)}>
-                            <Plus weight="bold" size={18} aria-hidden />
-                            {t('projects.add')}
-                        </button>
-                    </div>
-                )}
-            </div>
+    const running = props.projects.filter((p) => p.status === 'active');
+    const late = running.filter((p) => p.summary.condition === 'late').length;
+    const line =
+        props.projects.length === 0 ? undefined : (
+            <>
+                {late > 0 && <strong>{t('projects.board.line_late', { count: late })}</strong>} {t('projects.board.line_running', { count: running.length })}
+            </>
+        );
 
+    const actions = props.can_manage ? (
+        <>
+            <Link href={route('admin.project-types.index')} className="btn btn-secondary">
+                {t('projects.board.types_link')}
+            </Link>
+            <button type="button" className="btn btn-primary" onClick={() => setCreating(true)}>
+                <Plus weight="bold" size={18} aria-hidden />
+                {t('projects.add')}
+            </button>
+        </>
+    ) : undefined;
+
+    return (
+        <AppShell title={t('projects.title')} header={{ title: t('projects.title'), line, actions }}>
             {props.projects.length === 0 ? (
-                <section className="card mt-6 flex flex-col items-start gap-3 px-5 py-6">
-                    <h2 className="h2">{t('projects.empty_title')}</h2>
-                    <p className="m-0 max-w-[60ch] text-muted">{props.can_manage ? t('projects.board.empty_manage') : t('projects.empty_body')}</p>
-                    {props.can_manage && (
-                        <button type="button" className="btn btn-primary" onClick={() => setCreating(true)}>
-                            <Plus weight="bold" size={18} aria-hidden />
-                            {t('projects.add')}
-                        </button>
-                    )}
-                </section>
+                <Card title={t('projects.empty_title')}>
+                    <CardBody>
+                        <p className="m-0 max-w-[60ch] text-muted">{props.can_manage ? t('projects.board.empty_manage') : t('projects.empty_body')}</p>
+                    </CardBody>
+                </Card>
             ) : (
                 <>
-                    <div className="mt-6 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-                        <div className="seg max-w-full overflow-x-auto" role="group" aria-label={t('projects.board.filter_label')}>
+                    <div className="mb-4 flex flex-col gap-2.5 sm:flex-row sm:flex-wrap sm:items-center">
+                        <div className="seg seg-board flex bg-surface sm:inline-flex" role="group" aria-label={t('projects.board.filter_label')}>
                             {FILTERS.map((f) => (
-                                <button key={f} type="button" className="min-h-11 whitespace-nowrap" aria-pressed={filter === f} onClick={() => choose(f)}>
-                                    {t(`projects.board.filter.${f}`)} <span className="num font-medium text-muted">{counts[f]}</span>
+                                <button key={f} type="button" className="flex-auto py-1 leading-tight max-sm:px-2.5 sm:whitespace-nowrap" aria-pressed={filter === f} onClick={() => choose(f)}>
+                                    {t(`projects.board.filter.${f}`)} <span className="num ml-1 font-medium whitespace-nowrap text-muted">{counts[f]}</span>
                                 </button>
                             ))}
                         </div>
                         {programs.length > 0 && (
-                            <SelectField className="w-full sm:max-w-[280px]" label={t('projects.program.filter')} value={program} onChange={(e) => chooseProgram(e.target.value)}>
+                            <ToolSelect label={t('projects.program.filter')} value={program} onChange={chooseProgram}>
                                 <option value="">{t('projects.program.all')}</option>
                                 {programs.map((p) => (
                                     <option key={p.id} value={p.id}>
@@ -150,68 +150,78 @@ export default function ProjectsIndex() {
                                     </option>
                                 ))}
                                 {hasLoose && <option value={NO_PROGRAM}>{t('projects.program.none')}</option>}
-                            </SelectField>
+                            </ToolSelect>
                         )}
                     </div>
 
                     {chosenProgram && <ProgramSummary program={chosenProgram} projects={inProgram} canManage={props.can_manage} onEdit={() => setEditingProgram(true)} />}
 
-                    {shown.length === 0 ? (
-                        <p className="m-0 mt-5 text-muted">{t(`projects.board.filter_empty.${filter}`)}</p>
-                    ) : (
-                        <>
-                            <div className="table-wrap mt-4 hidden md:block">
-                                <table className="table">
-                                    <thead>
-                                        <tr>
-                                            <th scope="col">{t('projects.columns.name')}</th>
-                                            <th scope="col">{t('projects.board.columns.condition')}</th>
-                                            <th scope="col">{t('projects.board.columns.progress')}</th>
-                                            <th scope="col">{t('projects.board.columns.next')}</th>
-                                            <th scope="col">{t('projects.board.columns.stuck')}</th>
-                                        </tr>
-                                    </thead>
-                                    <tbody>
-                                        {shown.map((project) => (
-                                            <tr key={project.id}>
-                                                <td className="min-w-[200px]">
-                                                    <ProjectName project={project} />
-                                                </td>
-                                                <td className="min-w-[160px]">
-                                                    <ConditionLine summary={project.summary} />
-                                                </td>
-                                                <td className="w-[200px]">
-                                                    <Progress summary={project.summary} />
-                                                </td>
-                                                <td className="min-w-[160px]">
-                                                    <NextMilestone summary={project.summary} />
-                                                </td>
-                                                <td>
-                                                    <Stuck summary={project.summary} />
-                                                </td>
+                    <Card title={t(`projects.board.heading.${filter}`)} count={shown.length} className="@container">
+                        {shown.length === 0 ? (
+                            <CardBody>
+                                <p className="m-0 text-muted">{t(`projects.board.filter_empty.${filter}`)}</p>
+                            </CardBody>
+                        ) : (
+                            <>
+                                <div className="hidden overflow-x-auto @3xl:block">
+                                    <table className="table">
+                                        <thead>
+                                            <tr>
+                                                <th scope="col">{t('projects.columns.name')}</th>
+                                                <th scope="col">{t('projects.board.columns.condition')}</th>
+                                                <th scope="col">{t('projects.board.columns.progress')}</th>
+                                                <th scope="col">{t('projects.board.columns.next')}</th>
+                                                <th scope="col">{t('projects.board.columns.stuck')}</th>
                                             </tr>
-                                        ))}
-                                    </tbody>
-                                </table>
-                            </div>
+                                        </thead>
+                                        <tbody>
+                                            {shown.map((project) => (
+                                                <tr key={project.id} className="align-top [&>td]:py-4 [&>td]:align-top">
+                                                    <td className="min-w-[200px]">
+                                                        <ProjectName project={project} />
+                                                    </td>
+                                                    <td className="min-w-[150px]">
+                                                        <ConditionLine summary={project.summary} />
+                                                    </td>
+                                                    <td className="w-[200px]">
+                                                        <Progress summary={project.summary} />
+                                                    </td>
+                                                    <td className="min-w-[150px]">
+                                                        <NextMilestone summary={project.summary} />
+                                                    </td>
+                                                    <td>
+                                                        <Stuck summary={project.summary} />
+                                                    </td>
+                                                </tr>
+                                            ))}
+                                        </tbody>
+                                    </table>
+                                </div>
 
-                            <ul className="card m-0 mt-4 list-none divide-y divide-line p-0 md:hidden">
-                                {shown.map((project) => (
-                                    <li key={project.id} className="flex flex-col gap-3 px-4 py-4">
-                                        <div className="flex items-start justify-between gap-3">
+                                <ul className="card-rows @3xl:hidden">
+                                    {shown.map((project) => (
+                                        <li key={project.id} className="card-row flex flex-col gap-2.5">
                                             <ProjectName project={project} />
-                                        </div>
-                                        <ConditionLine summary={project.summary} />
-                                        <Progress summary={project.summary} />
-                                        <div className="flex flex-wrap gap-x-5 gap-y-1 text-sm">
-                                            <NextMilestone summary={project.summary} />
-                                            <Stuck summary={project.summary} />
-                                        </div>
-                                    </li>
-                                ))}
-                            </ul>
-                        </>
-                    )}
+                                            <ConditionLine summary={project.summary} inline />
+                                            {project.summary.tasks_total > 0 && <Progress summary={project.summary} inline />}
+                                            {project.summary.next_milestone && (
+                                                <p className="m-0 flex flex-wrap items-baseline gap-x-2.5 text-sm">
+                                                    <span className="text-muted">{t('projects.board.next_short')}</span>
+                                                    <NextMilestone summary={project.summary} inline />
+                                                </p>
+                                            )}
+                                            {hasStuck(project.summary) && (
+                                                <p className="m-0 text-sm">
+                                                    <span className="mr-2.5 text-muted">{t('projects.board.columns.stuck')}</span>
+                                                    <Stuck summary={project.summary} inline />
+                                                </p>
+                                            )}
+                                        </li>
+                                    ))}
+                                </ul>
+                            </>
+                        )}
+                    </Card>
                 </>
             )}
 
@@ -251,27 +261,32 @@ function ProgramSummary({ program, projects, canManage, onEdit }: { program: Pro
     const label = t('projects.facts.tasks_value', { done, total });
 
     return (
-        <section aria-label={t('projects.program.summary_label', { name: program.name })} className="mt-5 flex flex-col gap-3 border-y border-line py-4 sm:flex-row sm:items-center sm:justify-between">
-            <div className="min-w-0">
-                <p className="m-0 font-semibold break-words">{program.name}</p>
-                {program.description && <p className="m-0 mt-0.5 text-sm break-words text-muted">{program.description}</p>}
-                <p className="num m-0 mt-1 text-sm">
+        <Card
+            title={program.name}
+            className="mb-4"
+            aside={
+                canManage ? (
+                    <button type="button" className="btn btn-secondary btn-sm min-h-11" onClick={onEdit}>
+                        <PencilSimple weight="bold" size={16} aria-hidden />
+                        {t('projects.program.edit')}
+                    </button>
+                ) : undefined
+            }
+        >
+            <CardBody>
+                {program.description && <p className="m-0 mb-2 max-w-[70ch] break-words text-muted">{program.description}</p>}
+                <p className="num m-0 text-sm">
                     {[t('projects.program.projects', { count: projects.length }), late > 0 ? t('projects.program.late', { count: late }) : null, total > 0 ? t('projects.program.tasks', { value: label }) : null]
                         .filter(Boolean)
-                        .join(' · ')}
+                        .join(', ')}
                 </p>
                 {total > 0 && (
                     <span className="meter mt-2 block max-w-[320px]" role="progressbar" aria-valuemin={0} aria-valuemax={total} aria-valuenow={done} aria-label={label}>
                         <span style={{ width: `${Math.round((done / total) * 100)}%` }} />
                     </span>
                 )}
-            </div>
-            {canManage && (
-                <button type="button" className="btn btn-secondary btn-sm min-h-11 self-start sm:self-auto" onClick={onEdit}>
-                    {t('projects.program.edit')}
-                </button>
-            )}
-        </section>
+            </CardBody>
+        </Card>
     );
 }
 
@@ -350,66 +365,95 @@ function ProgramDialog({ program, onClose, onDeleted }: { program: ProgramInfo; 
 
 function ProjectName({ project }: { project: ProjectRow }) {
     const t = useT();
-    const meta = [project.program?.name, project.code, project.type_name ?? t('projects.type.none')].filter(Boolean).join(' · ');
+    const meta = [project.program?.name, project.code ?? t('projects.no_code'), project.type_name ?? t('projects.type.none')].filter(Boolean);
 
     return (
         <div className="min-w-0">
             <Link href={route('projects.show', project.id)} className="font-semibold break-words text-ink hover:underline">
                 {project.name}
             </Link>
-            <p className="m-0 text-sm break-words text-muted">{meta}</p>
+            <p className="m-0 mt-0.5 flex flex-wrap gap-x-3 text-sm break-words text-muted">
+                {meta.map((part, i) => (
+                    <span key={i}>{part}</span>
+                ))}
+            </p>
         </div>
     );
 }
 
-function Progress({ summary }: { summary: ProjectSummary }) {
+/** Tasks done and the meter; the stage now worked on sits under the meter in a table and beside the count on a phone. */
+function Progress({ summary, inline = false }: { summary: ProjectSummary; inline?: boolean }) {
     const t = useT();
-    if (summary.tasks_total === 0) return <span className="text-sm text-muted">{t('projects.facts.no_tasks')}</span>;
+    if (summary.tasks_total === 0) return <span className="text-muted">{t('projects.facts.no_tasks')}</span>;
     const label = t('projects.facts.tasks_value', { done: summary.tasks_done, total: summary.tasks_total });
+    const stage = summary.current_stage ? t('projects.board.at_stage', { name: summary.current_stage.name }) : null;
 
     return (
         <span className="flex flex-col gap-1.5">
-            <span className="num text-sm">
-                {label}
-                {summary.current_stage && <span className="text-muted"> · {t('projects.board.at_stage', { name: summary.current_stage.name })}</span>}
+            <span className="flex flex-wrap items-baseline gap-x-2.5">
+                <span className="num">{label}</span>
+                {inline && stage && <span className="text-sm text-muted">{stage}</span>}
             </span>
             <span className="meter block" role="progressbar" aria-valuemin={0} aria-valuemax={summary.tasks_total} aria-valuenow={summary.tasks_done} aria-label={label}>
                 <span style={{ width: `${Math.round((summary.tasks_done / summary.tasks_total) * 100)}%` }} />
             </span>
+            {!inline && stage && <span className="text-sm text-muted">{stage}</span>}
         </span>
     );
 }
 
-function NextMilestone({ summary }: { summary: ProjectSummary }) {
+function NextMilestone({ summary, inline = false }: { summary: ProjectSummary; inline?: boolean }) {
     const t = useT();
     const locale = useLocale();
     const next = summary.next_milestone;
-    if (!next) return <span className="text-sm text-muted">{t('projects.facts.no_milestone')}</span>;
+    if (!next) return <span className="text-muted">{t('projects.facts.no_milestone')}</span>;
+    const date = <span className={`num text-sm ${next.status === 'overdue' ? 'font-semibold text-danger' : 'text-muted'}`}>{formatShortDate(next.due_date, locale)}</span>;
+
+    if (inline) {
+        return (
+            <>
+                <span className="font-semibold break-words text-ink">{next.name}</span>
+                {date}
+            </>
+        );
+    }
 
     return (
-        <span className="flex min-w-0 flex-col text-sm">
-            <span className="break-words">{next.name}</span>
-            <span className={`num ${next.status === 'overdue' ? 'font-semibold text-danger' : 'text-muted'}`}>{formatShortDate(next.due_date, locale)}</span>
+        <span className="flex min-w-0 flex-col">
+            <span className="font-semibold break-words text-ink">{next.name}</span>
+            {date}
         </span>
     );
 }
 
-/** Late tasks, work waiting for a decision, open tasks nobody is on, and work waiting for the client: what stops a project. */
-function Stuck({ summary }: { summary: ProjectSummary }) {
-    const t = useT();
+function stuckItems(summary: ProjectSummary, t: ReturnType<typeof useT>): { key: string; text: string; tone: string }[] {
     const items: { key: string; text: string; tone: string }[] = [];
     if (summary.overdue > 0) items.push({ key: 'overdue', text: t('projects.board.stuck.overdue', { count: summary.overdue }), tone: 'font-semibold text-danger' });
     const waiting = summary.review + summary.proposed;
     if (waiting > 0) items.push({ key: 'waiting', text: t('projects.board.stuck.waiting', { count: waiting }), tone: '' });
     if (summary.unassigned > 0) items.push({ key: 'unassigned', text: t('projects.board.stuck.unassigned', { count: summary.unassigned }), tone: '' });
     if (summary.client_waiting > 0) items.push({ key: 'client', text: t('projects.board.stuck.client', { count: summary.client_waiting }), tone: '' });
+    return items;
+}
+
+function hasStuck(summary: ProjectSummary): boolean {
+    return summary.overdue + summary.review + summary.proposed + summary.unassigned + summary.client_waiting > 0;
+}
+
+/**
+ * Late tasks, work waiting for a decision, open tasks nobody is on, and work waiting for the client: what stops a
+ * project. A table cell stacks them; a phone row runs them on one line, split by commas.
+ */
+function Stuck({ summary, inline = false }: { summary: ProjectSummary; inline?: boolean }) {
+    const t = useT();
+    const items = stuckItems(summary, t);
 
     if (items.length === 0) return <span className="text-sm text-muted">{t('projects.board.stuck.none')}</span>;
 
     return (
-        <ul className="m-0 flex list-none flex-col gap-0.5 p-0 text-sm">
+        <ul className={`m-0 list-none p-0 text-sm ${inline ? 'inline' : 'flex flex-col gap-0.5'}`}>
             {items.map((item) => (
-                <li key={item.key} className={`num ${item.tone}`}>
+                <li key={item.key} className={`num ${item.tone} ${inline ? "inline after:font-normal after:text-ink after:content-[',_'] last:after:content-none" : 'whitespace-nowrap'}`}>
                     {item.text}
                 </li>
             ))}

@@ -182,7 +182,14 @@ export default {
         no_milestone: 'Belum ada yang terjadwal',
     },
     board: {
-        lead: 'Semua proyek studio dan kondisinya. Yang terlambat atau perlu dilihat ada di atas.',
+        line_late: ':count terlambat.',
+        line_running: ':count berjalan.',
+        heading: {
+            active: 'Proyek berjalan',
+            planned: 'Proyek direncanakan',
+            done: 'Proyek selesai',
+        },
+        next_short: 'Milestone',
         types_link: 'Atur jenis proyek',
         empty_manage: 'Buat proyek pertama. Pilih jenisnya, lalu ikuti langkah di halaman proyek.',
         filter_label: 'Tampilkan proyek',
@@ -202,7 +209,7 @@ export default {
             next: 'Milestone berikutnya',
             stuck: 'Tertahan',
         },
-        at_stage: 'sekarang di :name',
+        at_stage: 'Sekarang di :name',
         stuck: {
             overdue: ':count lewat tenggat',
             waiting: ':count menunggu keputusan',
