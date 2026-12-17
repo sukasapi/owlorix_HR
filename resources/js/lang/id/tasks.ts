@@ -22,7 +22,6 @@ export default {
     },
     sub: {
         heading: 'Sub proyek',
-        lead: 'Pecah proyek jadi bagian yang punya lead sendiri, misalnya per episode, sequence, atau kelompok aset.',
         add: 'Sub proyek baru',
         empty_title: 'Belum ada sub proyek.',
         empty_body_manage: 'Buat sub proyek pertama, pilih lead-nya, lalu isi tugasnya.',

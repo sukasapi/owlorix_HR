@@ -22,7 +22,6 @@ export default {
     },
     sub: {
         heading: 'Sub projects',
-        lead: 'Split the project into parts with their own lead, for example per episode, sequence, or asset group.',
         add: 'New sub project',
         empty_title: 'No sub projects yet.',
         empty_body_manage: 'Create the first sub project, pick its lead, then add tasks.',

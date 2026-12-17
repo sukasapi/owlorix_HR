@@ -94,7 +94,6 @@ export default {
     },
     project_tab: {
         heading: 'Schedule',
-        lead: 'Meetings, reviews, renders, and work periods of this project. Project Managers and Project Directors fill it in.',
         upcoming: 'Coming up and running',
         past: 'Over',
         empty_title: 'No schedule yet',
@@ -102,6 +101,15 @@ export default {
         empty_view: 'No Project Manager or Project Director has added a schedule for this project yet.',
         loading: 'Loading the schedule...',
         failed: 'The project schedule could not be loaded. Check the connection, then try again.',
+        everyone: 'Everyone',
+        no_place: 'None',
+        columns: {
+            date: 'Date',
+            schedule: 'Schedule',
+            time: 'Time',
+            place: 'Place',
+            people: 'PIC',
+        },
     },
     types: {
         title: 'Schedule kinds',

@@ -1,11 +1,13 @@
+import { Card, CardBody } from '@/components/ui/Card';
 import { Dialog } from '@/components/ui/Dialog';
 import { SelectField, TextAreaField, TextField } from '@/components/ui/Field';
 import { Notice } from '@/components/ui/Notice';
 import { formatShortDate } from '@/lib/format';
 import { useLocale, useT } from '@/lib/i18n';
 import { router, useForm } from '@inertiajs/react';
-import { CalendarBlank, CheckCircle, Clock, Plus, Trash, WarningCircle, X } from '@phosphor-icons/react';
+import { CalendarBlank, CheckCircle, Clock, PencilSimple, Plus, Trash, WarningCircle, X } from '@phosphor-icons/react';
 import { type FormEvent, useId, useState } from 'react';
+import { TabTools } from './TabTools';
 
 export type MilestoneKind = 'internal' | 'client_review' | 'delivery';
 export type MilestoneStatus = 'done' | 'overdue' | 'soon' | 'scheduled';
@@ -26,13 +28,13 @@ export interface Milestone {
 }
 
 /**
- * Chip per status, icon plus text. Gold marks "soon" because that is the date someone has to act on next;
- * late is red, done is green, a date further out stays plain.
+ * Chip per status in the look of the task status chips: a fill, an icon, and the word. Gold marks "soon" because that
+ * is the date someone has to act on next; late is red, done is green, a date further out stays grey.
  */
 const STATUS_LOOK: Record<MilestoneStatus, { chip: string; Icon: typeof CheckCircle }> = {
-    done: { chip: 'chip-ok', Icon: CheckCircle },
-    overdue: { chip: 'chip-bad', Icon: WarningCircle },
-    soon: { chip: 'chip-pending', Icon: Clock },
+    done: { chip: 'is-ok', Icon: CheckCircle },
+    overdue: { chip: 'is-bad', Icon: WarningCircle },
+    soon: { chip: 'is-need', Icon: Clock },
     scheduled: { chip: '', Icon: CalendarBlank },
 };
 
@@ -41,7 +43,7 @@ export function MilestoneChip({ status }: { status: MilestoneStatus }) {
     const { chip, Icon } = STATUS_LOOK[status];
 
     return (
-        <span className={`chip ${chip}`}>
+        <span className={`chip chip-task ${chip}`}>
             <Icon weight="bold" size={14} aria-hidden />
             {t(`projects.milestones.status.${status}`)}
         </span>
@@ -53,12 +55,13 @@ interface Props {
     items: Milestone[];
     kinds: MilestoneKind[];
     canManage: boolean;
-    /** Inside a project tab: the tab names the section, so the heading is for screen readers only */
-    inTab?: boolean;
 }
 
-/** Milestones of one project, sorted by date. Everyone who sees the project reads them; managers set them. */
-export function Milestones({ projectId, items, kinds, canManage, inTab = false }: Props) {
+/**
+ * The Milestone tab of a project (docs/desainUI_v3 picture 12): one card of dates, sorted by date, and the add button
+ * above it. Everyone who sees the project reads them; managers set them.
+ */
+export function Milestones({ projectId, items, kinds, canManage }: Props) {
     const t = useT();
     const [dialog, setDialog] = useState<Milestone | 'new' | null>(null);
     const [failed, setFailed] = useState(false);
@@ -87,49 +90,45 @@ export function Milestones({ projectId, items, kinds, canManage, inTab = false }
     };
 
     return (
-        <section className={inTab ? '' : 'mt-8'} aria-labelledby="milestones-heading">
-            <div className="flex flex-wrap items-end justify-between gap-3">
-                <div className="min-w-0">
-                    <h2 id="milestones-heading" className={inTab ? 'sr-only' : 'h2'}>
-                        {t('projects.milestones.heading')}
-                    </h2>
-                    <p className={`m-0 max-w-[70ch] text-sm text-muted ${inTab ? '' : 'mt-1'}`}>{t('projects.milestones.lead')}</p>
-                </div>
-                {canManage && items.length > 0 && (
-                    <button type="button" className="btn btn-secondary" onClick={() => setDialog('new')}>
+        <>
+            {canManage && items.length > 0 && (
+                <TabTools>
+                    <button type="button" className="btn btn-primary" onClick={() => setDialog('new')}>
                         <Plus weight="bold" size={18} aria-hidden />
                         {t('projects.milestones.add')}
                     </button>
-                )}
-            </div>
+                </TabTools>
+            )}
 
             {failed && (
-                <Notice tone="danger" className="mt-4">
+                <Notice tone="danger" className="mb-3">
                     {t('projects.milestones.failed')}
                 </Notice>
             )}
 
-            {items.length === 0 ? (
-                <div className="card mt-4 flex flex-col items-start gap-1 px-5 py-5">
-                    <p className="m-0 font-semibold">{t('projects.milestones.empty_title')}</p>
-                    <p className="m-0 max-w-[60ch] text-sm text-muted">{canManage ? t('projects.milestones.empty_manage') : t('projects.milestones.empty_view')}</p>
-                    {canManage && (
-                        <button type="button" className="btn btn-primary mt-3" onClick={() => setDialog('new')}>
-                            <Plus weight="bold" size={18} aria-hidden />
-                            {t('projects.milestones.add')}
-                        </button>
-                    )}
-                </div>
-            ) : (
-                <ul className="card m-0 mt-4 list-none divide-y divide-line p-0">
-                    {items.map((milestone) => (
-                        <MilestoneRow key={milestone.id} milestone={milestone} canManage={canManage} busy={busyId === milestone.id} onToggle={() => toggleDone(milestone)} onEdit={() => setDialog(milestone)} />
-                    ))}
-                </ul>
-            )}
+            <Card title={t('projects.milestones.heading')} count={items.length > 0 ? items.length : undefined}>
+                {items.length === 0 ? (
+                    <CardBody className="flex flex-col items-start gap-1">
+                        <p className="m-0 font-semibold">{t('projects.milestones.empty_title')}</p>
+                        <p className="m-0 max-w-[60ch] text-sm text-muted">{canManage ? t('projects.milestones.empty_manage') : t('projects.milestones.empty_view')}</p>
+                        {canManage && (
+                            <button type="button" className="btn btn-primary mt-3" onClick={() => setDialog('new')}>
+                                <Plus weight="bold" size={18} aria-hidden />
+                                {t('projects.milestones.add')}
+                            </button>
+                        )}
+                    </CardBody>
+                ) : (
+                    <ul className="card-rows">
+                        {items.map((milestone) => (
+                            <MilestoneRow key={milestone.id} milestone={milestone} canManage={canManage} busy={busyId === milestone.id} onToggle={() => toggleDone(milestone)} onEdit={() => setDialog(milestone)} />
+                        ))}
+                    </ul>
+                )}
+            </Card>
 
             {canManage && dialog !== null && <MilestoneDialog projectId={projectId} milestone={dialog === 'new' ? undefined : dialog} kinds={kinds} onClose={() => setDialog(null)} />}
-        </section>
+        </>
     );
 }
 
@@ -141,8 +140,8 @@ function MilestoneRow({ milestone, canManage, busy, onToggle, onEdit }: { milest
     const relative = done ? null : days < 0 ? t('projects.milestones.late_days', { count: -days }) : days === 0 ? t('projects.milestones.today') : t('projects.milestones.in_days', { count: days });
 
     return (
-        <li className="flex flex-col gap-3 px-4 py-4 sm:flex-row sm:items-start sm:gap-5">
-            <div className="flex items-baseline gap-2 sm:w-[140px] sm:flex-none sm:flex-col sm:gap-0">
+        <li className="card-row flex flex-col gap-3 py-3.5 sm:flex-row sm:items-start sm:gap-5">
+            <div className="flex items-baseline gap-2 sm:w-[120px] sm:flex-none sm:flex-col sm:gap-0">
                 <span className="num font-semibold">{formatShortDate(milestone.due_date, locale)}</span>
                 {relative && <span className={`num text-sm ${milestone.status === 'overdue' ? 'font-semibold text-danger' : 'text-muted'}`}>{relative}</span>}
             </div>
@@ -166,6 +165,7 @@ function MilestoneRow({ milestone, canManage, busy, onToggle, onEdit }: { milest
                         {done ? t('projects.milestones.reopen') : t('projects.milestones.mark_done')}
                     </button>
                     <button type="button" className="btn btn-secondary btn-sm min-h-11" onClick={onEdit} aria-label={t('projects.milestones.edit_label', { name: milestone.name })}>
+                        <PencilSimple weight="bold" size={16} aria-hidden />
                         {t('projects.milestones.edit')}
                     </button>
                 </div>

@@ -18,6 +18,7 @@ import { ProjectSchedules } from './ProjectSchedules';
 import { ProjectTasks, TASK_PARAMS, type TaskShow } from './ProjectTasks';
 import { StageGrid } from './StageGrid';
 import { SubProjectDialog } from './SubProjectDialog';
+import { TabTools } from './TabTools';
 import { ConditionLine } from './TrackBits';
 import type { AssigneeOption, BudgetData, PersonOption as LeadOption, ProjectSummary, ProjectTypeInfo, ProgramInfo, ProjectTypeWithParts, StageOption, SubProjectData, TrackTask } from './taskTypes';
 
@@ -201,18 +202,9 @@ export default function ProjectShow() {
         >
             <div role="tabpanel" id={`panel-${tab}`} aria-labelledby={`tab-${tab}`} tabIndex={0} className="focus-visible:outline-offset-4">
                 {tab === 'overview' && (
-                    <div className="mb-4 flex flex-col gap-4">
-                        <Card title={t('projects.facts.heading')}>
-                            <ProjectFacts summary={props.summary} budget={props.budget} />
-                        </Card>
-                        {project.description && (
-                            <Card title={t('projects.about')}>
-                                <CardBody>
-                                    <p className="m-0 max-w-[72ch] break-words whitespace-pre-line">{project.description}</p>
-                                </CardBody>
-                            </Card>
-                        )}
-                    </div>
+                    <Card title={t('projects.facts.heading')} className="mb-4">
+                        <ProjectFacts summary={props.summary} budget={props.budget} />
+                    </Card>
                 )}
                 {tab === 'overview' && (
                     <Overview
@@ -222,6 +214,7 @@ export default function ProjectShow() {
                         stages={props.stages}
                         waitingIds={props.waiting_ids}
                         parts={parts}
+                        about={project.description}
                         setup={
                             can_manage && project.status !== 'done'
                                 ? {
@@ -247,55 +240,55 @@ export default function ProjectShow() {
                         <h2 id="subs-heading" className="sr-only">
                             {t('tasks.sub.heading')}
                         </h2>
-                        <PanelLead text={parts.length > 0 ? t('projects.grid.lead', { parts: parts.map((part) => part.name).join(', ') }) : t('tasks.sub.lead')}>
-                            {can_manage && (
-                                <button type="button" className="btn btn-secondary" onClick={() => setCreatingSub(true)}>
+                        {can_manage && (
+                            <TabTools>
+                                <button type="button" className="btn btn-primary" onClick={() => setCreatingSub(true)}>
                                     <Plus weight="bold" size={18} aria-hidden />
                                     {t('tasks.sub.add')}
                                 </button>
-                            )}
-                        </PanelLead>
+                            </TabTools>
+                        )}
                         <StageGrid projectId={project.id} type={project.type} subs={props.sub_projects} tasks={props.tasks} waitingIds={props.waiting_ids} canManage={can_manage} />
                     </section>
                 )}
 
-                {tab === 'milestones' && <Milestones projectId={project.id} items={props.milestones} kinds={props.milestone_kinds} canManage={can_manage} inTab />}
+                {tab === 'milestones' && <Milestones projectId={project.id} items={props.milestones} kinds={props.milestone_kinds} canManage={can_manage} />}
 
                 {/* Jadwal live in the Schedules module and load when the tab opens (docs/21) */}
                 {tab === 'schedules' && <ProjectSchedules project={{ id: project.id, name: project.name, code: project.code }} />}
 
-                {tab === 'links' && <ProjectLinks projectId={project.id} items={props.links} categories={props.link_categories} canManage={can_manage} inTab />}
+                {tab === 'links' && <ProjectLinks projectId={project.id} items={props.links} categories={props.link_categories} canManage={can_manage} />}
 
+                {/* Picture 15: the members on the left, the form to add one on the right for managers */}
                 {tab === 'members' && (
-                    <section aria-labelledby="members-heading">
-                        <h2 id="members-heading" className="sr-only">
-                            {t('projects.members_heading')}
-                        </h2>
-
+                    <div className={`grid items-start gap-4 ${can_manage ? 'xl:grid-cols-[minmax(0,1fr)_340px]' : ''}`}>
+                        <Card title={t('projects.members_heading')} count={project.members.length}>
+                            {project.members.length === 0 ? (
+                                <CardBody>
+                                    <p className="m-0 text-muted">{t('projects.members_empty')}</p>
+                                </CardBody>
+                            ) : (
+                                <ul className="card-rows">
+                                    {project.members.map((member) => (
+                                        <li key={member.id} className="card-row flex flex-wrap items-center gap-3">
+                                            <Avatar initials={member.initials} photoUrl={member.photo_url} />
+                                            <div className="min-w-0 flex-1">
+                                                <p className="m-0 font-semibold break-words">{member.name}</p>
+                                                <p className="m-0 text-sm break-all text-muted">{member.username}</p>
+                                            </div>
+                                            {can_manage && (
+                                                <button type="button" className="btn btn-secondary btn-sm min-h-11" onClick={() => unassign(member)} aria-label={t('projects.unassign_label', { name: member.name })}>
+                                                    <Trash weight="bold" size={16} aria-hidden />
+                                                    {t('projects.unassign')}
+                                                </button>
+                                            )}
+                                        </li>
+                                    ))}
+                                </ul>
+                            )}
+                        </Card>
                         {can_manage && <AssignForm projectId={project.id} people={props.people} />}
-
-                        {project.members.length === 0 ? (
-                            <p className={`m-0 text-muted ${can_manage ? 'mt-6' : ''}`}>{t('projects.members_empty')}</p>
-                        ) : (
-                            <ul className={`card m-0 list-none divide-y divide-line p-0 ${can_manage ? 'mt-6' : ''}`}>
-                                {project.members.map((member) => (
-                                    <li key={member.id} className="flex flex-wrap items-center gap-3 px-4 py-3 sm:px-5">
-                                        <Avatar initials={member.initials} photoUrl={member.photo_url} />
-                                        <div className="min-w-0 flex-1">
-                                            <p className="m-0 font-semibold">{member.name}</p>
-                                            <p className="m-0 text-sm break-all text-muted">{member.username}</p>
-                                        </div>
-                                        {can_manage && (
-                                            <button type="button" className="btn btn-secondary btn-sm min-h-11" onClick={() => unassign(member)} aria-label={t('projects.unassign_label', { name: member.name })}>
-                                                <Trash weight="bold" size={16} aria-hidden />
-                                                {t('projects.unassign')}
-                                            </button>
-                                        )}
-                                    </li>
-                                ))}
-                            </ul>
-                        )}
-                    </section>
+                    </div>
                 )}
             </div>
 
@@ -326,19 +319,10 @@ export default function ProjectShow() {
     );
 }
 
-/** The short explanation of a tab and its add button, on one line when there is room. */
-function PanelLead({ text, children }: { text: string; children?: ReactNode }) {
-    return (
-        <div className="flex flex-wrap items-end justify-between gap-3">
-            <p className="m-0 max-w-[70ch] text-sm text-muted">{text}</p>
-            {children}
-        </div>
-    );
-}
-
 /**
  * Condition, tasks done, the next milestone, and the hour budget (budget holders only): one ruled row on a wide
- * screen, two by two below it, one under another on the narrowest phones. The hairlines are the gaps of the grid, so they hold for three facts or four.
+ * screen, two by two below it, one under another on the narrowest phones. The hairlines are the gaps of the grid, so
+ * they hold for three facts or four.
  */
 function ProjectFacts({ summary, budget }: { summary: ProjectSummary; budget?: BudgetData }) {
     const t = useT();
@@ -456,42 +440,60 @@ function Tabs({ tab, onChoose, labels, counts }: { tab: Tab; onChoose: (tab: Tab
     );
 }
 
+/** The card that adds a member; the card title names the field, so its label is for screen readers only. */
 function AssignForm({ projectId, people }: { projectId: number; people: PersonOption[] }) {
     const t = useT();
+    const id = useId();
     const form = useForm({ user_id: people[0]?.id?.toString() ?? '' });
-
-    if (people.length === 0) {
-        return <p className="help m-0 mt-3">{t('projects.form.assign_empty')}</p>;
-    }
+    const error = form.errors.user_id;
 
     return (
-        <form
-            className="flex flex-col gap-2.5 sm:flex-row sm:items-start"
-            onSubmit={(event) => {
-                event.preventDefault();
-                form.post(route('projects.assign', projectId), { preserveScroll: true, onSuccess: () => form.reset('user_id') });
-            }}
-        >
-            <SelectField
-                className="min-w-0 flex-1"
-                label={t('projects.form.assign_title')}
-                name="user_id"
-                help={t('projects.form.assign_help')}
-                value={form.data.user_id}
-                onChange={(e) => form.setData('user_id', e.target.value)}
-                error={form.errors.user_id}
-            >
-                <option value="">{t('projects.form.pick_person')}</option>
-                {people.map((person) => (
-                    <option key={person.id} value={person.id}>
-                        {person.name} ({person.username})
-                    </option>
-                ))}
-            </SelectField>
-            <button type="submit" className="btn btn-primary field-action" disabled={form.processing || form.data.user_id === ''}>
-                {t('projects.form.assign_submit')}
-            </button>
-        </form>
+        <Card title={t('projects.form.assign_title')}>
+            <CardBody>
+                {people.length === 0 ? (
+                    <p className="m-0 text-sm text-muted">{t('projects.form.assign_empty')}</p>
+                ) : (
+                    <form
+                        className="flex flex-col gap-1.5"
+                        onSubmit={(event) => {
+                            event.preventDefault();
+                            form.post(route('projects.assign', projectId), { preserveScroll: true, onSuccess: () => form.reset('user_id') });
+                        }}
+                    >
+                        <label htmlFor={id} className="sr-only">
+                            {t('projects.form.assign_title')}
+                        </label>
+                        <select
+                            id={id}
+                            name="user_id"
+                            className="input"
+                            aria-describedby={`${id}-help${error ? ` ${id}-error` : ''}`}
+                            aria-invalid={error ? true : undefined}
+                            value={form.data.user_id}
+                            onChange={(e) => form.setData('user_id', e.target.value)}
+                        >
+                            <option value="">{t('projects.form.pick_person')}</option>
+                            {people.map((person) => (
+                                <option key={person.id} value={person.id}>
+                                    {person.name} ({person.username})
+                                </option>
+                            ))}
+                        </select>
+                        <p id={`${id}-help`} className="help m-0">
+                            {t('projects.form.assign_help')}
+                        </p>
+                        {error && (
+                            <p id={`${id}-error`} className="error-text m-0">
+                                {error}
+                            </p>
+                        )}
+                        <button type="submit" className="btn btn-primary mt-2.5 w-full" disabled={form.processing || form.data.user_id === ''}>
+                            {t('projects.form.assign_submit')}
+                        </button>
+                    </form>
+                )}
+            </CardBody>
+        </Card>
     );
 }
 

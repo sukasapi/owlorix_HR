@@ -600,8 +600,22 @@
   .card .table thead th {
     border-bottom: 1px solid var(--line);
   }
+  /* A row's own name as its header cell (Sub proyek grid, Beban kerja): body text, not the small grey column head */
+  .table th.row-head {
+    font-size: inherit;
+    font-weight: inherit;
+    color: inherit;
+    padding: 11px 12px;
+    border-bottom: 1px solid var(--line);
+    white-space: normal;
+    vertical-align: middle;
+  }
+  .table tbody tr:last-child th.row-head {
+    border-bottom: 0;
+  }
   /* A group of rows under a grey band that folds them away (Tugas tab of a project). */
-  .table .table-group > th {
+  .table .table-group > th,
+  .card .table .table-group > th {
     padding: 0;
     background: var(--band);
     border-bottom: 1px solid var(--line);
@@ -622,6 +636,19 @@
     color: var(--heading);
     text-align: left;
     cursor: pointer;
+  }
+  /* The same band without folding, for a group that only names its rows (Sub proyek grid) */
+  .table-group-label {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 2px 8px;
+    padding: 8px 20px;
+    font-size: 13.5px;
+    font-weight: 700;
+    line-height: 20px;
+    color: var(--heading);
+    text-align: left;
   }
   .table-group-toggle:focus-visible {
     outline-offset: -2px;
@@ -645,9 +672,30 @@
     border-bottom-right-radius: calc(var(--radius-md) - 1px);
   }
   @media (max-width: 639px) {
-    .table-group-toggle {
+    .table-group-toggle,
+    .table-group-label {
       padding-left: 16px;
       padding-right: 16px;
+    }
+    /* Phones: tighter cells so a four column table fits, edges in line with the 16px card head */
+    .card .table th,
+    .card .table td {
+      padding-left: 8px;
+      padding-right: 8px;
+    }
+    .card .table th:first-child,
+    .card .table td:first-child {
+      padding-left: 16px;
+    }
+    .card .table th:last-child,
+    .card .table td:last-child {
+      padding-right: 16px;
+    }
+    .card .table .table-group > th {
+      padding: 0;
+    }
+    .card .table thead th {
+      white-space: normal;
     }
   }
 

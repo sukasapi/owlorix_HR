@@ -53,7 +53,6 @@ export default {
     members_empty: 'Belum ada anggota. Tugaskan orang supaya mereka melihat proyek di Tugas saya.',
     milestones: {
         heading: 'Milestone',
-        lead: 'Tanggal penting proyek: target internal, review klien, dan pengiriman.',
         add: 'Tambah milestone',
         empty_title: 'Belum ada milestone.',
         empty_manage: 'Tambahkan tanggal penting pertama, misalnya review animatic dengan klien atau pengiriman episode.',
@@ -95,7 +94,7 @@ export default {
     },
     links: {
         heading: 'Dokumen',
-        lead: 'Folder dan file proyek di Google Drive. Siapa yang boleh membuka file tetap diatur di Drive.',
+        foot: 'Siapa yang boleh membuka file tetap diatur di Google Drive.',
         add: 'Tambah tautan',
         reorder: 'Atur urutan',
         reorder_done: 'Selesai mengatur',
@@ -277,7 +276,6 @@ export default {
         skipped: 'Tidak dipakai',
     },
     grid: {
-        lead: 'Setiap baris satu sub proyek, setiap kolom satu tahap. Jenis sub proyek di sini: :parts.',
         caption: 'Tahap tiap :part',
         progress: 'Tugas selesai',
         count: ':done/:total',
@@ -322,7 +320,6 @@ export default {
     },
     stage_progress: {
         heading: 'Progres per tahap',
-        lead: 'Tugas selesai dibanding semua tugas di tiap tahap, urut pipeline.',
     },
     tasks_tab: {
         empty: 'Belum ada tugas di proyek ini.',
@@ -370,7 +367,7 @@ export default {
     },
     workload: {
         heading: 'Beban kerja',
-        lead: 'Tugas tiap orang per tahap. Kolom angka dijumlahkan dari sub proyek yang dikerjakan, misalnya total frame per animator.',
+        foot: 'Kolom angka dijumlahkan dari sub proyek yang dikerjakan.',
         stage: 'Tahap',
         person: 'Orang',
         tasks: 'Tugas selesai',

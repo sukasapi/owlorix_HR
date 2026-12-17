@@ -1,21 +1,21 @@
 import { formatShortDate } from '@/lib/format';
 import { useLocale, useT } from '@/lib/i18n';
 import type { Locale } from '@/types';
-import { ArrowCounterClockwise, ChatCircleDots, CheckCircle, CircleDashed, CircleHalf, Clock, HourglassMedium, UserCircleCheck, WarningCircle } from '@phosphor-icons/react';
+import { ArrowCounterClockwise, CheckCircle, CircleDashed, Clock, HourglassMedium, PlayCircle, WarningCircle } from '@phosphor-icons/react';
 import type { CellState, ProjectCondition, ProjectSummary } from './taskTypes';
 
 const CONDITION_ICON = { late: WarningCircle, attention: Clock, on_track: CheckCircle, empty: CircleDashed, done: CheckCircle } as const;
 
-/** Red for late, the gold tint for "someone should look now", green when fine; always icon plus text. */
-const CONDITION_TONE: Record<ProjectCondition, string> = { late: 'chip-bad', attention: 'chip-pending', on_track: 'chip-ok', empty: 'text-muted', done: 'chip-ok' };
+/** Red for late, gold for "someone should look now", green when fine, grey without tasks; a fill, an icon, and the word. */
+const CONDITION_TONE: Record<ProjectCondition, string> = { late: 'is-bad', attention: 'is-need', on_track: 'is-ok', empty: '', done: 'is-ok' };
 
 export function ConditionChip({ condition }: { condition: ProjectCondition }) {
     const t = useT();
     const Icon = CONDITION_ICON[condition];
 
     return (
-        <span className={`chip ${CONDITION_TONE[condition]}`}>
-            <Icon weight="bold" size={14} aria-hidden className="flex-none" />
+        <span className={`chip chip-task ${CONDITION_TONE[condition]}`}>
+            <Icon weight="bold" size={14} aria-hidden />
             {t(`projects.condition.${condition}`)}
         </span>
     );
@@ -54,30 +54,29 @@ export function ConditionLine({ summary }: { summary: ProjectSummary }) {
     );
 }
 
-const CELL_ICON = { client: UserCircleCheck, proposed: ChatCircleDots, todo: CircleDashed, in_progress: CircleHalf, in_review: HourglassMedium, changes_requested: ArrowCounterClockwise, done: CheckCircle } as const;
+/** The same icons as the task status chips, so a cell and the task behind it look alike. */
+const CELL_ICON = { client: HourglassMedium, proposed: HourglassMedium, todo: CircleDashed, in_progress: PlayCircle, in_review: HourglassMedium, changes_requested: ArrowCounterClockwise, done: CheckCircle } as const;
 
 /**
- * The state of one stage of one sub project. Color only for done (green) and revision (red); gold only when one of
- * its tasks waits for the viewer, the one accent of the grid. An optional stage without a task is not used here.
+ * The state of one stage of one sub project, in the look of the task status chips: teal while worked on, red for a
+ * revision, green when done, gold only when one of its tasks waits for the viewer. A stage without a task says so in
+ * words; an optional stage without a task is not used here.
  */
 export function CellChip({ state, mine = false, compact = false, optional = false }: { state: CellState; mine?: boolean; compact?: boolean; optional?: boolean }) {
     const t = useT();
 
     if (state === 'none') {
         return (
-            <span className="text-sm text-muted">
-                <span aria-hidden>{optional ? '–' : '·'}</span>
-                <span className="sr-only">{t(optional ? 'projects.cell.skipped' : 'projects.cell.none')}</span>
-            </span>
+            <span className="text-sm text-muted">{t(optional ? 'projects.cell.skipped' : 'projects.cell.none')}</span>
         );
     }
 
     const Icon = CELL_ICON[state];
-    const tone = mine ? 'chip-pending' : state === 'done' ? 'chip-ok' : state === 'changes_requested' ? 'chip-bad' : state === 'todo' ? 'text-muted' : '';
+    const tone = mine ? 'is-need' : state === 'done' ? 'is-ok' : state === 'changes_requested' ? 'is-bad' : state === 'in_progress' ? 'is-doing' : '';
 
     return (
-        <span className={`chip ${tone}`}>
-            <Icon weight="bold" size={14} aria-hidden className="flex-none" />
+        <span className={`chip chip-task ${tone}`}>
+            <Icon weight="bold" size={14} aria-hidden />
             <span className={compact ? 'sr-only sm:not-sr-only' : ''}>{t(`projects.cell.${state}`)}</span>
         </span>
     );

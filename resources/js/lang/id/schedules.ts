@@ -94,7 +94,6 @@ export default {
     },
     project_tab: {
         heading: 'Jadwal',
-        lead: 'Rapat, review, render, dan periode kerja proyek ini. Project Manager dan Project Director yang mengisinya.',
         upcoming: 'Akan datang dan sedang berjalan',
         past: 'Sudah lewat',
         empty_title: 'Belum ada jadwal',
@@ -102,6 +101,15 @@ export default {
         empty_view: 'Project Manager atau Project Director belum menambahkan jadwal untuk proyek ini.',
         loading: 'Memuat jadwal...',
         failed: 'Jadwal proyek belum bisa dimuat. Cek koneksi, lalu coba lagi.',
+        everyone: 'Semua orang',
+        no_place: 'Tidak ada',
+        columns: {
+            date: 'Tanggal',
+            schedule: 'Jadwal',
+            time: 'Waktu',
+            place: 'Tempat',
+            people: 'PIC',
+        },
     },
     types: {
         title: 'Jenis jadwal',

@@ -53,7 +53,6 @@ export default {
     members_empty: 'No members yet. Assign people so they see the project under My tasks.',
     milestones: {
         heading: 'Milestones',
-        lead: 'Key dates of the project: internal targets, client reviews, and deliveries.',
         add: 'Add milestone',
         empty_title: 'No milestones yet.',
         empty_manage: 'Add the first key date, for example the animatic review with the client or an episode delivery.',
@@ -95,7 +94,7 @@ export default {
     },
     links: {
         heading: 'Documents',
-        lead: 'Project folders and files on Google Drive. Who may open a file is still set in Drive.',
+        foot: 'Who may open a file is still set in Google Drive.',
         add: 'Add link',
         reorder: 'Reorder',
         reorder_done: 'Done reordering',
@@ -273,7 +272,6 @@ export default {
         skipped: 'Not used',
     },
     grid: {
-        lead: 'Each row is a sub project, each column a stage. Kinds of sub project here: :parts.',
         caption: 'Stages of each :part',
         progress: 'Tasks done',
         count: ':done/:total',
@@ -318,7 +316,6 @@ export default {
     },
     stage_progress: {
         heading: 'Progress per stage',
-        lead: 'Tasks done against all tasks in each stage, in pipeline order.',
     },
     tasks_tab: {
         empty: 'This project has no tasks yet.',
@@ -366,7 +363,7 @@ export default {
     },
     workload: {
         heading: 'Workload',
-        lead: 'Tasks per person and stage. Number fields add up over the sub projects they work on, such as frames per animator.',
+        foot: 'Number columns add up the sub projects each person works on.',
         stage: 'Stage',
         person: 'Person',
         tasks: 'Tasks done',

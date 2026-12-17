@@ -1,3 +1,4 @@
+import { Card, CardBody } from '@/components/ui/Card';
 import { Dialog } from '@/components/ui/Dialog';
 import { SelectField, TextField } from '@/components/ui/Field';
 import { Notice } from '@/components/ui/Notice';
@@ -25,6 +26,7 @@ import {
     X,
 } from '@phosphor-icons/react';
 import { type FormEvent, useEffect, useId, useRef, useState } from 'react';
+import { TabTools } from './TabTools';
 
 export type LinkCategory = 'scenario' | 'storyboard' | 'character_assets' | 'sound' | 'voice_over' | 'animation' | 'final' | 'tracker' | 'other';
 
@@ -65,12 +67,13 @@ interface Props {
     items: ProjectLink[] | null;
     categories: LinkCategory[];
     canManage: boolean;
-    /** Inside a project tab: the tab names the section, so the heading is for screen readers only */
-    inTab?: boolean;
 }
 
-/** Document links of one project, in the order the managers set. Everyone involved opens them; managers set them. */
-export function ProjectLinks({ projectId, items, categories, canManage, inTab = false }: Props) {
+/**
+ * The Dokumen tab of a project (docs/desainUI_v3 picture 14): one card of links in the order the managers set, with
+ * the add and reorder buttons above it. Everyone involved opens them; managers set them.
+ */
+export function ProjectLinks({ projectId, items, categories, canManage }: Props) {
     const t = useT();
     const [dialog, setDialog] = useState<ProjectLink | 'new' | null>(null);
     const [reordering, setReordering] = useState(false);
@@ -142,94 +145,93 @@ export function ProjectLinks({ projectId, items, categories, canManage, inTab = 
     const nextCategory = categories.find((c) => c !== 'other' && !list.some((link) => link.category === c)) ?? 'other';
 
     return (
-        <section className={inTab ? '' : 'mt-8'} aria-labelledby="links-heading">
-            <div className="flex flex-wrap items-end justify-between gap-3">
-                <div className="min-w-0">
-                    <h2 id="links-heading" className={inTab ? 'sr-only' : 'h2'}>
-                        {t('projects.links.heading')}
-                    </h2>
-                    {items !== null && <p className={`m-0 max-w-[70ch] text-sm text-muted ${inTab ? '' : 'mt-1'}`}>{t('projects.links.lead')}</p>}
-                </div>
-                {canManage && list.length > 0 && (
-                    <div className="flex flex-wrap gap-2">
-                        {canReorder && (
-                            <button type="button" className="btn btn-secondary" aria-pressed={showReorder} onClick={() => setReordering((on) => !on)}>
-                                {showReorder ? (
-                                    <>
-                                        <Check weight="bold" size={18} aria-hidden />
-                                        {t('projects.links.reorder_done')}
-                                    </>
-                                ) : (
-                                    t('projects.links.reorder')
-                                )}
-                            </button>
-                        )}
-                        {!showReorder && (
-                            <button type="button" className="btn btn-secondary" onClick={() => setDialog('new')}>
-                                <Plus weight="bold" size={18} aria-hidden />
-                                {t('projects.links.add')}
-                            </button>
-                        )}
-                    </div>
-                )}
-            </div>
+        <>
+            {canManage && list.length > 0 && (
+                <TabTools>
+                    {canReorder && (
+                        <button type="button" className="btn btn-secondary" aria-pressed={showReorder} onClick={() => setReordering((on) => !on)}>
+                            {showReorder ? (
+                                <>
+                                    <Check weight="bold" size={18} aria-hidden />
+                                    {t('projects.links.reorder_done')}
+                                </>
+                            ) : (
+                                t('projects.links.reorder')
+                            )}
+                        </button>
+                    )}
+                    {!showReorder && (
+                        <button type="button" className="btn btn-primary" onClick={() => setDialog('new')}>
+                            <Plus weight="bold" size={18} aria-hidden />
+                            {t('projects.links.add')}
+                        </button>
+                    )}
+                </TabTools>
+            )}
 
             <p className="sr-only" aria-live="polite">
                 {announce}
             </p>
 
             {failed && (
-                <Notice tone="danger" className="mt-4">
+                <Notice tone="danger" className="mb-3">
                     {t('projects.links.failed')}
                 </Notice>
             )}
             {copyFailed && (
-                <Notice tone="danger" className="mt-4">
+                <Notice tone="danger" className="mb-3">
                     {t('projects.links.copy_failed')}
                 </Notice>
             )}
 
             {items === null ? (
-                <p className="m-0 mt-2 flex max-w-[70ch] items-start gap-2 text-sm text-muted">
-                    <LockSimple weight="bold" size={16} className="mt-0.5 flex-none" aria-hidden />
-                    {t('projects.links.not_involved')}
-                </p>
+                <Card title={t('projects.links.heading')}>
+                    <CardBody className="flex items-start gap-2 text-sm text-muted">
+                        <LockSimple weight="bold" size={16} className="mt-0.5 flex-none" aria-hidden />
+                        <span className="max-w-[70ch]">{t('projects.links.not_involved')}</span>
+                    </CardBody>
+                </Card>
             ) : list.length === 0 ? (
-                <div className="card mt-4 flex flex-col items-start gap-1 px-5 py-5">
-                    <p className="m-0 font-semibold">{t('projects.links.empty_title')}</p>
-                    <p className="m-0 max-w-[60ch] text-sm text-muted">{canManage ? t('projects.links.empty_manage') : t('projects.links.empty_view')}</p>
-                    {canManage && (
-                        <button type="button" className="btn btn-primary mt-3" onClick={() => setDialog('new')}>
-                            <Plus weight="bold" size={18} aria-hidden />
-                            {t('projects.links.add')}
-                        </button>
-                    )}
-                </div>
+                <Card title={t('projects.links.heading')}>
+                    <CardBody className="flex flex-col items-start gap-1">
+                        <p className="m-0 font-semibold">{t('projects.links.empty_title')}</p>
+                        <p className="m-0 max-w-[60ch] text-sm text-muted">{canManage ? t('projects.links.empty_manage') : t('projects.links.empty_view')}</p>
+                        {canManage && (
+                            <button type="button" className="btn btn-primary mt-3" onClick={() => setDialog('new')}>
+                                <Plus weight="bold" size={18} aria-hidden />
+                                {t('projects.links.add')}
+                            </button>
+                        )}
+                    </CardBody>
+                </Card>
             ) : (
-                <ul ref={listRef} className="m-0 mt-4 flex max-w-[760px] list-none flex-col gap-2 p-0">
-                    {list.map((link, index) => (
-                        <LinkRow
-                            key={link.id}
-                            link={link}
-                            title={titleOf(link)}
-                            canManage={canManage}
-                            reordering={showReorder}
-                            first={index === 0}
-                            last={index === list.length - 1}
-                            busy={busyId !== null}
-                            copied={copiedId === link.id}
-                            onCopy={(button) => copy(link, button)}
-                            onEdit={() => setDialog(link)}
-                            onMove={(direction) => move(link, direction)}
-                        />
-                    ))}
-                </ul>
+                <Card title={t('projects.links.heading')} count={list.length}>
+                    <ul ref={listRef} className="card-rows @container">
+                        {list.map((link, index) => (
+                            <LinkRow
+                                key={link.id}
+                                link={link}
+                                title={titleOf(link)}
+                                canManage={canManage}
+                                reordering={showReorder}
+                                first={index === 0}
+                                last={index === list.length - 1}
+                                busy={busyId !== null}
+                                copied={copiedId === link.id}
+                                onCopy={(button) => copy(link, button)}
+                                onEdit={() => setDialog(link)}
+                                onMove={(direction) => move(link, direction)}
+                            />
+                        ))}
+                    </ul>
+                    <p className="card-foot m-0 text-sm text-muted">{t('projects.links.foot')}</p>
+                </Card>
             )}
 
             {canManage && dialog !== null && (
                 <LinkDialog projectId={projectId} link={dialog === 'new' ? undefined : dialog} categories={categories} defaultCategory={nextCategory} onClose={() => setDialog(null)} />
             )}
-        </section>
+        </>
     );
 }
 
@@ -254,34 +256,37 @@ function LinkRow({ link, title, canManage, reordering, first, last, busy, copied
     const iconButton = 'btn btn-secondary btn-sm min-h-11 min-w-11 px-0';
 
     return (
-        <li className="card flex items-center gap-1 p-1">
-            <a href={link.url} target="_blank" rel="noopener noreferrer" className="group flex min-h-16 min-w-0 flex-1 items-center gap-3 rounded-[8px] px-3 py-2.5 text-ink no-underline hover:bg-selected sm:gap-4">
-                <span className="grid size-11 flex-none place-items-center rounded-[8px] bg-panel text-heading">
+        <li className="flex flex-wrap items-center gap-1 py-1 pr-3 pl-1.5 sm:pr-4">
+            <a
+                href={link.url}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="group grid min-h-16 min-w-0 flex-1 @max-xs:basis-full grid-cols-[44px_minmax(0,1fr)_auto] items-center gap-3 rounded-[8px] px-2.5 py-2.5 text-ink no-underline hover:bg-selected sm:gap-4 @3xl:grid-cols-[44px_minmax(0,1fr)_minmax(0,1fr)_auto]"
+            >
+                <span className="grid size-11 place-items-center rounded-[8px] bg-panel text-teal-text">
                     <Icon weight="bold" size={24} aria-hidden />
                 </span>
-                <span className="min-w-0 flex-1">
+                <span className="min-w-0">
                     <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
                         <span className="font-semibold break-words underline-offset-3 group-hover:underline">{title}</span>
                         {link.managers_only && (
-                            <span className="chip">
+                            <span className="chip chip-info">
                                 <LockSimple weight="bold" size={14} aria-hidden />
                                 {t('projects.links.managers_only')}
                             </span>
                         )}
                     </span>
-                    {(where || link.note) && (
-                        <span className="mt-0.5 block text-sm break-words text-muted">
-                            {[where, link.note].filter(Boolean).join(' · ')}
-                        </span>
-                    )}
+                    {where && <span className="mt-0.5 block text-sm break-words text-muted">{where}</span>}
+                    {link.note && <span className="mt-0.5 block text-sm break-words text-muted @3xl:hidden">{link.note}</span>}
                 </span>
+                <span className="hidden min-w-0 text-sm break-words text-muted @3xl:block">{link.note}</span>
                 {/* Tells people the link leaves the app for Drive in a new tab */}
-                <ArrowSquareOut weight="bold" size={18} className="flex-none text-muted" aria-hidden />
+                <ArrowSquareOut weight="bold" size={18} className="text-muted" aria-hidden />
                 <span className="sr-only">{t('projects.links.new_tab')}</span>
             </a>
 
             {reordering ? (
-                <div className="flex flex-none gap-1 pr-1">
+                <div className="flex flex-none gap-1 pr-1 @max-xs:pb-2 @max-xs:pl-[66px]">
                     <button type="button" className={iconButton} data-move={`${link.id}-up`} disabled={first || busy} onClick={() => onMove('up')} aria-label={t('projects.links.move_up_label', { name: title })}>
                         <ArrowUp weight="bold" size={18} aria-hidden />
                     </button>
@@ -290,7 +295,7 @@ function LinkRow({ link, title, canManage, reordering, first, last, busy, copied
                     </button>
                 </div>
             ) : (
-                <div className="flex flex-none gap-1 pr-1">
+                <div className="flex flex-none gap-1 pr-1 @max-xs:pb-2 @max-xs:pl-[66px]">
                     <button
                         type="button"
                         className={iconButton}

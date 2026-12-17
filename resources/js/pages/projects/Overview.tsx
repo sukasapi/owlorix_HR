@@ -1,3 +1,4 @@
+import { Card, CardBand, CardBody } from '@/components/ui/Card';
 import { formatShortDate } from '@/lib/format';
 import { useLocale, useT } from '@/lib/i18n';
 import type { SharedProps } from '@/types';
@@ -21,6 +22,8 @@ interface Props {
     parts: TypePart[];
     /** Setup steps are for people who manage projects, while the project is not done */
     setup: SetupState | null;
+    /** The project's description, shown in its own card */
+    about: string | null;
     onShowTasks: (show: TaskShow) => void;
 }
 
@@ -37,11 +40,12 @@ export interface SetupState {
 }
 
 /**
- * Ringkasan, the first tab of a project (docs/18 section 4). The focal block is "Perlu perhatian": late work, work
- * waiting for a decision, and open tasks nobody is on. A new project first shows the steps to set it up, so there is
- * always a clear next thing to do.
+ * Ringkasan, the first tab of a project (docs/18 section 4, docs/desainUI_v3 picture 10). Under the condition card
+ * that the page draws, the wide column holds "Perlu perhatian", the focal card (late work, work waiting for a
+ * decision, open tasks nobody is on, each group under a band), then the workload. The narrow column holds the setup
+ * steps of a new project, progress per stage, and the description. Below 1280px the columns stack.
  */
-export function Overview({ summary, tasks, subs, stages, waitingIds, parts, setup, onShowTasks }: Props) {
+export function Overview({ summary, tasks, subs, stages, waitingIds, parts, setup, about, onShowTasks }: Props) {
     const t = useT();
     const timezone = usePage<SharedProps>().props.app.timezone;
     const today = studioToday(timezone);
@@ -53,6 +57,7 @@ export function Overview({ summary, tasks, subs, stages, waitingIds, parts, setu
     // Finished by the studio, still with the client: the lead records the answer on the task
     const client = tasks.filter((task) => task.client === 'waiting');
     const subName = new Map(subs.map((sub) => [sub.id, sub.name]));
+    const attention = late.length + waiting.length + unassigned.length + client.length;
 
     const steps: { key: string; done: boolean; action: ReactNode }[] = setup
         ? [
@@ -69,73 +74,70 @@ export function Overview({ summary, tasks, subs, stages, waitingIds, parts, setu
     const nextStep = steps.find((step) => !step.done && step.action !== null)?.key;
 
     return (
-        <div className="flex flex-col gap-10">
-            {showSetup && (
-                <Section title={t('projects.setup.heading')} lead={t('projects.setup.progress', { done: doneSteps, total: steps.length })}>
-                    <ol className="rows m-0 mt-3 list-none p-0">
-                        {steps.map((step, i) => (
-                            <li key={step.key} className="flex flex-col gap-2 py-3 sm:flex-row sm:items-center sm:justify-between">
-                                <span className="flex items-start gap-3">
+        <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_340px]">
+            <div className="flex min-w-0 flex-col gap-4">
+                <Card title={t('projects.attention.heading')} count={attention > 0 ? attention : undefined}>
+                    {attention === 0 ? (
+                        <CardBody>
+                            <p className="m-0 text-muted">{summary.tasks_total === 0 ? t('projects.attention.no_tasks') : t('projects.attention.clear')}</p>
+                        </CardBody>
+                    ) : (
+                        <>
+                            <AttentionGroup title={t('projects.attention.late')} tasks={late} subName={subName} waitingIds={waitingIds} tone="late" onAll={() => onShowTasks('late')} />
+                            <AttentionGroup title={t('projects.attention.waiting')} tasks={waiting} subName={subName} waitingIds={waitingIds} onAll={() => onShowTasks('waiting')} />
+                            <AttentionGroup title={t('projects.attention.unassigned')} tasks={unassigned} subName={subName} waitingIds={waitingIds} onAll={() => onShowTasks('unassigned')} />
+                            <AttentionGroup title={t('projects.attention.client')} tasks={client} subName={subName} waitingIds={waitingIds} onAll={() => onShowTasks('client')} />
+                        </>
+                    )}
+                </Card>
+                <Workload tasks={tasks} subs={subs} stages={stages} parts={parts} />
+            </div>
+
+            <div className="flex min-w-0 flex-col gap-4">
+                {showSetup && (
+                    <Card title={t('projects.setup.heading')} aside={<span className="num text-sm text-muted">{t('projects.setup.progress', { done: doneSteps, total: steps.length })}</span>}>
+                        <ol className="card-rows">
+                            {steps.map((step, i) => (
+                                <li key={step.key} className="card-row flex items-start gap-3">
                                     {step.done ? (
-                                        <CheckCircle weight="bold" size={22} className="mt-0.5 flex-none text-success" aria-hidden />
+                                        <CheckCircle weight="bold" size={22} className="flex-none text-success" aria-hidden />
                                     ) : (
-                                        <span className="num mt-0.5 inline-flex size-[22px] flex-none items-center justify-center rounded-full border border-line-strong text-xs font-semibold" aria-hidden>
+                                        <span className="num inline-flex size-[22px] flex-none items-center justify-center rounded-full border border-line-strong text-xs font-semibold" aria-hidden>
                                             {i + 1}
                                         </span>
                                     )}
-                                    <span>
-                                        <span className={`block font-semibold ${step.done ? 'text-muted line-through decoration-1' : ''}`}>
+                                    <span className="min-w-0">
+                                        <span className={`block break-words ${step.done ? 'text-muted' : 'font-semibold'}`}>
                                             <span className="sr-only">{step.done ? t('projects.setup.done_sr') : t('projects.setup.todo_sr')}</span>
                                             {t(`projects.setup.steps.${step.key}`)}
                                         </span>
                                         {!step.done && <span className="block text-sm text-muted">{t(`projects.setup.hints.${step.key}`)}</span>}
+                                        {!step.done && step.key === nextStep && <span className="mt-2.5 block">{step.action}</span>}
                                     </span>
-                                </span>
-                                {!step.done && step.key === nextStep && step.action}
-                            </li>
-                        ))}
-                    </ol>
-                </Section>
-            )}
-
-            <Section title={t('projects.attention.heading')}>
-                {late.length + waiting.length + unassigned.length + client.length === 0 ? (
-                    <p className="m-0 mt-2 text-muted">{summary.tasks_total === 0 ? t('projects.attention.no_tasks') : t('projects.attention.clear')}</p>
-                ) : (
-                    <div className="mt-3 flex flex-col gap-6">
-                        <AttentionGroup title={t('projects.attention.late')} tasks={late} subName={subName} waitingIds={waitingIds} tone="late" onAll={() => onShowTasks('late')} />
-                        <AttentionGroup title={t('projects.attention.waiting')} tasks={waiting} subName={subName} waitingIds={waitingIds} onAll={() => onShowTasks('waiting')} />
-                        <AttentionGroup title={t('projects.attention.unassigned')} tasks={unassigned} subName={subName} waitingIds={waitingIds} onAll={() => onShowTasks('unassigned')} />
-                        <AttentionGroup title={t('projects.attention.client')} tasks={client} subName={subName} waitingIds={waitingIds} onAll={() => onShowTasks('client')} />
-                    </div>
+                                </li>
+                            ))}
+                        </ol>
+                    </Card>
                 )}
-            </Section>
-
-            <StageProgress tasks={tasks} stages={stages} />
-            <Workload tasks={tasks} subs={subs} stages={stages} parts={parts} />
+                <StageProgress tasks={tasks} stages={stages} />
+                {about && (
+                    <Card title={t('projects.about')}>
+                        <CardBody>
+                            <p className="m-0 break-words whitespace-pre-line">{about}</p>
+                        </CardBody>
+                    </Card>
+                )}
+            </div>
         </div>
     );
 }
 
+/** The next setup step's button: the one primary button of Ringkasan. */
 function StepButton({ onClick, label }: { onClick: () => void; label: string }) {
     return (
-        <button type="button" className="btn btn-secondary btn-sm min-h-11 self-start sm:self-auto" onClick={onClick}>
+        <button type="button" className="btn btn-primary btn-sm min-h-11" onClick={onClick}>
             {label}
         </button>
-    );
-}
-
-function Section({ title, lead, children }: { title: string; lead?: string; children: ReactNode }) {
-    const id = useId();
-
-    return (
-        <section aria-labelledby={id}>
-            <h2 id={id} className="h2">
-                {title}
-            </h2>
-            {lead && <p className="m-0 mt-1 text-sm text-muted">{lead}</p>}
-            {children}
-        </section>
     );
 }
 
@@ -147,19 +149,17 @@ function AttentionGroup({ title, tasks, subName, waitingIds, tone, onAll }: { ti
 
     return (
         <div role="group" aria-labelledby={headingId}>
-            <h3 id={headingId} className="m-0 flex items-baseline gap-2 text-base font-semibold">
-                {title} <span className="num font-normal text-muted">({tasks.length})</span>
-            </h3>
-            <ul className="card m-0 mt-2 list-none divide-y divide-line p-0">
+            <CardBand id={headingId} title={title} detail={tasks.length} />
+            <ul className="card-rows">
                 {tasks.slice(0, PREVIEW).map((task) => (
-                    <li key={task.id} className="flex flex-col gap-1 px-4 py-3 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
+                    <li key={task.id} className="card-row flex flex-col gap-1.5 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
                         <span className="min-w-0">
                             <Link href={route('tasks.show', task.id)} className="font-semibold break-words text-ink hover:underline">
                                 {task.title}
                             </Link>
-                            <span className="block text-sm break-words text-muted">{[subName.get(task.sub_project_id), task.stage?.name].filter(Boolean).join(' · ')}</span>
+                            <span className="block text-sm break-words text-muted">{[subName.get(task.sub_project_id), task.stage?.name].filter(Boolean).join(', ')}</span>
                         </span>
-                        <span className="flex flex-wrap items-center gap-3 sm:flex-none">
+                        <span className="flex flex-wrap items-center gap-x-3 gap-y-1.5 sm:flex-none sm:justify-end">
                             {(waitingIds.includes(task.id) || task.status === 'proposed') && <StatusChip status={task.status} client={task.client} yours={waitingIds.includes(task.id)} />}
                             {task.due_date && (
                                 <span className={`num text-sm ${tone === 'late' ? 'font-semibold text-danger' : 'text-muted'}`}>
@@ -169,12 +169,14 @@ function AttentionGroup({ title, tasks, subName, waitingIds, tone, onAll }: { ti
                         </span>
                     </li>
                 ))}
+                {tasks.length > PREVIEW && (
+                    <li className="card-row py-1">
+                        <button type="button" className="btn btn-quiet btn-sm min-h-11 px-0" onClick={onAll}>
+                            {t('projects.attention.see_all', { count: tasks.length })}
+                        </button>
+                    </li>
+                )}
             </ul>
-            {tasks.length > PREVIEW && (
-                <button type="button" className="btn btn-quiet btn-sm mt-1 min-h-11 px-0" onClick={onAll}>
-                    {t('projects.attention.see_all', { count: tasks.length })}
-                </button>
-            )}
         </div>
     );
 }
@@ -228,10 +230,9 @@ function Workload({ tasks, subs, stages, parts }: { tasks: TrackTask[]; subs: Su
     if (list.length === 0) return null;
 
     return (
-        <Section title={t('projects.workload.heading')} lead={t('projects.workload.lead')}>
-            <div className="table-wrap mt-3">
+        <Card title={t('projects.workload.heading')}>
+            <div className="overflow-x-auto">
                 <table className="table">
-                    <caption className="sr-only">{t('projects.workload.heading')}</caption>
                     <thead>
                         <tr>
                             <th scope="col">{t('projects.workload.stage')}</th>
@@ -247,8 +248,8 @@ function Workload({ tasks, subs, stages, parts }: { tasks: TrackTask[]; subs: Su
                     <tbody>
                         {list.map((row) => (
                             <tr key={row.key}>
-                                <td className="whitespace-nowrap">{row.stage}</td>
-                                <th scope="row" className="text-left font-semibold">
+                                <td>{row.stage}</td>
+                                <th scope="row" className="row-head text-left font-semibold break-words">
                                     {row.person}
                                 </th>
                                 <td className="num whitespace-nowrap">{t('projects.facts.tasks_value', { done: row.done, total: row.total })}</td>
@@ -262,7 +263,8 @@ function Workload({ tasks, subs, stages, parts }: { tasks: TrackTask[]; subs: Su
                     </tbody>
                 </table>
             </div>
-        </Section>
+            {numberFields.length > 0 && <p className="card-foot m-0">{t('projects.workload.foot')}</p>}
+        </Card>
     );
 }
 
@@ -278,29 +280,22 @@ function StageProgress({ tasks, stages }: { tasks: TrackTask[]; stages: StageOpt
     ].filter((row) => row.items.length > 0);
 
     return (
-        <Section title={t('projects.stage_progress.heading')} lead={t('projects.stage_progress.lead')}>
-            <ul className="rows m-0 mt-3 list-none p-0">
+        <Card title={t('projects.stage_progress.heading')}>
+            <ul className="card-rows">
                 {rows.map((row) => {
                     const done = row.items.filter((task) => task.status === 'done').length;
                     const label = t('projects.facts.tasks_value', { done, total: row.items.length });
                     return (
-                        <li key={row.key} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1.5 py-2.5 sm:grid-cols-[180px_minmax(0,1fr)_110px]">
-                            <span className="font-semibold break-words">{row.name}</span>
-                            <span
-                                className="meter col-span-2 block sm:col-span-1 sm:row-start-1 sm:col-start-2"
-                                role="progressbar"
-                                aria-valuemin={0}
-                                aria-valuemax={row.items.length}
-                                aria-valuenow={done}
-                                aria-label={`${row.name}: ${label}`}
-                            >
+                        <li key={row.key} className="card-row grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-2">
+                            <span className="text-sm break-words">{row.name}</span>
+                            <span className="num text-sm text-muted">{label}</span>
+                            <span className="meter col-span-2 block" role="progressbar" aria-valuemin={0} aria-valuemax={row.items.length} aria-valuenow={done} aria-label={`${row.name}: ${label}`}>
                                 <span style={{ width: `${Math.round((done / row.items.length) * 100)}%` }} />
                             </span>
-                            <span className="num row-start-1 text-right text-sm sm:col-start-3">{label}</span>
                         </li>
                     );
                 })}
             </ul>
-        </Section>
+        </Card>
     );
 }

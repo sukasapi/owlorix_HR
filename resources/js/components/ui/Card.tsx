@@ -43,9 +43,9 @@ export function CardBody({ className = '', children }: { className?: string; chi
 }
 
 /** A grey band that names a group of rows inside a card, such as a day or a group of people; the count sits at the end. */
-export function CardBand({ title, detail, count, as: Tag = 'h3', id }: { title: ReactNode; detail?: ReactNode; count?: number; as?: 'h3' | 'p'; id?: string }) {
+export function CardBand({ title, detail, count, as: Tag = 'h3', id, className = '' }: { title: ReactNode; detail?: ReactNode; count?: number; as?: 'h3' | 'p'; id?: string; className?: string }) {
     return (
-        <Tag id={id} className="card-band m-0">
+        <Tag id={id} className={`card-band m-0 ${className}`}>
             {title}
             {detail !== undefined && detail !== null && <span className="num font-medium text-muted">{detail}</span>}
             {count !== undefined && <span className="num ml-auto font-semibold text-muted">{count}</span>}

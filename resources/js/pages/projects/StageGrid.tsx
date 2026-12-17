@@ -1,7 +1,8 @@
+import { Card, CardBand, CardBody } from '@/components/ui/Card';
 import { formatShortDate } from '@/lib/format';
 import { useLocale, useT } from '@/lib/i18n';
 import { Link } from '@inertiajs/react';
-import { Fragment, useId, useMemo } from 'react';
+import { Fragment, useMemo } from 'react';
 import { SubProjectList } from './SubProjectList';
 import { PersonLine } from './TaskBits';
 import { CellChip } from './TrackBits';
@@ -17,11 +18,11 @@ interface Props {
 }
 
 /**
- * Sub projects grouped by kind, each kind as a grid: one row per sub project, one column per stage, the state of the
- * stage in each cell (docs/18 section 4). This is how a studio reads a production at a glance: which shot is in which
- * step. Inside a kind, sub projects of one group (a scene) sit together under a row with the group's totals, and the
- * kind's extra fields (duration, render device) get their own columns. Kinds without stages, and sub projects without
- * a kind, keep the plain list with progress.
+ * Sub projects grouped by kind, one card per kind (docs/18 section 4, docs/desainUI_v3 picture 11). A kind with stages
+ * is a grid: one row per sub project, one column per stage, the state of the stage in each cell. This is how a studio
+ * reads a production at a glance: which shot is in which step. Inside a kind, sub projects of one group (a scene) sit
+ * together under a band with the group's totals, and the kind's extra fields (duration, render device) get their own
+ * columns. Kinds without stages, and sub projects without a kind, keep the plain list with progress.
  */
 export function StageGrid({ projectId, type, subs, tasks, waitingIds, canManage }: Props) {
     const t = useT();
@@ -32,37 +33,33 @@ export function StageGrid({ projectId, type, subs, tasks, waitingIds, canManage 
     const index = useMemo(() => buildIndex(tasks, waitingIds), [tasks, waitingIds]);
 
     if (subs.length === 0) {
-        return <SubProjectList projectId={projectId} items={[]} canManage={canManage} />;
+        return (
+            <div className="card">
+                <CardBody>
+                    <p className="m-0 font-semibold">{t('tasks.sub.empty_title')}</p>
+                    <p className="m-0 mt-1 text-sm text-muted">{canManage ? t('tasks.sub.empty_body_manage') : t('tasks.sub.empty_body')}</p>
+                </CardBody>
+            </div>
+        );
     }
 
     return (
-        <div className="mt-4 flex flex-col gap-9">
+        <div className="flex flex-col gap-4">
             {groups.map(({ part, subs: inPart }) =>
                 part.stages.length > 0 ? (
                     <PartGrid key={part.id} projectId={projectId} part={part} subs={inPart} index={index} />
                 ) : (
-                    <PartList key={part.id} title={part.name} projectId={projectId} subs={inPart} canManage={canManage} />
+                    <Card key={part.id} title={part.name} count={inPart.length}>
+                        <SubProjectList projectId={projectId} items={inPart} />
+                    </Card>
                 ),
             )}
-            {loose.length > 0 && <PartList title={groups.length > 0 ? t('projects.part.none') : null} projectId={projectId} subs={loose} canManage={canManage} />}
-        </div>
-    );
-}
-
-function PartList({ title, projectId, subs, canManage }: { title: string | null; projectId: number; subs: SubProjectData[]; canManage: boolean }) {
-    const headingId = useId();
-
-    return (
-        <section aria-labelledby={title ? headingId : undefined}>
-            {title && (
-                <h3 id={headingId} className="m-0 flex items-baseline gap-2 text-base font-semibold">
-                    {title} <span className="num font-normal text-muted">({subs.length})</span>
-                </h3>
+            {loose.length > 0 && (
+                <Card title={groups.length > 0 ? t('projects.part.none') : t('tasks.sub.heading')} count={loose.length}>
+                    <SubProjectList projectId={projectId} items={loose} />
+                </Card>
             )}
-            <div className={title ? '' : '-mt-4'}>
-                <SubProjectList projectId={projectId} items={subs} canManage={canManage} />
-            </div>
-        </section>
+        </div>
     );
 }
 
@@ -113,7 +110,7 @@ function byGroup(subs: SubProjectData[]): { name: string | null; subs: SubProjec
     return [...groups.entries()].map(([name, list]) => ({ name, subs: list }));
 }
 
-/** "Durasi 412 f" for each number field with values, joined for a heading or a group row. */
+/** "Durasi 412 f" for each number field with values, joined for a card head or a group band. */
 function totalsLine(fields: PartField[], subs: SubProjectData[], locale: string): string {
     return fields
         .filter((field) => field.type === 'number')
@@ -122,19 +119,19 @@ function totalsLine(fields: PartField[], subs: SubProjectData[], locale: string)
             return total === null ? null : `${field.label} ${formatFieldValue(field, total, locale, '')}`;
         })
         .filter(Boolean)
-        .join(' · ');
+        .join(', ');
 }
 
 function PartGrid({ projectId, part, subs, index }: { projectId: number; part: TypePart; subs: SubProjectData[]; index: GridIndex }) {
     const t = useT();
     const locale = useLocale();
-    const headingId = useId();
     const groups = byGroup(subs);
     const grouped = groups.some((group) => group.name !== null);
     const fields = part.fields ?? [];
     const columns = 1 + fields.length + part.stages.length + 1;
     const totals = totalsLine(fields, subs, locale);
     const yes = t('projects.fields.yes');
+    const groupLine = (list: SubProjectData[]) => [t('projects.group.count', { count: list.length }), totalsLine(fields, list, locale)].filter(Boolean).join(', ');
 
     const progress = (sub: SubProjectData) => {
         const mine = index.bySub.get(sub.id) ?? [];
@@ -142,14 +139,58 @@ function PartGrid({ projectId, part, subs, index }: { projectId: number; part: T
     };
 
     return (
-        <section aria-labelledby={headingId}>
-            <h3 id={headingId} className="m-0 flex flex-wrap items-baseline gap-x-2 text-base font-semibold">
-                {part.name} <span className="num font-normal text-muted">({subs.length})</span>
-                {totals && <span className="num text-sm font-normal text-muted">{totals}</span>}
-            </h3>
+        <Card title={part.name} count={subs.length} aside={totals ? <span className="num text-sm text-muted">{totals}</span> : undefined}>
+            {/* Phones first in the markup, so the first band follows the card head: one block per sub project with its stages as rows */}
+            {groups.map((group) => (
+                <Fragment key={`m-${group.name ?? '-'}`}>
+                    {grouped && <CardBand as="p" className="md:hidden" title={group.name ?? t('projects.group.none')} detail={groupLine(group.subs)} />}
+                    <ul className="card-rows md:hidden">
+                        {group.subs.map((sub) => {
+                            const p = progress(sub);
+                            const values = fields.map((field) => formatFieldValue(field, sub.field_values?.[String(field.id)], locale, field.label)).filter(Boolean);
+                            return (
+                                <li key={sub.id} className="card-row">
+                                    <div className="min-w-0">
+                                        <Link href={route('projects.sub.show', [projectId, sub.id])} className="font-semibold break-words text-ink hover:underline">
+                                            {sub.name}
+                                        </Link>
+                                        <div className="mt-1 flex flex-wrap items-center gap-x-3 text-sm text-muted">
+                                            <PersonLine person={sub.lead} fallback={t('tasks.sub.no_lead')} />
+                                            {values.length > 0 && <span className="num">{values.join(', ')}</span>}
+                                            {p.total > 0 && <span className="num">{t('tasks.sub.progress', { done: p.done, total: p.total })}</span>}
+                                        </div>
+                                    </div>
+                                    <ul className="rows m-0 mt-2 list-none p-0">
+                                        {part.stages.map((stage) => {
+                                            const cell = cellFor(projectId, sub, stage, index);
+                                            const inner = (
+                                                <>
+                                                    <span className="text-sm">{stage.name}</span>
+                                                    <CellChip state={cellState(cell.tasks)} mine={cell.mine} optional={stage.optional} />
+                                                </>
+                                            );
+                                            return (
+                                                <li key={stage.id}>
+                                                    {cell.href ? (
+                                                        <Link href={cell.href} className="flex min-h-11 items-center justify-between gap-3">
+                                                            {inner}
+                                                        </Link>
+                                                    ) : (
+                                                        <span className="flex min-h-11 items-center justify-between gap-3">{inner}</span>
+                                                    )}
+                                                </li>
+                                            );
+                                        })}
+                                    </ul>
+                                </li>
+                            );
+                        })}
+                    </ul>
+                </Fragment>
+            ))}
 
             {/* Wide screens: the grid. The first column stays in view while the stages scroll sideways. */}
-            <div className="table-wrap mt-2 hidden md:block">
+            <div className="hidden overflow-x-auto md:block">
                 <table className="table">
                     <caption className="sr-only">{t('projects.grid.caption', { part: part.name })}</caption>
                     <thead>
@@ -158,7 +199,7 @@ function PartGrid({ projectId, part, subs, index }: { projectId: number; part: T
                                 {part.name}
                             </th>
                             {fields.map((field) => (
-                                <th key={`f${field.id}`} scope="col" className="text-muted">
+                                <th key={`f${field.id}`} scope="col">
                                     {field.label}
                                 </th>
                             ))}
@@ -170,124 +211,65 @@ function PartGrid({ projectId, part, subs, index }: { projectId: number; part: T
                             <th scope="col">{t('projects.grid.progress')}</th>
                         </tr>
                     </thead>
-                    <tbody>
-                        {groups.map((group) => (
-                            <Fragment key={group.name ?? '-'}>
-                                {grouped && (
-                                    <tr className="bg-paper">
-                                        <th scope="colgroup" colSpan={columns} className="text-left">
-                                            <span className="font-semibold">{group.name ?? t('projects.group.none')}</span>
-                                            <span className="num ml-3 text-sm font-normal text-muted">
-                                                {[t('projects.group.count', { count: group.subs.length }), totalsLine(fields, group.subs, locale)].filter(Boolean).join(' · ')}
+                    {groups.map((group) => (
+                        <tbody key={group.name ?? '-'}>
+                            {grouped && (
+                                <tr className="table-group">
+                                    <th scope="colgroup" colSpan={columns}>
+                                        <span className="table-group-label">
+                                            {group.name ?? t('projects.group.none')}{' '}
+                                            <span className="num font-medium text-muted">{groupLine(group.subs)}</span>
+                                        </span>
+                                    </th>
+                                </tr>
+                            )}
+                            {group.subs.map((sub) => {
+                                const p = progress(sub);
+                                return (
+                                    <tr key={sub.id}>
+                                        <th scope="row" className="row-head sticky left-0 z-[1] min-w-[180px] bg-surface text-left">
+                                            <Link href={route('projects.sub.show', [projectId, sub.id])} className="font-semibold break-words text-ink hover:underline">
+                                                {sub.name}
+                                            </Link>
+                                            <span className="mt-0.5 flex flex-wrap items-center gap-x-3 text-sm text-muted">
+                                                {sub.lead && <span>{sub.lead.name}</span>}
+                                                {sub.due_date && <span className="num">{t('tasks.sub.due', { date: formatShortDate(sub.due_date, locale) })}</span>}
                                             </span>
                                         </th>
-                                    </tr>
-                                )}
-                                {group.subs.map((sub) => {
-                                    const p = progress(sub);
-                                    return (
-                                        <tr key={sub.id}>
-                                            <th scope="row" className="sticky left-0 z-[1] min-w-[180px] bg-surface text-left font-normal">
-                                                <Link href={route('projects.sub.show', [projectId, sub.id])} className="font-semibold break-words text-ink hover:underline">
-                                                    {sub.name}
-                                                </Link>
-                                                <span className="mt-0.5 flex flex-wrap items-center gap-x-3 text-sm text-muted">
-                                                    {sub.lead && <span>{sub.lead.name}</span>}
-                                                    {sub.due_date && <span className="num">{formatShortDate(sub.due_date, locale)}</span>}
-                                                </span>
-                                            </th>
-                                            {fields.map((field) => (
-                                                <td key={`f${field.id}`} className="num text-sm whitespace-nowrap">
-                                                    {formatFieldValue(field, sub.field_values?.[String(field.id)], locale, yes)}
-                                                </td>
-                                            ))}
-                                            {part.stages.map((stage) => {
-                                                const cell = cellFor(projectId, sub, stage, index);
-                                                const chip = <CellChip state={cellState(cell.tasks)} mine={cell.mine} optional={stage.optional} />;
-                                                const count =
-                                                    cell.tasks.length > 1 ? <span className="num ml-1.5 text-sm text-muted">{t('projects.grid.count', { done: cell.done, total: cell.tasks.length })}</span> : null;
-
-                                                return (
-                                                    <td key={stage.id} className="whitespace-nowrap">
-                                                        {cell.href ? (
-                                                            <Link href={cell.href} className="inline-flex min-h-11 items-center rounded-[var(--radius-sm)] hover:underline">
-                                                                <span className="sr-only">{t('projects.grid.cell_label', { sub: sub.name, stage: stage.name })}</span>
-                                                                {chip}
-                                                                {count}
-                                                            </Link>
-                                                        ) : (
-                                                            chip
-                                                        )}
-                                                    </td>
-                                                );
-                                            })}
-                                            <td className="num text-sm whitespace-nowrap">
-                                                {p.total === 0 ? <span className="text-muted">{t('projects.grid.no_tasks')}</span> : t('projects.grid.count', { done: p.done, total: p.total })}
+                                        {fields.map((field) => (
+                                            <td key={`f${field.id}`} className="num text-sm whitespace-nowrap">
+                                                {formatFieldValue(field, sub.field_values?.[String(field.id)], locale, yes)}
                                             </td>
-                                        </tr>
-                                    );
-                                })}
-                            </Fragment>
-                        ))}
-                    </tbody>
+                                        ))}
+                                        {part.stages.map((stage) => {
+                                            const cell = cellFor(projectId, sub, stage, index);
+                                            const chip = <CellChip state={cellState(cell.tasks)} mine={cell.mine} optional={stage.optional} />;
+                                            const count = cell.tasks.length > 1 ? <span className="num ml-1.5 text-sm text-muted">{t('projects.grid.count', { done: cell.done, total: cell.tasks.length })}</span> : null;
+
+                                            return (
+                                                <td key={stage.id} className="whitespace-nowrap">
+                                                    {cell.href ? (
+                                                        <Link href={cell.href} className="inline-flex min-h-11 items-center rounded-[var(--radius-sm)] hover:underline">
+                                                            <span className="sr-only">{t('projects.grid.cell_label', { sub: sub.name, stage: stage.name })}</span>
+                                                            {chip}
+                                                            {count}
+                                                        </Link>
+                                                    ) : (
+                                                        chip
+                                                    )}
+                                                </td>
+                                            );
+                                        })}
+                                        <td className="num text-sm whitespace-nowrap">
+                                            {p.total === 0 ? <span className="text-muted">{t('projects.grid.no_tasks')}</span> : t('projects.grid.count', { done: p.done, total: p.total })}
+                                        </td>
+                                    </tr>
+                                );
+                            })}
+                        </tbody>
+                    ))}
                 </table>
             </div>
-
-            {/* Phones: one block per sub project with its stages as rows, read top to bottom like the pipeline */}
-            <ul className="card m-0 mt-2 list-none divide-y divide-line p-0 md:hidden">
-                {groups.flatMap((group) => [
-                    ...(grouped
-                        ? [
-                              <li key={`g-${group.name ?? '-'}`} className="bg-paper px-4 py-2">
-                                  <span className="font-semibold">{group.name ?? t('projects.group.none')}</span>
-                                  <span className="num ml-2 text-sm text-muted">{[t('projects.group.count', { count: group.subs.length }), totalsLine(fields, group.subs, locale)].filter(Boolean).join(' · ')}</span>
-                              </li>,
-                          ]
-                        : []),
-                    ...group.subs.map((sub) => {
-                        const p = progress(sub);
-                        const values = fields.map((field) => formatFieldValue(field, sub.field_values?.[String(field.id)], locale, field.label)).filter(Boolean);
-                        return (
-                            <li key={sub.id} className="px-4 py-3.5">
-                                <div className="flex items-start justify-between gap-3">
-                                    <div className="min-w-0">
-                                        <Link href={route('projects.sub.show', [projectId, sub.id])} className="font-semibold break-words text-ink hover:underline">
-                                            {sub.name}
-                                        </Link>
-                                        <div className="mt-1 flex flex-wrap items-center gap-x-3 text-sm text-muted">
-                                            <PersonLine person={sub.lead} fallback={t('tasks.sub.no_lead')} />
-                                            {values.length > 0 && <span className="num">{values.join(' · ')}</span>}
-                                        </div>
-                                    </div>
-                                    <span className="num flex-none text-sm">{p.total > 0 && t('projects.grid.count', { done: p.done, total: p.total })}</span>
-                                </div>
-                                <ul className="rows m-0 mt-2 list-none p-0">
-                                    {part.stages.map((stage) => {
-                                        const cell = cellFor(projectId, sub, stage, index);
-                                        const inner = (
-                                            <>
-                                                <span className="text-sm">{stage.name}</span>
-                                                <CellChip state={cellState(cell.tasks)} mine={cell.mine} optional={stage.optional} />
-                                            </>
-                                        );
-                                        return (
-                                            <li key={stage.id}>
-                                                {cell.href ? (
-                                                    <Link href={cell.href} className="flex min-h-11 items-center justify-between gap-3">
-                                                        {inner}
-                                                    </Link>
-                                                ) : (
-                                                    <span className="flex min-h-11 items-center justify-between gap-3">{inner}</span>
-                                                )}
-                                            </li>
-                                        );
-                                    })}
-                                </ul>
-                            </li>
-                        );
-                    }),
-                ])}
-            </ul>
-        </section>
+        </Card>
     );
 }
