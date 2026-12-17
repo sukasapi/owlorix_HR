@@ -1,6 +1,6 @@
 import { useLocale, useT } from '@/lib/i18n';
-import { CheckCircle, Prohibit, Timer } from '@phosphor-icons/react';
-import type { DeviceAction, DeviceKind, DeviceRow } from './types';
+import { Buildings, CheckCircle, Prohibit, Timer } from '@phosphor-icons/react';
+import type { DeviceAction, DeviceKind, DeviceLocation, DeviceRow } from './types';
 import { shortId, when } from './when';
 
 interface Props {
@@ -8,6 +8,9 @@ interface Props {
     devices: DeviceRow[];
     revocations: Record<string, DeviceAction>;
     thisBrowserId: string | null;
+    /** The PC whose location is being saved */
+    marking: string | null;
+    onMark: (device: DeviceRow, location: DeviceLocation) => void;
     onRevoke: (device: DeviceRow) => void;
     onRestore: (device: DeviceRow) => void;
 }
@@ -16,7 +19,7 @@ interface Props {
  * Calm table on wide screens (ENERGY 1 inside tables). Below lg the same rows stack as a list, so nothing scrolls
  * sideways on a phone. The running shift sits next to the action, because it is what a revoke puts at stake.
  */
-export function DeviceList({ kind, devices, revocations, thisBrowserId, onRevoke, onRestore }: Props) {
+export function DeviceList({ kind, devices, revocations, thisBrowserId, marking, onMark, onRevoke, onRestore }: Props) {
     const t = useT();
 
     return (
@@ -26,7 +29,7 @@ export function DeviceList({ kind, devices, revocations, thisBrowserId, onRevoke
                     <thead>
                         <tr>
                             <th scope="col">{t(`devices.columns.device_${kind}`)}</th>
-                            {kind === 'desktop' && <th scope="col">{t('devices.columns.version')}</th>}
+                            {kind === 'desktop' && <th scope="col">{t('devices.columns.location')}</th>}
                             <th scope="col">{t('devices.columns.last_seen')}</th>
                             <th scope="col">{t('devices.columns.people')}</th>
                             <th scope="col">{t('devices.columns.shift')}</th>
@@ -39,14 +42,18 @@ export function DeviceList({ kind, devices, revocations, thisBrowserId, onRevoke
                     <tbody>
                         {devices.map((device) => (
                             <tr key={device.id} className="align-top">
-                                <td className="max-w-[240px]">
-                                    <DeviceName device={device} isThisBrowser={device.id === thisBrowserId} />
+                                <td className="max-w-[240px] min-w-[130px]">
+                                    <DeviceName device={device} isThisBrowser={device.id === thisBrowserId} withVersion={kind === 'desktop'} />
                                 </td>
-                                {kind === 'desktop' && <td className="num whitespace-nowrap">{device.app_version}</td>}
+                                {kind === 'desktop' && (
+                                    <td className="min-w-[140px]">
+                                        <Location device={device} saving={marking === device.id} onMark={onMark} />
+                                    </td>
+                                )}
                                 <td className="num whitespace-nowrap">
                                     <LastSeen device={device} />
                                 </td>
-                                <td className="min-w-[180px]">
+                                <td className="min-w-[150px]">
                                     <People device={device} />
                                 </td>
                                 <td className="min-w-[150px]">
@@ -76,6 +83,10 @@ export function DeviceList({ kind, devices, revocations, thisBrowserId, onRevoke
                         <dl className="m-0 grid gap-x-4 gap-y-2 text-sm min-[480px]:grid-cols-[auto_1fr]">
                             {kind === 'desktop' && (
                                 <>
+                                    <dt className="text-muted">{t('devices.columns.location')}</dt>
+                                    <dd className="m-0">
+                                        <Location device={device} saving={marking === device.id} onMark={onMark} />
+                                    </dd>
                                     <dt className="text-muted">{t('devices.columns.version')}</dt>
                                     <dd className="num m-0">{device.app_version}</dd>
                                 </>
@@ -104,7 +115,7 @@ export function DeviceList({ kind, devices, revocations, thisBrowserId, onRevoke
     );
 }
 
-function DeviceName({ device, isThisBrowser }: { device: DeviceRow; isThisBrowser: boolean }) {
+function DeviceName({ device, isThisBrowser, withVersion = false }: { device: DeviceRow; isThisBrowser: boolean; withVersion?: boolean }) {
     const t = useT();
 
     return (
@@ -113,7 +124,40 @@ function DeviceName({ device, isThisBrowser }: { device: DeviceRow; isThisBrowse
             <span className="num text-sm break-all text-muted" title={device.id}>
                 {t('devices.id_short', { id: shortId(device.id) })}
             </span>
+            {withVersion && <span className="num text-sm text-muted">{t('devices.version', { version: device.app_version })}</span>}
             {isThisBrowser && <span className="chip chip-info self-start">{t('devices.this_browser')}</span>}
+        </div>
+    );
+}
+
+/** Whether this PC stands in the studio, and the button that changes it. Undone with one more click, so it asks nothing. */
+function Location({ device, saving, onMark }: { device: DeviceRow; saving: boolean; onMark: Props['onMark'] }) {
+    const t = useT();
+    const locale = useLocale();
+    const inStudio = device.location === 'studio';
+
+    return (
+        <div className="flex flex-col items-start">
+            {inStudio ? (
+                <span className="chip">
+                    <Buildings weight="bold" size={15} aria-hidden className="text-teal-text" />
+                    {t('devices.location.studio')}
+                </span>
+            ) : (
+                <span className="text-muted">{t('devices.location.unmarked')}</span>
+            )}
+            {inStudio && device.location_marked_at && device.location_marked_by && (
+                <span className="num text-sm text-muted">{t('devices.location.marked', { time: when(device.location_marked_at, locale, t), name: device.location_marked_by })}</span>
+            )}
+            <button
+                type="button"
+                className="btn btn-quiet btn-sm -ml-3 min-h-11"
+                disabled={saving}
+                onClick={() => onMark(device, inStudio ? 'unmarked' : 'studio')}
+                aria-label={t(inStudio ? 'devices.location.unmark_label' : 'devices.location.mark_label', { name: device.hostname })}
+            >
+                {saving ? t('common.actions.saving') : t(inStudio ? 'devices.location.unmark' : 'devices.location.mark')}
+            </button>
         </div>
     );
 }

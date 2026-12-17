@@ -25,6 +25,7 @@ class LateClaim
         private readonly ShiftStateResolver $resolver,
         private readonly ShiftRecalculator $recalculator,
         private readonly Settings $settings,
+        private readonly WebOvertime $webOvertime,
     ) {}
 
     /** @throws LateClaimRefused */
@@ -42,6 +43,10 @@ class LateClaim
 
         if ($result->endReason !== EndReason::AutoNoAnswer || $result->clockOutAt === null) {
             throw new LateClaimRefused('not_claimable', 'Klaim susulan hanya untuk shift yang ditutup otomatis.');
+        }
+
+        if ($this->webOvertime->refused($resolved)) {
+            throw new LateClaimRefused('overtime_not_from_web', 'Lembur di hari kerja dari rumah hanya dihitung dari PC terdaftar.');
         }
 
         if ($result->overtime?->isLateClaim) {

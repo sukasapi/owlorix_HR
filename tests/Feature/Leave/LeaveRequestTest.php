@@ -31,9 +31,9 @@ function leaveSend(object $test, $person, array $data)
     return $test->actingAs($person)->from(route('leave.mine'))->post(route('leave.store'), $data);
 }
 
-it('seeds the five default leave types, only annual leave counting against the quota', function () {
+it('seeds the five default leave types plus work from home, only annual leave counting against the quota', function () {
     expect(LeaveType::query()->ordered()->get(['code', 'counts_against_quota'])->map(fn ($t) => [$t->code, $t->counts_against_quota])->all())
-        ->toBe([['annual', true], ['sick', false], ['permission', false], ['special', false], ['unpaid', false]]);
+        ->toBe([['annual', true], ['sick', false], ['permission', false], ['special', false], ['unpaid', false], ['wfh', false]]);
 });
 
 it('counts only workdays: weekends and holidays are skipped', function () {
@@ -210,7 +210,7 @@ it('shows the active types and only the person\'s own requests, and the balance 
         ->assertInertia(fn ($page) => $page
             ->component('leave/Index')
             ->where('balance', null)
-            ->has('types', 4)
+            ->has('types', 5)
             ->has('requests', 2)
             ->where('requests.0.start_date', '2026-09-24')
             ->where('requests.0.can_cancel', true));

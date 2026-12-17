@@ -9,6 +9,7 @@ use App\Modules\Overtime\Enums\OvertimeStatus;
 use App\Modules\Overtime\Models\OvertimeDecision;
 use App\Modules\Overtime\Models\OvertimeRequest;
 use App\Modules\Overtime\Services\OvertimeApprovers;
+use App\Modules\Overtime\Services\OvertimeNotifier;
 use App\Modules\Shared\Audit\Auditor;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Facades\DB;
@@ -23,6 +24,7 @@ class DecideOvertime
     public function __construct(
         private readonly OvertimeApprovers $approvers,
         private readonly Auditor $auditor,
+        private readonly OvertimeNotifier $notifier,
     ) {}
 
     public function __invoke(User $actor, OvertimeRequest $request, Decision $decision, ?string $note = null): OvertimeDecision
@@ -75,6 +77,7 @@ class DecideOvertime
                 ['status' => $decision->value, 'note' => $note],
                 $actor->id,
             );
+            $this->notifier->decided($request, $actor, $decision, $changing, $note);
 
             return $row;
         });

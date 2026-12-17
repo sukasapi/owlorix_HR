@@ -212,13 +212,13 @@ test('polling reloads only the board prop with a fresh update time', function ()
         ->and($response->json('props.board.date'))->toBe('2026-09-14')
         ->and(array_keys($response->json('props.board.people.0')))->toBe([
             'id', 'name', 'initials', 'team_ids', 'teams', 'group', 'status', 'eyes', 'since', 'device',
-            'regular_minutes', 'overtime_minutes', 'idle', 'needs_review', 'leave', 'week', 'task',
+            'regular_minutes', 'overtime_minutes', 'idle', 'needs_review', 'leave', 'location_mark', 'week', 'wfh', 'task',
         ]);
 });
 
-test('the Tim hari ini menu item appears for Management once the route exists', function () {
+test('Management finds Tim hari ini as a tab under Digital Studio', function () {
     $this->actingAs($this->lead)->get(route('my-day'))
-        ->assertInertia(fn ($page) => $page->where('nav.1.items', fn ($items) => collect($items)->contains('key', 'team_today')));
+        ->assertInertia(fn ($page) => $page->where('nav.1.items', fn ($items) => collect(collect($items)->firstWhere('key', 'studio')['children'])->contains('key', 'team_today')));
 });
 
 test('the board reads in the same number of queries however many people are clocked in', function () {

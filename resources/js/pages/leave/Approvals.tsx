@@ -1,13 +1,13 @@
 import { OwlEyes } from '@/components/owl/OwlEyes';
 import { Notice } from '@/components/ui/Notice';
 import AppShell from '@/layouts/AppShell';
-import { formatDateTime } from '@/lib/format';
+import { formatDateTime, formatLongDate } from '@/lib/format';
 import { useLocale, useT } from '@/lib/i18n';
-import { HourglassMedium, Paperclip, UsersThree } from '@phosphor-icons/react';
+import { HourglassMedium, HouseLine, Paperclip, UsersThree } from '@phosphor-icons/react';
 import { useId } from 'react';
 import { BalanceLine } from './BalanceLine';
 import { DecisionForm } from './DecisionForm';
-import { dateRange, shortDate, workdays } from './format';
+import { countedDays, dateRange, isWfh, shortDate } from './format';
 import { StatusChip } from './StatusChip';
 import type { ApprovalsProps, LeaveItem, PendingItem } from './types';
 import { useVisitState } from './useVisitState';
@@ -79,6 +79,8 @@ function PendingCard({ item, oldest }: { item: PendingItem; oldest: boolean }) {
     const locale = useLocale();
     const headingId = useId();
     const person = item.person;
+    const wfh = isWfh(item);
+    const showBalance = item.balance !== undefined && !wfh;
 
     return (
         <article aria-labelledby={headingId} className={`flex flex-col gap-4 rounded-md bg-surface px-5 py-5 sm:px-6 ${oldest ? 'border-2 border-gold' : 'border border-line'}`}>
@@ -104,11 +106,20 @@ function PendingCard({ item, oldest }: { item: PendingItem; oldest: boolean }) {
             </header>
 
             <div className="flex flex-col gap-1">
-                <p className="m-0 font-semibold">{item.type?.name}</p>
+                <p className="m-0 flex flex-wrap items-center gap-x-2 gap-y-1 font-semibold">
+                    {item.type?.name}
+                    {wfh && (
+                        <span className="chip chip-info">
+                            <HouseLine weight="bold" size={14} aria-hidden />
+                            {t('leave.approvals.not_leave')}
+                        </span>
+                    )}
+                </p>
                 <p className={`num m-0 ${oldest ? 'text-[20px] font-semibold text-heading' : ''}`}>
                     {dateRange(item.start_date, item.end_date, locale, t)}
                 </p>
-                <p className="num m-0 text-sm">{workdays(item.days, t)}</p>
+                <p className="num m-0 text-sm">{countedDays(item, t)}</p>
+                {wfh && <p className="num m-0 mt-1 font-semibold">{t('leave.approvals.deadline', { date: formatLongDate(item.start_date, locale) })}</p>}
             </div>
 
             {item.reason && (
@@ -125,9 +136,9 @@ function PendingCard({ item, oldest }: { item: PendingItem; oldest: boolean }) {
                 </a>
             )}
 
-            {(item.balance !== undefined || item.also_off.length > 0) && (
+            {(showBalance || item.also_off.length > 0) && (
                 <div className="flex flex-col gap-2 rounded-md bg-panel px-4 py-3 text-sm">
-                    {item.balance !== undefined && <BalanceLine balance={item.balance} />}
+                    {showBalance && item.balance !== undefined && <BalanceLine balance={item.balance} />}
                     {item.also_off.length > 0 && (
                         <div>
                             <p className="m-0 flex items-center gap-1.5 font-semibold">
@@ -196,7 +207,7 @@ function RecentList({ items, limit }: { items: LeaveItem[]; limit: number }) {
                                         <td>{item.type?.name}</td>
                                         <td className="num">
                                             {dateRange(item.start_date, item.end_date, locale, t)}
-                                            <span className="block text-[13px] text-muted">{workdays(item.days, t)}</span>
+                                            <span className="block text-[13px] text-muted">{countedDays(item, t)}</span>
                                         </td>
                                         <td>
                                             <StatusChip status={item.status} />

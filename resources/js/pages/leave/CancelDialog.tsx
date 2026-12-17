@@ -4,7 +4,7 @@ import { Notice } from '@/components/ui/Notice';
 import { useLocale, useT } from '@/lib/i18n';
 import { X } from '@phosphor-icons/react';
 import { type FormEvent, useId, useState } from 'react';
-import { dateRange, workdays } from './format';
+import { countedDays, dateRange, isWfh } from './format';
 import type { LeaveItem } from './types';
 import { useLeaveAction } from './useLeaveAction';
 
@@ -62,10 +62,11 @@ function CancelForm({ item, titleId, onClose }: { item: LeaveItem; titleId: stri
                 <p className="m-0">
                     <span className="font-semibold">{item.type?.name}</span>
                     <span className="block text-muted">
-                        {dateRange(item.start_date, item.end_date, locale, t)}, {workdays(item.days, t)}
+                        {dateRange(item.start_date, item.end_date, locale, t)}, {countedDays(item, t)}
                     </span>
                 </p>
                 {returnsDays && <p className="m-0 text-sm">{t('leave.cancel.returns_days')}</p>}
+                {item.cancel_needs_note && item.status === 'approved' && isWfh(item) && <p className="m-0 text-sm">{t('leave.cancel.wfh_marks')}</p>}
                 {item.cancel_needs_note && (
                     <TextAreaField
                         label={t('leave.cancel.note_label')}

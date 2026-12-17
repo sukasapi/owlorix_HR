@@ -33,6 +33,8 @@ export default {
         non_workdays: 'Kerja di hari bukan hari kerja',
         days: ':count hari',
         days_one: '1 hari',
+        wfh: 'Izin kerja dari rumah: :count hari. Jamnya dihitung seperti hari lain.',
+        wfh_one: 'Izin kerja dari rumah: 1 hari. Jamnya dihitung seperti hari lain.',
         live: 'Termasuk shift yang masih berjalan, dihitung sampai saat halaman dimuat.',
         empty_title: 'Belum ada shift di :month.',
         empty_future: 'Bulan ini belum dimulai, jadi belum ada shift.',
@@ -94,6 +96,8 @@ export default {
         no_shift: 'Tidak ada shift tercatat di tanggal ini.',
         workday_rule: 'Jam reguler :limit per tanggal, dihitung dari absen masuk.',
         non_workday_rule: 'Semua jam di tanggal ini dihitung lembur.',
+        wfh: 'Kerja dari rumah, sudah disetujui',
+        wfh_by: 'Kerja dari rumah, disetujui :name',
         shift_n: 'Shift :n',
         shift_range: ':start sampai :end',
         shift_running: 'Sejak :start, masih berjalan',
@@ -117,6 +121,15 @@ export default {
         timeline: 'Urutan kejadian',
         overtime_heading: 'Lembur',
         see_overtime: 'Buka di halaman Lembur',
+    },
+
+    review: {
+        web_without_wfh: 'Shift ini berjalan lewat browser di hari tanpa izin kerja dari rumah.',
+        wfh_no_timer: 'Kamu punya izin kerja dari rumah, tetapi timer tugas tidak pernah jalan selama shift ini.',
+        not_a_violation: 'Tanda ini untuk dilihat Management. Bukan pelanggaran, dan jam kerjamu tidak berubah.',
+        waiting: 'Belum ditinjau',
+        done: 'Sudah ditinjau, :at',
+        done_by: 'Sudah ditinjau oleh :name, :at',
     },
 
     events: {

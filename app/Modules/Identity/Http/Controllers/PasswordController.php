@@ -3,6 +3,7 @@
 namespace App\Modules\Identity\Http\Controllers;
 
 use App\Http\Controllers\Controller;
+use App\Modules\Identity\Actions\ChangeOwnPassword;
 use App\Modules\Identity\Auth\PasswordRules;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -18,21 +19,20 @@ class PasswordController extends Controller
         ]);
     }
 
-    public function update(Request $request): RedirectResponse
+    public function update(Request $request, ChangeOwnPassword $change): RedirectResponse
     {
         $validated = $request->validate([
             'current_password' => ['required', 'current_password'],
             'password' => ['required', 'confirmed', 'different:current_password', PasswordRules::default()],
         ]);
 
-        $request->user()->forceFill([
-            'password' => $validated['password'],
-            'must_change_password' => false,
-            'password_changed_at' => now(),
-        ])->save();
+        $revoked = $change($request->user(), $validated['password'], keepSession: $request->session()->getId());
 
-        $request->session()->regenerate();
+        // The old session id goes too: a copied cookie must not outlive the password it was made with
+        $request->session()->regenerate(destroy: true);
 
-        return redirect()->route('my-day')->with('status', __('auth.password_changed'));
+        $message = array_sum($revoked) > 0 ? 'auth.password_changed_others' : 'auth.password_changed';
+
+        return redirect()->route('my-day')->with('status', __($message));
     }
 }

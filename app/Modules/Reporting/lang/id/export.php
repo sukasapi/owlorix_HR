@@ -28,6 +28,7 @@ return [
         'review_shifts' => 'Shift perlu dicek',
         'late_claims' => 'Klaim lembur terlambat',
         'leave_days' => 'Hari cuti',
+        'wfh_days' => 'Hari WFH',
         'no_team' => 'Tanpa tim',
         'subtotal' => 'Subtotal :team',
         'total_studio' => 'Total studio',
@@ -52,6 +53,9 @@ return [
         'idle_minutes' => 'PC diam (menit)',
         'interruption_minutes' => 'Terputus (menit)',
         'notes' => 'Catatan',
+        'wfh' => 'Izin WFH',
+        'location_mark' => 'Tinjauan tempat kerja',
+        'yes' => 'Ya',
         'workday' => 'Hari kerja',
         'non_workday' => 'Bukan hari kerja',
     ],
@@ -73,6 +77,13 @@ return [
         'report_due' => 'Laporan lembur belum ditulis',
     ],
 
+    'location_mark' => [
+        'web_without_wfh' => 'Absen web, tanpa izin WFH',
+        'wfh_no_timer' => 'WFH lewat web, timer tugas tidak jalan',
+        'reviewed' => 'sudah ditinjau',
+        'not_reviewed' => 'belum ditinjau',
+    ],
+
     'footer' => [
         'period' => 'Periode: :month (tanggal kerja menurut waktu Jakarta).',
         'generated' => 'Dibuat :time WIB.',
@@ -80,6 +91,7 @@ return [
         'idle' => 'PC diam hanya konteks: tidak mengurangi jam reguler atau lembur.',
         'rejected' => 'Lembur ditolak tetap tercatat, tapi bukan jam dibayar. Lembur menunggu belum diputuskan.',
         'leave' => 'Hari cuti: hari kerja dengan cuti atau izin yang disetujui, semua jenis. Di bulan yang masih berjalan, dihitung sampai hari ini. Cuti tidak mengubah jam reguler atau lembur.',
+        'wfh' => 'Hari WFH: hari kerja dengan izin kerja dari rumah yang disetujui, ditambah hari libur dalam izin itu yang dipakai bekerja. Di bulan yang masih berjalan, dihitung sampai hari ini. WFH bukan cuti dan tidak mengubah jam.',
         'shared' => 'Orang di lebih dari satu tim muncul di setiap timnya. Total menghitung setiap orang sekali.',
     ],
 ];

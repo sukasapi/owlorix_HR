@@ -16,7 +16,7 @@ const visit = { preserveScroll: true, only: ['summary', 'week'] };
  * Perlu kamu: everything on Hari ini that waits for this person's answer, in one list (docs/desainUI_v2). Overtime
  * reports still due and late claims come from any device (3.4.2, 3.3.6, 3.5.5); with web clock-in turned off they
  * stay listed without the forms, because those endpoints refuse (3.11.8). Decisions waiting in Persetujuan and in
- * tasks are counts that link to their page.
+ * tasks, and important announcements to read, are counts that link to their page.
  */
 export function NeedsYou({
     reports,
@@ -35,7 +35,8 @@ export function NeedsYou({
     const badges = (usePage<SharedProps>().props.nav_badges ?? {}) as Record<string, number>;
     const approvals = badges.approvals ?? 0;
     const tasks = badges.my_tasks ?? 0;
-    const count = reports.length + claims.length + questions.length + (approvals > 0 ? 1 : 0) + (tasks > 0 ? 1 : 0);
+    const announcements = badges.announcements ?? 0;
+    const count = reports.length + claims.length + questions.length + (approvals > 0 ? 1 : 0) + (tasks > 0 ? 1 : 0) + (announcements > 0 ? 1 : 0);
 
     return (
         <section className="card px-5 pt-4 pb-1.5 sm:px-6" aria-labelledby="needs-you">
@@ -59,6 +60,7 @@ export function NeedsYou({
                     {questions.map((question) => (
                         <IdleQuestionItem key={`idle-${question.id}`} question={question} />
                     ))}
+                    {announcements > 0 && <LinkItem text={t('my-day.needs.announcements', { count: announcements })} href={route('announcements.index')} />}
                     {approvals > 0 && <LinkItem text={t('my-day.needs.approvals', { count: approvals })} href={route('approvals.index')} />}
                     {tasks > 0 && <LinkItem text={t('my-day.needs.tasks', { count: tasks })} href={route('projects.mine')} />}
                 </ul>

@@ -12,7 +12,6 @@ use App\Modules\Leave\Models\LeaveRequest;
 use App\Modules\Leave\Models\LeaveType;
 use App\Modules\Leave\Services\LeaveApprovers;
 use App\Modules\Leave\Services\LeaveBalance;
-use App\Modules\Leave\Services\LeaveDays;
 use App\Modules\Leave\Services\LeavePresenter;
 use Carbon\CarbonImmutable;
 use Illuminate\Auth\Access\AuthorizationException;
@@ -57,14 +56,15 @@ class MyLeaveController extends Controller
                 'attachment_max_kb' => StoreLeaveRequest::ATTACHMENT_MAX_KB,
                 'max_span_days' => RequestLeave::MAX_SPAN_DAYS,
                 'backdate_days' => RequestLeave::BACKDATE_DAYS,
-                'earliest' => CarbonImmutable::parse($today)->subDays(RequestLeave::BACKDATE_DAYS)->toDateString(),
+                'earliest' => RequestLeave::earliestStart($today, workLocation: false),
+                'earliest_wfh' => RequestLeave::earliestStart($today, workLocation: true),
                 'latest' => ($year + 1).'-12-31',
             ],
         ]);
     }
 
-    /** Workdays a range would count, shown under the form before sending. Read-only. */
-    public function preview(Request $request, LeaveDays $leaveDays, RequestLeave $action, LeaveBalance $balance): JsonResponse
+    /** The days a range would count, shown under the form before sending. Read-only. */
+    public function preview(Request $request, RequestLeave $action, LeaveBalance $balance): JsonResponse
     {
         $data = $request->validate([
             'start_date' => ['required', 'date_format:Y-m-d'],
@@ -72,15 +72,15 @@ class MyLeaveController extends Controller
             'leave_type_id' => ['nullable', 'integer'],
         ]);
 
-        $errors = $action->rangeErrors($data['start_date'], $data['end_date']);
+        $type = isset($data['leave_type_id']) ? LeaveType::query()->find($data['leave_type_id']) : null;
+        $errors = $action->rangeErrors($data['start_date'], $data['end_date'], type: $type);
 
         if ($errors !== []) {
             return response()->json(['days' => null, 'error' => reset($errors)]);
         }
 
         $viewer = $request->user();
-        $type = isset($data['leave_type_id']) ? LeaveType::query()->find($data['leave_type_id']) : null;
-        $days = count($leaveDays->workdays($viewer, $data['start_date'], $data['end_date']));
+        $days = $action->countDays($viewer, $type, $data['start_date'], $data['end_date']);
 
         return response()->json([
             'days' => $days,
@@ -104,7 +104,7 @@ class MyLeaveController extends Controller
             $form->file('attachment'),
         );
 
-        return back()->with('status', __('leave::messages.requested', ['type' => $type->name, 'days' => $leave->days]));
+        return back()->with('status', __($type->isWorkLocation() ? 'leave::messages.wfh_requested' : 'leave::messages.requested', ['type' => $type->name, 'days' => $leave->days]));
     }
 
     public function cancel(Request $request, LeaveRequest $leave, CancelLeave $cancel): RedirectResponse
@@ -122,7 +122,7 @@ class MyLeaveController extends Controller
 
         return back()->with('status', $actor->id === $leave->user_id
             ? __('leave::messages.cancelled_own')
-            : __('leave::messages.cancelled_other', ['name' => $leave->user?->name ?? '']));
+            : __($leave->type?->isWorkLocation() ? 'leave::messages.wfh_cancelled_other' : 'leave::messages.cancelled_other', ['name' => $leave->user?->name ?? '']));
     }
 
     public function attachment(Request $request, LeaveRequest $leave, LeaveApprovers $approvers): StreamedResponse

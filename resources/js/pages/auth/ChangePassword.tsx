@@ -74,6 +74,7 @@ function PasswordForm({ forced, heading }: { forced: boolean; heading: string })
                 error={form.errors.password_confirmation}
                 {...pw}
             />
+            {!forced && <p className="m-0 text-sm text-muted">{t('auth.password.signs_out')}</p>}
             <div className="flex flex-wrap items-center gap-3">
                 <button type="submit" className="btn btn-primary" disabled={form.processing}>
                     {form.processing ? t('common.actions.saving') : t('auth.password.submit')}

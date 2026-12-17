@@ -1,9 +1,14 @@
-export type LeaveStatus = 'pending' | 'approved' | 'rejected' | 'cancelled';
+/** `expired`: a work from home request nobody decided before its first day */
+export type LeaveStatus = 'pending' | 'approved' | 'rejected' | 'cancelled' | 'expired';
+
+/** `work_location` says where someone works (work from home); it is never a day away */
+export type LeaveKind = 'absence' | 'work_location';
 
 export interface LeaveTypeSummary {
     id: number;
     code: string;
     name: string;
+    kind: LeaveKind;
     counts_against_quota: boolean;
     requires_note: boolean;
     is_active: boolean;
@@ -22,7 +27,7 @@ export interface Balance {
 export interface LeaveItem {
     id: number;
     status: LeaveStatus;
-    type: { id: number; name: string; counts_against_quota: boolean } | null;
+    type: { id: number; name: string; kind: LeaveKind; counts_against_quota: boolean } | null;
     start_date: string;
     end_date: string;
     days: number;
@@ -56,7 +61,7 @@ export interface MyLeaveProps {
     types: LeaveTypeSummary[];
     requests: LeaveItem[];
     list_limit: number;
-    limits: { attachment_max_kb: number; max_span_days: number; backdate_days: number; earliest: string; latest: string };
+    limits: { attachment_max_kb: number; max_span_days: number; backdate_days: number; earliest: string; earliest_wfh: string; latest: string };
 }
 
 export interface ApprovalsProps {

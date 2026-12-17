@@ -21,6 +21,8 @@ return [
         'overtime.late_claim_hours' => 24,
         // Clock in and out from the web app as well as the desktop app (owner decision 2026-09-14, docs/02 3.11)
         'attendance.web_clock_in' => true,
+        // Permission to work from home (D31): off hides the request type and stops the marks on web shifts without one
+        'attendance.wfh_enabled' => true,
         'app.timezone' => 'Asia/Jakarta',
         // Days kept in access_logs for Monitor aktivitas (docs/14); the audit log is never pruned
         'monitoring.access_log_days' => 365,
@@ -45,6 +47,8 @@ return [
     'branding' => [
         'app_name' => 'Owlorix HR',
         'studio_name' => 'Owlorix Creative Lab',
+        // What the page at /studio is called in the menu, its title, and the guide
+        'hub_name' => 'Digital Studio',
         'footer_text' => 'created by',
         'footer_link_label' => 'Sukasapi',
         'footer_link_url' => 'https://sukasap.com',
@@ -74,6 +78,12 @@ return [
         'assessment_aspects' => ['Disiplin', 'Tanggung jawab', 'Kerja sama', 'Inisiatif', 'Kemampuan teknis', 'Komunikasi'],
     ],
 
+    // Domains a room or meeting link may open (docs/24). The row `meetings.domains` in the `settings` table overrides
+    // this. Not under `settings`, because all of those are sent to the desktop app.
+    'meetings' => [
+        'domains' => ['discord.com', 'discord.gg', 'meet.google.com'],
+    ],
+
     'login' => [
         // Failures per username before the first wait, and the waits in minutes after each further block of failures.
         'failures_per_step' => 5,
@@ -84,6 +94,9 @@ return [
     ],
 
     'password_min_length' => 12,
+
+    // How long a password issued by Superadmin works before the person must ask for a new one
+    'temporary_password_hours' => 24,
 
     // Superadmin can sign in as another person for support. Off in production unless set.
     'imposter' => [

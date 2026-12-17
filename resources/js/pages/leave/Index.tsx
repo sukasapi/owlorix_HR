@@ -66,7 +66,7 @@ export default function LeaveIndex({ balance, types, requests, list_limit, limit
                         ) : (
                             <ul className={`m-0 flex list-none flex-col gap-4 p-0 transition-opacity ${visit.state === 'loading' ? 'opacity-60' : ''}`} aria-busy={visit.state === 'loading'}>
                                 {requests.map((item) => (
-                                    <li key={item.id}>
+                                    <li key={item.id} id={`pengajuan-${item.id}`} className="scroll-mt-20">
                                         <RequestCard item={item} onCancel={setCancelling} />
                                     </li>
                                 ))}

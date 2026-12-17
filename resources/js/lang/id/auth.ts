@@ -24,6 +24,7 @@ export default {
         new: 'Kata sandi baru',
         new_help: 'Minimal 12 karakter. Beberapa kata dengan angka mudah diingat, misalnya dua kata benda dan dua angka.',
         confirm: 'Ulangi kata sandi baru',
+        signs_out: 'Setelah disimpan, web dan aplikasi desktop di perangkat lain keluar. Absen yang belum terkirim dari PC tetap tersimpan dan dikirim setelah kamu masuk lagi di PC itu.',
         submit: 'Simpan kata sandi baru',
         sign_out_instead: 'Keluar dulu',
     },

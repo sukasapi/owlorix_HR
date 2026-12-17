@@ -35,6 +35,7 @@ final class SettingsFields
             self::int('desktop_sync', 'attendance.clock_mismatch_seconds', 'seconds', 30, 900, '3.9.4', 'calculation'),
 
             ['group' => 'web', 'key' => 'attendance.web_clock_in', 'type' => 'boolean', 'unit' => null, 'min' => null, 'max' => null, 'rule' => '3.11.8', 'applies' => 'web'],
+            ['group' => 'web', 'key' => 'attendance.wfh_enabled', 'type' => 'boolean', 'unit' => null, 'min' => null, 'max' => null, 'rule' => '3.13.1', 'applies' => 'web'],
 
             self::int('work_target', 'target.weekly_hours', 'hours', 1, 60, '3.12.2', 'web'),
             self::int('work_target', 'target.intern_days_per_week', 'days', 1, 7, '3.12.3', 'web'),

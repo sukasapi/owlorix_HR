@@ -18,6 +18,7 @@ enum Role: string
     {
         $work = [
             Permission::ClockIn,
+            Permission::ViewStudio,
             Permission::ViewProjects,
             Permission::LogActivity,
             Permission::RequestLeave,
@@ -29,6 +30,7 @@ enum Role: string
             Permission::ViewTeamBoard,
             Permission::OpenWorkdays,
             Permission::ProposeCorrections,
+            Permission::ReviewLocation,
             Permission::ViewTeamReports,
             Permission::ManageProjects,
             Permission::ApproveLeave,
@@ -38,10 +40,11 @@ enum Role: string
         return match ($this) {
             self::Employee => $work,
             self::TeamLead => $management,
-            self::ProjectManager => [...$management, Permission::ApproveAnyOvertime, Permission::OverseeProjects, Permission::ApproveAnyLeave, Permission::ManageBudgets, Permission::ManageSchedules],
-            self::ProjectDirector => [...$management, Permission::ApproveAnyOvertime, Permission::ChangeOvertimeDecisions, Permission::OverseeProjects, Permission::ApproveAnyLeave, Permission::ManageBudgets, Permission::ManagePipeline, Permission::ManageSchedules, Permission::IssueDocuments],
+            self::ProjectManager => [...$management, Permission::ApproveAnyOvertime, Permission::OverseeProjects, Permission::ApproveAnyLeave, Permission::ManageBudgets, Permission::ManageSchedules, Permission::ManageAnnouncements],
+            self::ProjectDirector => [...$management, Permission::ApproveAnyOvertime, Permission::ChangeOvertimeDecisions, Permission::OverseeProjects, Permission::ApproveAnyLeave, Permission::ManageBudgets, Permission::ManagePipeline, Permission::ManageSchedules, Permission::ManageAnnouncements, Permission::IssueDocuments],
             self::Superadmin => [
                 Permission::ClockIn,
+                Permission::ViewStudio,
                 Permission::ViewTeamBoard,
                 Permission::ViewProjects,
                 Permission::ManageProjects,
@@ -51,6 +54,7 @@ enum Role: string
                 Permission::ManageBudgets,
                 Permission::ManagePipeline,
                 Permission::ManageSchedules,
+                Permission::ManageAnnouncements,
                 Permission::ViewWorkMonitor,
                 Permission::ManageUsers,
                 Permission::ImpersonateUsers,

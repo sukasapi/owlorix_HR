@@ -3,7 +3,6 @@
 namespace App\Modules\Inbox\Services;
 
 use App\Modules\Identity\Models\User;
-use App\Modules\Projects\Models\Task;
 use Illuminate\Notifications\DatabaseNotification;
 
 /**
@@ -37,25 +36,9 @@ class NotificationFeed
             ->all();
     }
 
-    /**
-     * Where opening a notification goes. A task that was deleted since goes to Tugas saya instead of a missing page.
-     */
+    /** Where opening a notification goes; a kind no module registered goes to Hari ini. */
     public function target(DatabaseNotification $notification): string
     {
-        $data = is_array($notification->data) ? $notification->data : [];
-        $kind = $notification->type;
-        $taskId = isset($data['task']['id']) && is_int($data['task']['id']) ? $data['task']['id'] : null;
-
-        if (str_starts_with($kind, 'task.')) {
-            return $taskId !== null && Task::query()->whereKey($taskId)->exists()
-                ? route('tasks.show', $taskId)
-                : route('projects.mine');
-        }
-
-        if ($kind === 'correction.applied' && is_string($data['work_date'] ?? null) && preg_match('/^\d{4}-\d{2}/', $data['work_date'])) {
-            return route('history', ['bulan' => substr($data['work_date'], 0, 7)]);
-        }
-
-        return route('my-day');
+        return NotificationTargets::for($notification) ?? route('my-day');
     }
 }

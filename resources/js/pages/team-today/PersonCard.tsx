@@ -1,4 +1,5 @@
 import { OwlEyes } from '@/components/owl/OwlEyes';
+import { LocationMarkChip, WfhChip } from '@/components/PlaceChips';
 import { WeekTargetLine } from '@/components/WeekTarget';
 import { formatMinutes, formatTime } from '@/lib/format';
 import { useLocale, useT } from '@/lib/i18n';
@@ -85,6 +86,12 @@ export function PersonCard({ person, showTeam }: { person: BoardPerson; showTeam
                     </Link>
                 )}
                 {person.week && <WeekTargetLine week={person.week} />}
+                {(person.wfh || person.location_mark) && (
+                    <span className="mt-1 flex flex-wrap gap-x-3 gap-y-1">
+                        {person.wfh && <WfhChip />}
+                        {person.location_mark && <LocationMarkChip flag={person.location_mark.flag} reviewed={person.location_mark.reviewed} />}
+                    </span>
+                )}
                 {person.needs_review && (
                     <span className="chip chip-bad mt-1 self-start">
                         <Warning weight="bold" size={15} aria-hidden />

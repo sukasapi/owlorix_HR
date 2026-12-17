@@ -29,7 +29,7 @@ class LeavePresenter
     public function withDetails(Builder $query): Builder
     {
         return $query->with([
-            'type:id,code,name,counts_against_quota,requires_note,is_active',
+            'type:id,code,name,kind,counts_against_quota,requires_note,is_active',
             'user' => fn ($q) => $q->select('id', 'name', 'username', 'status'),
             'user.teams' => fn ($q) => $q->select('teams.id', 'teams.name')->orderBy('name'),
             'decider:id,name',
@@ -45,16 +45,18 @@ class LeavePresenter
     public function item(LeaveRequest $request, User $viewer, ?CarbonImmutable $now = null, ?bool $canDecide = null): array
     {
         $person = $request->user;
+        $status = $request->statusOn(Time::workDate($now ?? CarbonImmutable::now()));
         $cancelMode = $this->cancel->mode($viewer, $request, $now);
         $decided = in_array($request->status, [LeaveStatus::Approved, LeaveStatus::Rejected], true)
             || ($request->status === LeaveStatus::Cancelled && $request->decided_at !== null);
 
         return [
             'id' => $request->id,
-            'status' => $request->status->value,
+            'status' => $status->value,
             'type' => $request->type === null ? null : [
                 'id' => $request->type->id,
                 'name' => $request->type->name,
+                'kind' => $request->type->kind->value,
                 'counts_against_quota' => $request->type->counts_against_quota,
             ],
             'start_date' => $request->startDate(),
@@ -87,14 +89,15 @@ class LeavePresenter
             'created_at' => Time::iso($request->created_at),
             'can_cancel' => $cancelMode !== null,
             'cancel_needs_note' => $cancelMode === CancelLeave::MANAGE,
-            'can_decide' => $request->status === LeaveStatus::Pending && ($canDecide ?? $this->approvers->canDecide($viewer, $request)),
+            'can_decide' => $status === LeaveStatus::Pending && ($canDecide ?? $this->approvers->canDecide($viewer, $request)),
         ];
     }
 
-    /** @return list<array{id: int, code: string, name: string, counts_against_quota: bool, requires_note: bool, is_active: bool}> */
+    /** @return list<array{id: int, code: string, name: string, kind: string, counts_against_quota: bool, requires_note: bool, is_active: bool}> */
     public function activeTypes(): array
     {
-        return LeaveType::query()->where('is_active', true)->ordered()->get()
+        return LeaveType::query()->ordered()->get()
+            ->filter(fn (LeaveType $type) => $type->isOffered())
             ->map(fn (LeaveType $type) => $type->toSummary())->values()->all();
     }
 }

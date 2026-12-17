@@ -94,6 +94,10 @@ export default {
                 label: 'Clock in from the web',
                 help: 'When off, My Day shows no clock buttons and clocking in from a browser is refused. The desktop app keeps working. A shift running in a browser becomes interrupted and then closes for review.',
             },
+            wfh_enabled: {
+                label: 'Permission to work from home',
+                help: 'When off, this type leaves the request form and shifts from the web are no longer marked. Permission that is already approved stays in force.',
+            },
         },
         overtime: {
             late_claim_hours: {

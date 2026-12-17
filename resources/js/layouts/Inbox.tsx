@@ -26,6 +26,10 @@ interface NotificationData {
     by?: Named | null;
     applied_by?: Named | null;
     note?: string | null;
+    announcement?: { id: number; title: string };
+    leave?: { id: number; type: string; start_date: string; end_date: string };
+    /** What someone needs help with, in their own words */
+    body?: string;
     count?: number;
     field?: string;
     work_date?: string;
@@ -353,11 +357,23 @@ function notificationText(n: InboxNotification, t: ReturnType<typeof useT>, loca
         by: d.by?.name ?? d.applied_by?.name ?? t('inbox.notifications.someone'),
         task: d.task?.title ?? '',
         count: d.count ?? 0,
+        body: d.body ?? '',
+        title: d.announcement?.title ?? '',
+        leave: d.leave?.type ?? '',
         place: d.sub_project?.name ?? d.project?.name ?? '',
         field: d.field ? t(`inbox.notifications.fields.${d.field}`) : '',
         date: d.work_date ? formatShortDate(d.work_date, locale) : '',
     });
     return text === key ? t('inbox.notifications.kinds.other') : text;
+}
+
+/** The line under the sentence: the project of a task, or the dates of a leave request. */
+function notificationDetail({ project, sub_project, leave }: NotificationData, t: ReturnType<typeof useT>, locale: Locale): string {
+    if (leave) {
+        const from = formatShortDate(leave.start_date, locale);
+        return leave.start_date === leave.end_date ? from : t('leave.range', { from, until: formatShortDate(leave.end_date, locale) });
+    }
+    return [project?.name, sub_project?.name].filter(Boolean).join(' · ');
 }
 
 function NotificationList({ items, unread, onChanged }: { items: InboxNotification[]; unread: number; onChanged: () => void }) {
@@ -378,14 +394,14 @@ function NotificationList({ items, unread, onChanged }: { items: InboxNotificati
         <>
             {unread > 0 && (
                 <div className="flex justify-end pt-2">
-                    <button type="button" className="btn btn-secondary btn-sm" onClick={readAll} disabled={busy}>
+                    <button type="button" className="btn btn-secondary btn-sm min-h-11" onClick={readAll} disabled={busy}>
                         {t('inbox.notifications.read_all')}
                     </button>
                 </div>
             )}
             <ul className="rows m-0 list-none p-0">
                 {items.map((n) => {
-                    const place = [n.data.project?.name, n.data.sub_project?.name].filter(Boolean).join(' · ');
+                    const detail = notificationDetail(n.data, t, locale);
                     return (
                         <li key={n.id}>
                             <button
@@ -399,7 +415,7 @@ function NotificationList({ items, unread, onChanged }: { items: InboxNotificati
                                         {!n.read && <span className="sr-only">{t('inbox.notifications.unread')}: </span>}
                                         {notificationText(n, t, locale)}
                                     </span>
-                                    {place && <span className="truncate text-sm text-muted">{place}</span>}
+                                    {detail && <span className="truncate text-sm text-muted">{detail}</span>}
                                     {n.data.note && <span className="line-clamp-2 text-sm break-words text-muted">{t('inbox.notifications.note', { note: n.data.note })}</span>}
                                     <span className="num text-[13px] text-muted">{relativeTime(n.at, locale)}</span>
                                 </span>

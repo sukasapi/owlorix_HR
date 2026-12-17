@@ -1,8 +1,8 @@
-import { formatDateTime } from '@/lib/format';
+import { formatDateTime, formatLongDate } from '@/lib/format';
 import { useLocale, useT } from '@/lib/i18n';
 import { CheckCircle, Paperclip, Prohibit, XCircle } from '@phosphor-icons/react';
 import { type ReactNode, useId } from 'react';
-import { dateRange, workdays } from './format';
+import { countedDays, dateRange, isWfh } from './format';
 import { StatusChip } from './StatusChip';
 import type { LeaveItem } from './types';
 
@@ -27,7 +27,7 @@ export function RequestCard({ item, onCancel }: { item: LeaveItem; onCancel: (it
                     <p className="num m-0 text-sm">
                         {dateRange(item.start_date, item.end_date, locale, t)}
                         <span className="text-muted"> · </span>
-                        {workdays(item.days, t)}
+                        {countedDays(item, t)}
                     </p>
                 </div>
                 <StatusChip status={item.status} />
@@ -83,7 +83,14 @@ export function RequestCard({ item, onCancel }: { item: LeaveItem; onCancel: (it
                 </p>
             )}
 
-            {item.status === 'pending' && <p className="m-0 text-sm text-muted">{t('leave.item.waiting')}</p>}
+            {item.status === 'pending' && (
+                <p className="m-0 text-sm text-muted">
+                    {t('leave.item.waiting')}
+                    {isWfh(item) && <span className="num block">{t('leave.item.wfh_deadline', { date: formatLongDate(item.start_date, locale) })}</span>}
+                </p>
+            )}
+
+            {item.status === 'expired' && <p className="m-0 text-sm">{t('leave.item.expired')}</p>}
 
             {item.cancellation?.by_owner && item.cancellation.at && (
                 <p className="m-0 text-sm text-muted">{t('leave.item.cancelled_own', { time: formatDateTime(item.cancellation.at, locale) })}</p>

@@ -21,7 +21,7 @@ class AppSettingsController extends Controller
 {
     public const LOGO_MAX_KB = 1024;
 
-    private const TEXT_KEYS = ['app_name', 'studio_name', 'footer_text', 'footer_link_label', 'footer_link_url', 'contact_email'];
+    private const TEXT_KEYS = ['app_name', 'studio_name', 'hub_name', 'footer_text', 'footer_link_label', 'footer_link_url', 'contact_email'];
 
     public function edit(Branding $branding): Response
     {
@@ -45,6 +45,8 @@ class AppSettingsController extends Controller
         $data = $request->validate([
             'app_name' => ['required', 'string', 'max:40'],
             'studio_name' => ['required', 'string', 'max:80'],
+            // Short, because it is also a menu item and a button in the phone bar
+            'hub_name' => ['required', 'string', 'max:24'],
             'footer_text' => ['nullable', 'string', 'max:120'],
             'footer_link_label' => ['nullable', 'required_with:footer_link_url', 'string', 'max:60'],
             'footer_link_url' => ['nullable', 'required_with:footer_link_label', 'url:http,https', 'max:300'],

@@ -4,7 +4,7 @@ import { useLocale, useT } from '@/lib/i18n';
 import { WeekTargetCard } from '@/components/WeekTarget';
 import type { DayVerdict, SharedProps } from '@/types';
 import { usePage, usePoll } from '@inertiajs/react';
-import { CheckCircle, HourglassMedium, Warning } from '@phosphor-icons/react';
+import { CheckCircle, HourglassMedium, HouseLine, Warning } from '@phosphor-icons/react';
 import { useEffect } from 'react';
 import { ClockPanel } from './ClockPanel';
 import { DayLine } from './DayLine';
@@ -45,7 +45,7 @@ export default function MyDay({ summary, day, week, idle_questions }: MyDayProps
     useRepeatingReminder(
         prompted ? `prompt-${prompted.id}` : null,
         t('my-day.prompt.title'),
-        t('my-day.reminders.prompt_body', { time: prompted?.prompt_deadline_at ? formatTime(prompted.prompt_deadline_at, locale) : '' }),
+        t(prompted?.overtime_refused ? 'my-day.reminders.prompt_body_wfh' : 'my-day.reminders.prompt_body', { time: prompted?.prompt_deadline_at ? formatTime(prompted.prompt_deadline_at, locale) : '' }),
         summary.rules.prompt_repeat_minutes,
         permission,
     );
@@ -66,6 +66,12 @@ export default function MyDay({ summary, day, week, idle_questions }: MyDayProps
             <header className="mb-6 sm:mb-8">
                 <h1 className="h1">{formatLongDate(summary.date, locale)}</h1>
                 <DayLineText day={day} webEnabled={summary.web_clock_in_enabled} />
+                {summary.wfh && (
+                    <p className="m-0 mt-2 flex items-start gap-2 font-semibold">
+                        <HouseLine weight="bold" size={18} className="mt-[3px] flex-none text-teal-text" aria-hidden />
+                        {summary.wfh.approved_by ? t('my-day.wfh.today', { name: summary.wfh.approved_by }) : t('my-day.wfh.today_plain')}
+                    </p>
+                )}
             </header>
 
             {(prompted || presence) && (

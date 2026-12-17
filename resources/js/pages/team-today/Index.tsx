@@ -1,4 +1,5 @@
 import { OwlEyes } from '@/components/owl/OwlEyes';
+import { LocationMarkChip, WfhChip } from '@/components/PlaceChips';
 import { WeekTargetLine } from '@/components/WeekTarget';
 import { Notice } from '@/components/ui/Notice';
 import AppShell from '@/layouts/AppShell';
@@ -7,6 +8,7 @@ import { useLocale, useT } from '@/lib/i18n';
 import { router, usePoll } from '@inertiajs/react';
 import { ArrowsClockwise, Warning } from '@phosphor-icons/react';
 import { type ReactNode, useEffect, useState } from 'react';
+import { LocationReviews } from './LocationReviews';
 import { PersonCard, useStatusLine } from './PersonCard';
 import type { BoardGroup, BoardPerson, TeamTodayProps } from './types';
 
@@ -14,10 +16,10 @@ const POLL_MS = 30_000;
 const CARD_GROUPS: BoardGroup[] = ['attention', 'overtime', 'working', 'idle'];
 
 /**
- * Tim hari ini. Focal point: the board of people (DESIGN.md). The `board` prop is reloaded every 30 seconds while
- * the tab is visible; Inertia only slows polling in a background tab, so the page stops it and refreshes on return.
+ * Tim hari ini. Focal point: the board of people (DESIGN.md). The board and the marks under it are reloaded every
+ * 30 seconds while the tab is visible; Inertia only slows polling in a background tab, so the page stops it and refreshes on return.
  */
-export default function TeamToday({ scope, board }: TeamTodayProps) {
+export default function TeamToday({ scope, board, location_reviews }: TeamTodayProps) {
     const t = useT();
     const locale = useLocale();
     const [teamId, setTeamId] = useState<number | 'all'>('all');
@@ -27,7 +29,7 @@ export default function TeamToday({ scope, board }: TeamTodayProps) {
     const canHavePeople = scope.everyone || scope.leads_team;
 
     const reloadOptions = {
-        only: ['board'],
+        only: ['board', 'location_reviews'],
         onSuccess: () => setFailedAt(null),
         onHttpException: () => {
             setFailedAt(new Date().toISOString());
@@ -68,6 +70,7 @@ export default function TeamToday({ scope, board }: TeamTodayProps) {
     const byGroup = (group: BoardGroup) => people.filter((person) => person.group === group);
     const nobodyIn = people.length > 0 && people.every((person) => person.group === 'not_started' || person.group === 'leave');
     const quietGroups = (['out', 'leave', 'not_started'] as const).filter((group) => byGroup(group).length > 0);
+    const reviews = (location_reviews ?? []).filter((item) => teamId === 'all' || people.some((person) => person.id === item.user_id));
     const showTeam = teamId === 'all' && board.teams.length > 1;
 
     return (
@@ -103,6 +106,12 @@ export default function TeamToday({ scope, board }: TeamTodayProps) {
                         </div>
                     )}
                 </header>
+
+                {reviews.length > 0 && (
+                    <a href="#tempat-kerja" className="link num -mt-3 inline-flex min-h-11 items-center self-start font-semibold">
+                        {t(reviews.length === 1 ? 'team-today.location.waiting_one' : 'team-today.location.waiting_other', { count: reviews.length })}
+                    </a>
+                )}
 
                 {failedAt && (
                     <Notice tone="danger">
@@ -160,6 +169,8 @@ export default function TeamToday({ scope, board }: TeamTodayProps) {
                                 })}
                             </div>
                         )}
+
+                        {reviews.length > 0 && <LocationReviews items={reviews} />}
                     </>
                 )}
             </div>
@@ -193,6 +204,8 @@ function CompactList({ people }: { people: BoardPerson[] }) {
                 <li key={person.id} className="flex flex-wrap items-center gap-x-2 gap-y-1">
                     <span className="font-semibold">{person.name}</span>
                     {(person.status === 'out' || person.status === 'leave') && <span className="num text-sm text-muted">{statusLine(person)}</span>}
+                    {person.wfh && <WfhChip />}
+                    {person.location_mark && <LocationMarkChip flag={person.location_mark.flag} reviewed={person.location_mark.reviewed} />}
                     {person.needs_review && (
                         <span className="chip chip-bad">
                             <Warning weight="bold" size={15} aria-hidden />

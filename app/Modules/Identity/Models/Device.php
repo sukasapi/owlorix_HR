@@ -2,9 +2,11 @@
 
 namespace App\Modules\Identity\Models;
 
+use App\Modules\Identity\Enums\DeviceLocation;
 use Database\Factories\DeviceFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 
 /**
@@ -29,6 +31,8 @@ class Device extends Model
         return [
             'last_seen_at' => 'immutable_datetime',
             'revoked_at' => 'immutable_datetime',
+            'location' => DeviceLocation::class,
+            'location_marked_at' => 'immutable_datetime',
         ];
     }
 
@@ -40,6 +44,11 @@ class Device extends Model
     public function users(): BelongsToMany
     {
         return $this->belongsToMany(User::class, 'devices_users')->withPivot('last_online_sign_in_at');
+    }
+
+    public function locationMarker(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'location_marked_by');
     }
 
     public function isRevoked(): bool

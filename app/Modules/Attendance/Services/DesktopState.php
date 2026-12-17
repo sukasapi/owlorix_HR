@@ -22,6 +22,7 @@ class DesktopState
         private readonly WorkdayResolver $calendar,
         private readonly Settings $settings,
         private readonly OvertimeLookup $overtime,
+        private readonly WebOvertime $webOvertime,
     ) {}
 
     /** @return array<string, mixed> */
@@ -48,7 +49,7 @@ class DesktopState
 
         $workDate = $open?->shift->work_date ?? $today;
         $reportsDue = array_values(array_filter($all, fn (ResolvedShift $r) => $r->result->reportDue()));
-        $lateClaims = array_values(array_filter($all, fn (ResolvedShift $r) => $r->result->claimableUntil !== null));
+        $lateClaims = $this->webOvertime->claimable($all);
         $requests = $open !== null ? $this->overtime->forShifts([$open->shift->id]) : [];
 
         return [

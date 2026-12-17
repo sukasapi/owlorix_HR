@@ -1,6 +1,7 @@
 import { OwlEyes } from '@/components/owl/OwlEyes';
 import { Dialog } from '@/components/ui/Dialog';
-import { useT } from '@/lib/i18n';
+import { formatDateTime } from '@/lib/format';
+import { useLocale, useT } from '@/lib/i18n';
 import type { IssuedCredentials } from '@/types';
 import { Check, Copy, Warning, WarningCircle } from '@phosphor-icons/react';
 import { useEffect, useId, useRef, useState } from 'react';
@@ -27,15 +28,18 @@ export function CredentialsDialog({ credentials, reason, onClose }: Props) {
 
 function Content({ credentials, reason, titleId, onClose }: { credentials: IssuedCredentials; reason: 'created' | 'reset'; titleId: string; onClose: () => void }) {
     const t = useT();
+    const locale = useLocale();
     const [copy, setCopy] = useState<'idle' | 'copied' | 'failed'>('idle');
     const timer = useRef<number | undefined>(undefined);
 
     useEffect(() => () => window.clearTimeout(timer.current), []);
 
-    const message = t('people.credentials.message', {
+    const until = credentials.expires_at ? formatDateTime(credentials.expires_at, locale) : null;
+    const message = t(until ? 'people.credentials.message_until' : 'people.credentials.message', {
         name: credentials.name,
         username: credentials.username,
         password: credentials.password,
+        until: until ?? '',
     });
 
     const copyMessage = async () => {
@@ -69,7 +73,7 @@ function Content({ credentials, reason, titleId, onClose }: { credentials: Issue
 
                 <p className="m-0 flex items-center gap-2 text-sm font-semibold text-gold-text">
                     <Warning weight="bold" size={18} className="flex-none" aria-hidden />
-                    {t('people.credentials.once')}
+                    {until ? t('people.credentials.once_until', { until }) : t('people.credentials.once')}
                 </p>
                 <p className="m-0 text-sm text-muted">{t('people.credentials.first_sign_in', { name: credentials.name })}</p>
 

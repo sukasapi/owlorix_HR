@@ -9,6 +9,9 @@ enum LeaveStatus: string
     case Rejected = 'rejected';
     case Cancelled = 'cancelled';
 
+    /** A work from home request nobody decided before its first date (D31, W3) */
+    case Expired = 'expired';
+
     /** Pending and approved requests hold their dates and, for quota types, their days. */
     public function holdsDays(): bool
     {

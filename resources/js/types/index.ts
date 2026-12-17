@@ -39,11 +39,15 @@ export interface IssuedCredentials {
     name: string;
     username: string;
     password: string;
+    /** UTC; after this the password no longer signs in */
+    expires_at: string | null;
 }
 
 export interface Brand {
     name: string;
     studio: string;
+    /** What the page at /studio is called (default Digital Studio); Superadmin changes it in Pengaturan aplikasi */
+    hub_name: string;
     footer_text: string;
     footer_link_label: string;
     footer_link_url: string;

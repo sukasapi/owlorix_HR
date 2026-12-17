@@ -3,7 +3,7 @@ import { TextField } from '@/components/ui/Field';
 import { Notice } from '@/components/ui/Notice';
 import { useT } from '@/lib/i18n';
 import { useForm } from '@inertiajs/react';
-import { CalendarMinus, NotePencil, Plus, Prohibit, X } from '@phosphor-icons/react';
+import { CalendarMinus, HouseLine, NotePencil, Plus, Prohibit, X } from '@phosphor-icons/react';
 import { type FormEvent, useId, useState } from 'react';
 import type { AdminLeaveType } from '../../leave/types';
 
@@ -37,6 +37,12 @@ export function TypesTab({ types }: { types: AdminLeaveType[] }) {
                                         <span className="chip">
                                             <Prohibit weight="bold" size={14} aria-hidden />
                                             {t('leave.admin.types.inactive')}
+                                        </span>
+                                    )}
+                                    {type.kind === 'work_location' && (
+                                        <span className="chip chip-info">
+                                            <HouseLine weight="bold" size={14} aria-hidden />
+                                            {t('leave.approvals.not_leave')}
                                         </span>
                                     )}
                                     {type.counts_against_quota && (
@@ -140,22 +146,26 @@ function TypeForm({ editing, titleId, onClose }: { editing: NonNullable<Editing>
                     autoFocus
                     autoComplete="off"
                 />
-                <fieldset className="m-0 flex flex-col gap-1 border-0 p-0">
-                    {toggles.map((toggle) => (
-                        <label key={toggle.key} className="flex min-h-11 cursor-pointer items-start gap-3 rounded-md px-1 py-2">
-                            <input
-                                type="checkbox"
-                                className="mt-0.5 h-5 w-5 flex-none accent-teal"
-                                checked={form.data[toggle.key]}
-                                onChange={(e) => form.setData(toggle.key, e.target.checked)}
-                            />
-                            <span className="min-w-0">
-                                <span className="block font-semibold">{toggle.label}</span>
-                                <span className="help block">{toggle.help}</span>
-                            </span>
-                        </label>
-                    ))}
-                </fieldset>
+                {type?.kind === 'work_location' ? (
+                    <p className="m-0 text-sm">{t('leave.admin.types.wfh_fixed')}</p>
+                ) : (
+                    <fieldset className="m-0 flex flex-col gap-1 border-0 p-0">
+                        {toggles.map((toggle) => (
+                            <label key={toggle.key} className="flex min-h-11 cursor-pointer items-start gap-3 rounded-md px-1 py-2">
+                                <input
+                                    type="checkbox"
+                                    className="mt-0.5 h-5 w-5 flex-none accent-teal"
+                                    checked={form.data[toggle.key]}
+                                    onChange={(e) => form.setData(toggle.key, e.target.checked)}
+                                />
+                                <span className="min-w-0">
+                                    <span className="block font-semibold">{toggle.label}</span>
+                                    <span className="help block">{toggle.help}</span>
+                                </span>
+                            </label>
+                        ))}
+                    </fieldset>
+                )}
                 {failed && <Notice tone="danger">{t('leave.admin.types.failed')}</Notice>}
             </div>
             <footer className="flex flex-wrap justify-end gap-2.5 border-t border-line px-5 py-3.5 sm:px-6">

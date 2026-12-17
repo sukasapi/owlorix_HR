@@ -30,6 +30,7 @@ final class ReportMonthScenario
         'pending_shifts' => 2,
         'running_shifts' => 0,
         'leave_days' => 0,
+        'wfh_days' => 0,
     ];
 
     public const SHIFTS = 10;

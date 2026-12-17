@@ -18,6 +18,8 @@ export default {
         app_name_help: 'Tampil di menu, judul tab browser, dan footer. Maksimal 40 karakter.',
         studio_name: 'Nama studio',
         studio_name_help: 'Dipakai di baris hak cipta footer.',
+        hub_name: 'Nama halaman bersama',
+        hub_name_help: 'Halaman yang menampilkan siapa yang sedang bekerja. Tampil di menu, jadi maksimal 24 karakter.',
         footer_text: 'Teks footer',
         footer_text_help: 'Tampil sebelum tautan footer. Boleh kosong.',
         footer_link_label: 'Teks tautan',

@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Modules\Attendance\Calculation\ShiftRules;
 use App\Modules\Attendance\Services\WebDevice;
 use App\Modules\Attendance\Support\Time;
+use App\Modules\Identity\Enums\DeviceLocation;
 use App\Modules\Identity\Models\Device;
 use App\Modules\Identity\Models\User;
 use App\Modules\Shared\Audit\AuditLog;
@@ -16,6 +17,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -25,6 +27,9 @@ use Laravel\Sanctum\PersonalAccessToken;
  * Perangkat: studio PCs and browsers that recorded attendance (01 section 6, 03 section 5). Superadmin revokes a device
  * with a reason: its tokens are deleted, a PC is refused by the API, and a browser is out of web clock-in until the
  * person signs in again. Restoring lets the device be used again after a new sign-in.
+ *
+ * Superadmin also marks which PCs stand in the studio (D31, rule L8). A browser has no location: the same browser
+ * profile can be open anywhere.
  */
 class DeviceController extends Controller
 {
@@ -44,6 +49,7 @@ class DeviceController extends Controller
             ->when($filters['kind'] === 'desktop', fn (Builder $q) => $q->where('id', 'not like', $prefix))
             ->when($filters['status'] === 'active', fn (Builder $q) => $q->whereNull('revoked_at'))
             ->when($filters['status'] === 'revoked', fn (Builder $q) => $q->whereNotNull('revoked_at'))
+            ->when($filters['location'] !== 'all', fn (Builder $q) => $q->where('location', $filters['location']))
             ->when($filters['q'] !== '', function (Builder $query) use ($filters) {
                 $like = '%'.addcslashes($filters['q'], '%_\\').'%';
                 $query->where(fn (Builder $q) => $q
@@ -52,6 +58,7 @@ class DeviceController extends Controller
                     ->orWhereHas('users', fn (Builder $u) => $u->withTrashed()->where(fn (Builder $w) => $w->where('name', 'like', $like)->orWhere('username', 'like', $like))));
             })
             ->withCount('users')
+            ->with('locationMarker:id,name')
             ->orderByRaw('revoked_at is null desc')
             ->orderByDesc('last_seen_at')
             ->orderBy('id')
@@ -69,6 +76,9 @@ class DeviceController extends Controller
             'app_version' => $device->app_version,
             'last_seen_at' => Time::iso($device->last_seen_at),
             'revoked_at' => Time::iso($device->revoked_at),
+            'location' => ShiftRules::isWebDevice($device->id) ? null : $device->location->value,
+            'location_marked_at' => Time::iso($device->location_marked_at),
+            'location_marked_by' => $device->locationMarker?->name,
             'people' => $people[$device->id] ?? [],
             'people_count' => $device->users_count,
             'open_shifts' => $running[$device->id] ?? [],
@@ -143,6 +153,36 @@ class DeviceController extends Controller
                 ...$this->snapshot($device),
                 'status' => 'active',
                 'reason' => $data['reason'],
+            ]);
+        });
+
+        return back();
+    }
+
+    public function location(Request $request, Device $device, Auditor $auditor): RedirectResponse
+    {
+        abort_if(ShiftRules::isWebDevice($device->id), 404);
+
+        $location = DeviceLocation::from($request->validate(['location' => ['required', Rule::enum(DeviceLocation::class)]])['location']);
+
+        if ($device->location === $location) {
+            return back();
+        }
+
+        DB::transaction(function () use ($request, $device, $location, $auditor) {
+            $before = $device->location;
+            $device->forceFill([
+                'location' => $location,
+                'location_marked_by' => $request->user()->id,
+                'location_marked_at' => CarbonImmutable::now(),
+            ])->save();
+
+            $auditor->record('device.location_changed', null, [
+                ...$this->snapshot($device),
+                'location' => $before->value,
+            ], [
+                ...$this->snapshot($device),
+                'location' => $location->value,
             ]);
         });
 
@@ -257,15 +297,18 @@ class DeviceController extends Controller
         return $last;
     }
 
-    /** @return array{kind: string, q: string, status: string} */
+    /** @return array{kind: string, q: string, status: string, location: string} */
     private function filters(Request $request): array
     {
         $kind = $request->query('jenis', 'desktop');
+        $kind = in_array($kind, ['desktop', 'browser'], true) ? $kind : 'desktop';
         $status = $request->query('status', 'all');
+        $location = $request->query('lokasi', 'all');
         $q = $request->query('q', '');
 
         return [
-            'kind' => in_array($kind, ['desktop', 'browser'], true) ? $kind : 'desktop',
+            'kind' => $kind,
+            'location' => $kind === 'desktop' && is_string($location) && DeviceLocation::tryFrom($location) !== null ? $location : 'all',
             'status' => in_array($status, ['all', 'active', 'revoked'], true) ? $status : 'all',
             'q' => is_string($q) ? mb_substr(trim($q), 0, 100) : '',
         ];

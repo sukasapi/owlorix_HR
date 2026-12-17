@@ -16,6 +16,7 @@ export default {
         project_types: 'Sub proyek dan tahap tiap jenis proyek',
         pipeline: 'Tahap produksi yang dipakai di proyek',
         schedule_types: 'Jenis jadwal yang bisa dipilih PM dan PD, dengan atau tanpa jam',
+        meeting_rooms: 'Ruang di Digital Studio dan domain tautan rapat yang diizinkan',
         rules: 'Jam reguler, lembur, pengingat, dan batas waktu',
         app_settings: 'Nama aplikasi, nama studio, footer, dan logo',
         audit: 'Catatan setiap perubahan penting',

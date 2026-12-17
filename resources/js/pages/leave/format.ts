@@ -1,5 +1,6 @@
 import type { Translate } from '@/lib/i18n';
 import type { Locale } from '@/types';
+import type { LeaveItem } from './types';
 
 const intlLocale = (locale: Locale) => (locale === 'id' ? 'id-ID' : 'en-GB');
 
@@ -40,4 +41,11 @@ export function workdays(count: number, t: Translate): string {
 
 export function dayCount(count: number, t: Translate): string {
     return t(count === 1 ? 'leave.days_one' : 'leave.days_other', { count });
+}
+
+export const isWfh = (item: Pick<LeaveItem, 'type'>): boolean => item.type?.kind === 'work_location';
+
+/** Leave counts workdays; permission to work from home counts every date in its range. */
+export function countedDays(item: Pick<LeaveItem, 'type' | 'days'>, t: Translate): string {
+    return isWfh(item) ? dayCount(item.days, t) : workdays(item.days, t);
 }

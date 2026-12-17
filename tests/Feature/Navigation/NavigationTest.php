@@ -7,6 +7,7 @@ describe('menu layout A (docs/desainUI_v2)', function () {
         $this->actingAs(userWithRole(Role::TeamLead))->get(route('my-day'))
             ->assertInertia(fn ($page) => $page
                 ->where('nav', fn ($nav) => collect($nav)->pluck('group')->all() === ['my_work', 'team', 'production', 'more'])
+                ->where('nav', fn ($nav) => navChildren($nav, 'studio')->all() === ['studio', 'announcements', 'team_today', 'team_idle', 'team_logs'])
                 ->where('nav', fn ($nav) => navChildren($nav, 'approvals')->all() === ['approvals', 'leave_approvals', 'corrections'])
                 ->where('nav', fn ($nav) => navChildren($nav, 'monitoring')->all() === ['work_monitor', 'workload'])
                 // A menu item with tabs opens its first tab
@@ -14,6 +15,11 @@ describe('menu layout A (docs/desainUI_v2)', function () {
                 // Jenis proyek (docs/18) is the one admin page a Team Lead has, so Pengaturan shows for them
                 ->where('nav.3.items', fn ($items) => collect($items)->pluck('key')->all() === ['settings', 'guide'])
                 ->where('nav', fn ($nav) => navChildren($nav, 'settings')->all() === ['project_types']));
+    });
+
+    it('gives an employee Digital Studio and Pengumuman, without the tabs for leads', function () {
+        $this->actingAs(userWithRole(Role::Employee))->get(route('my-day'))
+            ->assertInertia(fn ($page) => $page->where('nav', fn ($nav) => navChildren($nav, 'studio')->all() === ['studio', 'announcements']));
     });
 
     it('keeps the menu at twelve pages or fewer for Superadmin, with admin pages on Pengaturan', function () {
@@ -25,7 +31,7 @@ describe('menu layout A (docs/desainUI_v2)', function () {
                 ->where('nav', fn ($nav) => navChildren($nav, 'settings')->all() === [
                     'documents', 'interns', 'document_templates', 'document_settings',
                     'people', 'teams', 'devices', 'imposter', 'corrections', 'leave_admin', 'rules', 'app_settings', 'audit', 'activity_monitor',
-                    'project_types', 'pipeline', 'schedule_types',
+                    'project_types', 'pipeline', 'schedule_types', 'meeting_rooms',
                 ])
                 ->where('nav.3.items.0.href', route('settings.index', absolute: false)));
     });
@@ -42,7 +48,7 @@ describe('Pengaturan page', function () {
                 ->where('sections.system.0.key', 'people')
                 ->where('sections.system.0.href', route('admin.people.index', absolute: false))
                 ->where('sections.system', fn ($items) => collect($items)->pluck('key')->contains('rules'))
-                ->where('sections.project', fn ($items) => collect($items)->pluck('key')->all() === ['project_types', 'pipeline', 'schedule_types']));
+                ->where('sections.project', fn ($items) => collect($items)->pluck('key')->all() === ['project_types', 'pipeline', 'schedule_types', 'meeting_rooms']));
     });
 
     it('shows a Project Director the documents they issue, the project types, and the pipeline', function () {

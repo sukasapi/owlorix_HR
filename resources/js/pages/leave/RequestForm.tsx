@@ -21,6 +21,8 @@ export function RequestForm({ types, limits }: Pick<MyLeaveProps, 'types' | 'lim
     const initial: Data = { leave_type_id: types[0] ? String(types[0].id) : '', start_date: '', end_date: '', reason: '', attachment: null };
     const form = useForm<Data>(initial);
     const type = types.find((item) => String(item.id) === form.data.leave_type_id) ?? null;
+    const wfh = type?.kind === 'work_location';
+    const earliest = wfh ? limits.earliest_wfh : limits.earliest;
     const preview = usePreview(form.data.start_date, form.data.end_date, form.data.leave_type_id);
 
     if (types.length === 0) {
@@ -35,7 +37,7 @@ export function RequestForm({ types, limits }: Pick<MyLeaveProps, 'types' | 'lim
     const submit = (event: FormEvent) => {
         event.preventDefault();
         setFailed(false);
-        form.transform((data) => ({ ...data, reason: data.reason.trim() === '' ? null : data.reason }));
+        form.transform((data) => ({ ...data, reason: data.reason.trim() === '' ? null : data.reason, attachment: wfh ? null : data.attachment }));
         form.post(route('leave.store'), {
             preserveScroll: true,
             forceFormData: true,
@@ -65,6 +67,7 @@ export function RequestForm({ types, limits }: Pick<MyLeaveProps, 'types' | 'lim
                     value={form.data.leave_type_id}
                     onChange={(e) => form.setData('leave_type_id', e.target.value)}
                     error={form.errors.leave_type_id}
+                    help={wfh ? t('leave.form.wfh_help') : undefined}
                     required
                 >
                     {types.map((item) => (
@@ -78,7 +81,7 @@ export function RequestForm({ types, limits }: Pick<MyLeaveProps, 'types' | 'lim
                     <TextField
                         label={t('leave.form.start')}
                         type="date"
-                        min={limits.earliest}
+                        min={earliest}
                         max={limits.latest}
                         value={form.data.start_date}
                         onChange={(e) => {
@@ -92,7 +95,7 @@ export function RequestForm({ types, limits }: Pick<MyLeaveProps, 'types' | 'lim
                     <TextField
                         label={t('leave.form.end')}
                         type="date"
-                        min={form.data.start_date || limits.earliest}
+                        min={form.data.start_date || earliest}
                         max={limits.latest}
                         value={form.data.end_date}
                         onChange={(e) => form.setData('end_date', e.target.value)}
@@ -101,8 +104,10 @@ export function RequestForm({ types, limits }: Pick<MyLeaveProps, 'types' | 'lim
                     />
                 </div>
 
-                <PreviewLine preview={preview} countsQuota={type?.counts_against_quota ?? false} />
-                <p className="help m-0 -mt-2">{t('leave.form.dates_help', { days: limits.backdate_days, max: limits.max_span_days })}</p>
+                <PreviewLine preview={preview} countsQuota={type?.counts_against_quota ?? false} wfh={wfh} />
+                <p className="help m-0 -mt-2">
+                    {wfh ? t('leave.form.dates_help_wfh', { max: limits.max_span_days }) : t('leave.form.dates_help', { days: limits.backdate_days, max: limits.max_span_days })}
+                </p>
 
                 <TextAreaField
                     label={type?.requires_note ? t('leave.form.reason_required') : t('leave.form.reason_optional')}
@@ -113,7 +118,8 @@ export function RequestForm({ types, limits }: Pick<MyLeaveProps, 'types' | 'lim
                     required={type?.requires_note ?? false}
                 />
 
-                <div className="field">
+                {/* Hidden, not removed, for work from home: a file picked before switching the type is still there after switching back */}
+                <div className="field" hidden={wfh}>
                     <label className="label" htmlFor="leave-attachment">
                         {t('leave.form.attachment')}
                     </label>
@@ -151,19 +157,19 @@ export function RequestForm({ types, limits }: Pick<MyLeaveProps, 'types' | 'lim
 }
 
 /** What the dates count, in words, announced politely as it changes. */
-function PreviewLine({ preview, countsQuota }: { preview: ReturnType<typeof usePreview>; countsQuota: boolean }) {
+function PreviewLine({ preview, countsQuota, wfh }: { preview: ReturnType<typeof usePreview>; countsQuota: boolean; wfh: boolean }) {
     const t = useT();
 
     const content = (() => {
-        if (preview.state === 'idle') return <span className="text-muted">{t('leave.preview.idle')}</span>;
+        if (preview.state === 'idle') return <span className="text-muted">{t(wfh ? 'leave.preview.idle_wfh' : 'leave.preview.idle')}</span>;
         if (preview.state === 'loading')
             return (
                 <span className="flex items-center gap-1.5 text-muted">
                     <CircleNotch weight="bold" size={16} className="flex-none motion-safe:animate-spin" aria-hidden />
-                    {t('leave.preview.loading')}
+                    {t(wfh ? 'leave.preview.loading_wfh' : 'leave.preview.loading')}
                 </span>
             );
-        if (preview.state === 'failed') return <span className="text-muted">{t('leave.preview.failed')}</span>;
+        if (preview.state === 'failed') return <span className="text-muted">{t(wfh ? 'leave.preview.failed_wfh' : 'leave.preview.failed')}</span>;
         if (preview.error || preview.days === null)
             return (
                 <span className="flex items-start gap-1.5 font-semibold text-danger">
@@ -178,7 +184,7 @@ function PreviewLine({ preview, countsQuota }: { preview: ReturnType<typeof useP
             <span className="flex items-start gap-1.5">
                 <CalendarCheck weight="bold" size={16} className="mt-0.5 flex-none" aria-hidden />
                 <span>
-                    <span className="font-semibold">{t('leave.preview.counted', { days: workdays(preview.days, t) })}</span>
+                    <span className="font-semibold">{wfh ? t('leave.preview.counted_wfh', { days: dayCount(preview.days, t) }) : t('leave.preview.counted', { days: workdays(preview.days, t) })}</span>
                     {countsQuota && after !== null && preview.remaining !== null && (
                         <span className={`block ${after < 0 ? 'font-semibold text-danger' : ''}`}>
                             {after < 0 ? t('leave.preview.over', { days: dayCount(Math.max(preview.remaining, 0), t) }) : t('leave.preview.remaining_after', { days: dayCount(after, t) })}

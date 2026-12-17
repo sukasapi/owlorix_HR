@@ -11,6 +11,7 @@ use App\Modules\Attendance\Services\LateClaimRefused;
 use App\Modules\Attendance\Services\ShiftStateResolver;
 use App\Modules\Attendance\Services\WebClock;
 use App\Modules\Attendance\Services\WebDevice;
+use App\Modules\Attendance\Services\WebOvertime;
 use App\Modules\Attendance\Support\Time;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\RedirectResponse;
@@ -22,11 +23,13 @@ class WebClockOvertimeController extends Controller
     public function __construct(
         private readonly WebClock $clock,
         private readonly WebDevice $devices,
+        private readonly WebOvertime $webOvertime,
     ) {}
 
     /**
      * 3.3.4: "Lanjut lembur" with a reason of at least 10 characters; overtime starts at the 8-hour mark. The server
-     * knows the mark exactly for a browser, so the answer is only taken while the 8-hour prompt is open.
+     * knows the mark exactly for a browser, so the answer is only taken while the 8-hour prompt is open. Not on a
+     * workday the person works from home: that overtime needs a registered PC (D31, W10).
      */
     public function keepWorking(Request $request): RedirectResponse
     {
@@ -36,8 +39,14 @@ class WebClockOvertimeController extends Controller
         $device = $this->devices->resolve($request, $user, $now);
 
         $this->clock->exclusively($user, function () use ($user, $device, $now, $data) {
-            if ($this->clock->shiftOnThisBrowser($user, $device, $now)->result->status !== ShiftStatus::Prompted) {
+            $open = $this->clock->shiftOnThisBrowser($user, $device, $now);
+
+            if ($open->result->status !== ShiftStatus::Prompted) {
                 throw WebClock::refuse('not_prompted');
+            }
+
+            if ($this->webOvertime->refused($open)) {
+                throw WebClock::refuse('overtime_not_from_web');
             }
 
             $this->clock->record($user, $device, EventType::OvertimeStart, ['reason' => trim($data['reason'])], $now);

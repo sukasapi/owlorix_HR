@@ -2,6 +2,7 @@ import { OwlEyes } from '@/components/owl/OwlEyes';
 import { Dialog } from '@/components/ui/Dialog';
 import { SelectField, TextField } from '@/components/ui/Field';
 import { isFilterMonth, useChosenFilters, useFilterInput } from '@/lib/filterInput';
+import { formatLongDate } from '@/lib/format';
 import { useLocale, useT } from '@/lib/i18n';
 import { Link, router } from '@inertiajs/react';
 import { ArrowCounterClockwise, CaretLeft, CaretRight, CloudSlash, Paperclip, X } from '@phosphor-icons/react';
@@ -9,13 +10,13 @@ import { useEffect, useId, useState } from 'react';
 import { BalanceLine } from '../../leave/BalanceLine';
 import { CancelDialog } from '../../leave/CancelDialog';
 import { DecisionForm } from '../../leave/DecisionForm';
-import { dateRange, workdays } from '../../leave/format';
+import { countedDays, dateRange, isWfh } from '../../leave/format';
 import { StatusChip } from '../../leave/StatusChip';
 import type { AdminFilters, AdminLeaveProps, LeaveItem, LeaveStatus } from '../../leave/types';
 import { useVisitState } from '../../leave/useVisitState';
 import { adminQuery } from './query';
 
-const STATUSES: LeaveStatus[] = ['pending', 'approved', 'rejected', 'cancelled'];
+const STATUSES: LeaveStatus[] = ['pending', 'approved', 'rejected', 'cancelled', 'expired'];
 
 interface Props {
     filters: AdminFilters;
@@ -140,7 +141,7 @@ export function RequestsTab({ filters, requests, people, quotaYear, thisYear }: 
                                         </td>
                                         <td className="num min-w-[200px]">
                                             {dateRange(item.start_date, item.end_date, locale, t)}
-                                            <span className="block text-[13px] text-muted">{workdays(item.days, t)}</span>
+                                            <span className="block text-[13px] text-muted">{countedDays(item, t)}</span>
                                         </td>
                                         <td className="max-w-[260px]">
                                             <StatusChip status={item.status} />
@@ -165,7 +166,7 @@ export function RequestsTab({ filters, requests, people, quotaYear, thisYear }: 
                                 <p className="num m-0 text-sm">
                                     <span className="font-semibold">{item.type?.name}</span>
                                     <span className="block">
-                                        {dateRange(item.start_date, item.end_date, locale, t)}, {workdays(item.days, t)}
+                                        {dateRange(item.start_date, item.end_date, locale, t)}, {countedDays(item, t)}
                                     </span>
                                 </p>
                                 <Extras item={item} />
@@ -265,8 +266,9 @@ function DecideDialog({ item, onClose }: { item: LeaveItem | null; onClose: () =
                         <p className="num m-0">
                             <span className="font-semibold">{item.type?.name}</span>
                             <span className="block">
-                                {dateRange(item.start_date, item.end_date, locale, t)}, {workdays(item.days, t)}
+                                {dateRange(item.start_date, item.end_date, locale, t)}, {countedDays(item, t)}
                             </span>
+                            {isWfh(item) && <span className="mt-1 block font-semibold">{t('leave.approvals.deadline', { date: formatLongDate(item.start_date, locale) })}</span>}
                         </p>
                         {item.reason && <p className="m-0 [overflow-wrap:anywhere] whitespace-pre-line">{item.reason}</p>}
                         {item.type?.counts_against_quota && item.balance !== undefined && (

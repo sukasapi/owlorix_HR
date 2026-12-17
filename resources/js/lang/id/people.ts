@@ -79,7 +79,7 @@ export default {
             left: 'Sudah tidak bekerja di studio. Riwayatnya tetap tersimpan.',
         },
         signs_out: 'Setelah disimpan, :name langsung keluar dari web dan aplikasi desktop di semua PC.',
-        self_note: 'Ini akun kamu sendiri. Status akun dan peran Superadmin kamu hanya bisa diubah Superadmin lain.',
+        self_note: 'Ini akun kamu sendiri. Status akun dan peran Superadmin kamu hanya bisa diubah Superadmin lain. Kata sandimu diganti lewat menu akun, Ganti kata sandi.',
         submit_create: 'Buat akun',
         submitting_create: 'Membuat akun...',
         submit_edit: 'Simpan perubahan',
@@ -88,7 +88,7 @@ export default {
     },
     reset: {
         heading: 'Kata sandi',
-        body: 'Lupa kata sandi? Buat kata sandi sementara baru. Kata sandi lama langsung tidak berlaku.',
+        body: 'Lupa kata sandi? Buat kata sandi sementara baru. Kata sandi lama langsung tidak berlaku, dan orangnya keluar dari web dan aplikasi desktop di semua PC.',
         button: 'Buat kata sandi sementara baru',
         dirty: 'Simpan atau batalkan perubahan di atas dulu.',
         confirm: ':name harus masuk dengan kata sandi baru ini. Lanjutkan?',
@@ -103,11 +103,14 @@ export default {
         username: 'Username',
         password: 'Kata sandi sementara',
         once: 'Kata sandi sementara hanya ditampilkan sekali.',
+        once_until: 'Kata sandi sementara hanya ditampilkan sekali dan berlaku sampai :until.',
         first_sign_in: 'Saat pertama masuk, :name diminta membuat kata sandi sendiri.',
         copy: 'Salin pesan',
         copied: 'Pesan tersalin',
         copy_failed: 'Browser tidak mengizinkan salin otomatis. Pilih username dan kata sandi di atas, lalu salin manual.',
         message: 'Halo :name, ini data masuk Owlorix HR kamu.\nUsername: :username\nKata sandi sementara: :password\nSaat pertama masuk, kamu diminta membuat kata sandi sendiri.',
+        message_until:
+            'Halo :name, ini data masuk Owlorix HR kamu.\nUsername: :username\nKata sandi sementara: :password\nBerlaku sampai :until WIB. Saat pertama masuk, kamu diminta membuat kata sandi sendiri.',
         done: 'Selesai',
     },
 };

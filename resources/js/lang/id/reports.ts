@@ -28,7 +28,7 @@ export default {
         show_all_teams: 'Tampilkan semua tim',
         future_title: ':month belum dimulai.',
         future_body: 'Belum ada shift untuk direkap. Kembali ke bulan ini untuk melihat angka terbaru.',
-        no_shifts: 'Belum ada shift tercatat di :month. Shift muncul setelah orang absen masuk lewat aplikasi desktop, jadi semua angka di bawah masih 0.',
+        no_shifts: 'Belum ada shift tercatat di :month. Shift muncul setelah orang absen masuk lewat web atau aplikasi desktop, jadi semua angka di bawah masih 0.',
     },
 
     notes: {
@@ -46,6 +46,7 @@ export default {
         name: 'Nama',
         days_worked: 'Hari kerja',
         leave_days: 'Hari cuti',
+        wfh_days: 'Hari WFH',
         regular: 'Jam reguler',
         approved: 'Lembur disetujui',
         pending: 'Lembur menunggu',
@@ -61,6 +62,7 @@ export default {
         toggle: 'Arti kolom',
         days_worked: 'Hari kerja: tanggal dengan minimal satu shift.',
         leave_days: 'Hari cuti: hari kerja dengan cuti atau izin yang disetujui, semua jenis. Di bulan yang masih berjalan, dihitung sampai hari ini. Cuti tidak mengubah jam reguler atau lembur.',
+        wfh_days: 'Hari WFH: hari kerja dengan izin kerja dari rumah yang disetujui, ditambah hari libur dalam izin itu yang dipakai bekerja. Di bulan yang masih berjalan, dihitung sampai hari ini. WFH bukan cuti dan tidak mengubah jam.',
         regular: 'Jam reguler: kerja sampai 8 jam per tanggal kerja, dihitung dari absen masuk, tanpa potongan istirahat.',
         overtime: 'Lembur disetujui, menunggu, dan ditolak dijumlah terpisah dan tidak pernah digabung.',
         idle: 'PC diam: waktu tanpa input keyboard atau mouse. Dicatat, tidak dipotong.',
@@ -88,7 +90,7 @@ export default {
         no_team: 'Tanpa tim',
         caption: 'Shift :name di :month',
         empty_title: ':name belum punya shift di :month.',
-        empty_body: 'Shift muncul di sini setelah absen masuk lewat aplikasi desktop. Pindah bulan untuk melihat bulan lain.',
+        empty_body: 'Shift muncul di sini setelah absen masuk lewat web atau aplikasi desktop. Pindah bulan untuk melihat bulan lain.',
         columns: {
             date: 'Tanggal',
             day_type: 'Jenis hari',

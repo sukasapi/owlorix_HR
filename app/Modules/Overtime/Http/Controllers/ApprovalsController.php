@@ -12,6 +12,7 @@ use App\Modules\Overtime\Http\Requests\ApprovalDecisionRequest;
 use App\Modules\Overtime\Models\OvertimeRequest;
 use App\Modules\Overtime\Services\ApprovalInbox;
 use App\Modules\Overtime\Services\OvertimeApprovers;
+use App\Modules\Overtime\Services\OvertimeNotifier;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -64,50 +65,53 @@ class ApprovalsController extends Controller
 
     /**
      * Approves the selected requests that need no closer look. Requests with a flag, still running, waiting for a
-     * report, or changed since the page loaded are skipped and counted by reason.
+     * report, or changed since the page loaded are skipped and counted by reason. Each person gets one line in the bell
+     * for everything approved here.
      */
-    public function bulk(ApprovalBulkRequest $form, DecideOvertime $decide, ApprovalInbox $inbox, OvertimeApprovers $approvers): RedirectResponse
+    public function bulk(ApprovalBulkRequest $form, DecideOvertime $decide, ApprovalInbox $inbox, OvertimeApprovers $approvers, OvertimeNotifier $notifier): RedirectResponse
     {
         $actor = $form->user();
         $result = ['approved' => 0, 'skipped' => ['flagged' => 0, 'not_ready' => 0, 'changed' => 0, 'not_allowed' => 0]];
 
-        foreach ($form->validated('items') as $item) {
-            try {
-                $outcome = DB::transaction(function () use ($item, $actor, $decide, $inbox, $approvers) {
-                    $request = OvertimeRequest::query()->lockForUpdate()->find($item['id']);
+        $notifier->batch($actor, function () use ($form, $decide, $inbox, $approvers, $actor, &$result) {
+            foreach ($form->validated('items') as $item) {
+                try {
+                    $outcome = DB::transaction(function () use ($item, $actor, $decide, $inbox, $approvers) {
+                        $request = OvertimeRequest::query()->lockForUpdate()->find($item['id']);
 
-                    if ($request === null || $request->status !== OvertimeStatus::Pending || $request->minutes !== (int) $item['seen_minutes']) {
-                        return 'changed';
-                    }
+                        if ($request === null || $request->status !== OvertimeStatus::Pending || $request->minutes !== (int) $item['seen_minutes']) {
+                            return 'changed';
+                        }
 
-                    if (! $approvers->canApprove($actor, $request)) {
-                        return 'not_allowed';
-                    }
+                        if (! $approvers->canApprove($actor, $request)) {
+                            return 'not_allowed';
+                        }
 
-                    if ($inbox->blocked($request) !== null) {
-                        return 'not_ready';
-                    }
+                        if ($inbox->blocked($request) !== null) {
+                            return 'not_ready';
+                        }
 
-                    if ($inbox->flags($request) !== []) {
-                        return 'flagged';
-                    }
+                        if ($inbox->flags($request) !== []) {
+                            return 'flagged';
+                        }
 
-                    $decide($actor, $request, Decision::Approved);
+                        $decide($actor, $request, Decision::Approved);
 
-                    return 'approved';
-                });
-            } catch (AuthorizationException) {
-                $outcome = 'not_allowed';
-            } catch (ValidationException) {
-                $outcome = 'not_ready';
+                        return 'approved';
+                    });
+                } catch (AuthorizationException) {
+                    $outcome = 'not_allowed';
+                } catch (ValidationException) {
+                    $outcome = 'not_ready';
+                }
+
+                if ($outcome === 'approved') {
+                    $result['approved']++;
+                } else {
+                    $result['skipped'][$outcome]++;
+                }
             }
-
-            if ($outcome === 'approved') {
-                $result['approved']++;
-            } else {
-                $result['skipped'][$outcome]++;
-            }
-        }
+        });
 
         return back()->with('approvals_bulk', $result);
     }

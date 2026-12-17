@@ -2,13 +2,12 @@ import { Dialog } from '@/components/ui/Dialog';
 import { formatDateTime, formatLongDate, formatMinutes } from '@/lib/format';
 import { useLocale, useT } from '@/lib/i18n';
 import { Link } from '@inertiajs/react';
-import { Browser, CalendarCheck, CalendarX, ClockCountdown, HourglassMedium, Warning, X } from '@phosphor-icons/react';
+import { Browser, CalendarCheck, CalendarX, ClockCountdown, HourglassMedium, HouseLine, Warning, X } from '@phosphor-icons/react';
 import { useId } from 'react';
 import { durationWords, timeOn } from './dates';
 import { followUpsHref } from './links';
 import { dayStatusText, overtimeIcon, overtimeTone, shiftChips, timeline } from './shifts';
 import type { Decision, HistoryDay, HistoryRules, HistoryShift } from './types';
-
 
 interface Props {
     day: HistoryDay | null;
@@ -53,6 +52,12 @@ function DayDetails({ day, rules, webClock, titleId, onClose }: { day: HistoryDa
                     )}
                     <span>{dayStatusText(day, t)}</span>
                 </p>
+                {day.wfh && (
+                    <p className="m-0 flex items-start gap-2 font-semibold">
+                        <HouseLine weight="bold" size={20} className="mt-0.5 flex-none" aria-hidden />
+                        <span>{day.wfh.approved_by ? t('history.detail.wfh_by', { name: day.wfh.approved_by }) : t('history.detail.wfh')}</span>
+                    </p>
+                )}
                 <p className="m-0 text-sm">{day.is_workday ? t('history.detail.workday_rule', { limit }) : t('history.detail.non_workday_rule')}</p>
             </header>
 
@@ -125,6 +130,8 @@ function ShiftSection({ shift, rules, webClock, number }: { shift: HistoryShift;
                 </p>
             )}
 
+            {shift.review && <ReviewBlock review={shift.review} />}
+
             {notes.length > 0 && (
                 <ul className="m-0 flex list-none flex-col gap-1.5 p-0 text-sm">
                     {notes.map((note) => (
@@ -173,6 +180,25 @@ function ShiftSection({ shift, rules, webClock, number }: { shift: HistoryShift;
 
             {shift.overtime && <OvertimeBlock shift={shift} overtime={shift.overtime} webClock={webClock} />}
         </section>
+    );
+}
+
+/** What the mark on a browser shift means, whether a lead has looked at it, and the note they left. */
+function ReviewBlock({ review }: { review: NonNullable<HistoryShift['review']> }) {
+    const t = useT();
+    const locale = useLocale();
+
+    return (
+        <div className="rounded-md border border-line px-4 py-3 text-sm">
+            <p className="m-0">{t(`history.review.${review.flag}`)}</p>
+            <p className="m-0 mt-1 text-muted">{t('history.review.not_a_violation')}</p>
+            <p className="num m-0 mt-2 font-semibold">
+                {review.reviewed_at === null
+                    ? t('history.review.waiting')
+                    : t(review.reviewed_by ? 'history.review.done_by' : 'history.review.done', { name: review.reviewed_by ?? '', at: formatDateTime(review.reviewed_at, locale) })}
+            </p>
+            {review.note && <p className="m-0 mt-1 [overflow-wrap:anywhere] whitespace-pre-line">{review.note}</p>}
+        </div>
     );
 }
 

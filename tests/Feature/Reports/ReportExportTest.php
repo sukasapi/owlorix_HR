@@ -118,6 +118,7 @@ it('writes Ringkasan with team subtotals and the studio total, and Harian with o
     expect($daily[0])->toBe([
         'Nama', 'Username', 'Kode karyawan', 'Tim', 'Tanggal kerja', 'Jenis hari', 'Absen masuk (WIB)', 'Absen pulang (WIB)',
         'Reguler (menit)', 'Reguler (jam)', 'Lembur (menit)', 'Lembur (jam)', 'Status lembur', 'PC diam (menit)', 'Terputus (menit)', 'Catatan',
+        'Izin WFH', 'Tinjauan tempat kerja',
     ])
         ->and($shifts)->toHaveCount(ReportMonthScenario::SHIFTS);
 

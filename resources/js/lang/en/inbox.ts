@@ -13,7 +13,7 @@ export default {
         team: 'Team',
     },
     notifications: {
-        empty: 'No notifications yet. News about your tasks shows up here.',
+        empty: 'No notifications yet. News about your tasks, leave, and overtime shows up here.',
         read_all: 'Mark all as read',
         unread: 'Unread',
         note: 'Note: :note',
@@ -33,6 +33,26 @@ export default {
             },
             correction: {
                 applied: ':by corrected your :field on :date',
+            },
+            leave: {
+                approved: ':by approved your request: :leave',
+                rejected: ':by rejected your request: :leave',
+                cancelled: ':by cancelled your request: :leave',
+                expired: 'Your request ended without a decision: :leave',
+            },
+            overtime: {
+                approved: ':by approved your overtime on :date',
+                approved_many: ':by approved :count of your overtime requests',
+                rejected: ':by rejected your overtime on :date',
+                changed_to_approved: ':by changed the decision on your overtime of :date to approved',
+                changed_to_rejected: ':by changed the decision on your overtime of :date to rejected',
+                reset: 'The minutes of your overtime on :date changed, so the earlier decision no longer holds',
+            },
+            announcement: { important: 'Important announcement: :title' },
+            help: {
+                asked: ':by needs help: :body',
+                waiting: ':by is still waiting for help: :body',
+                taken: ':by is helping you: :body',
             },
             other: 'There is news for you',
         },

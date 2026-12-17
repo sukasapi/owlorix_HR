@@ -3,7 +3,7 @@ import type { Paginated } from '../people/types';
 export type Payload = Record<string, unknown> | null;
 
 export interface AuditSubject {
-    kind: 'person' | 'team' | 'overtime' | 'shift' | 'correction' | 'calendar_day' | 'opened_workday' | 'device' | 'setting' | 'work_week' | 'other';
+    kind: 'person' | 'team' | 'overtime' | 'shift' | 'correction' | 'calendar_day' | 'opened_workday' | 'device' | 'setting' | 'work_week' | 'announcement' | 'other';
     label: string | null;
     person: string | null;
     date: string | null;

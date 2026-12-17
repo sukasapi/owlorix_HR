@@ -16,6 +16,7 @@ export default {
         project_types: 'Sub projects and stages of each project type',
         pipeline: 'Production stages used in projects',
         schedule_types: 'Kinds of schedule PMs and PDs can choose, with or without a time',
+        meeting_rooms: 'Rooms on Digital Studio and the domains meeting links may use',
         rules: 'Regular hours, overtime, reminders, and deadlines',
         app_settings: 'App name, studio name, footer, and logo',
         audit: 'A record of every important change',

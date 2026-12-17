@@ -1,6 +1,7 @@
 import { Notice } from '@/components/ui/Notice';
 import { formatShortDate } from '@/lib/format';
 import { useLocale, useT } from '@/lib/i18n';
+import { JoinMeeting, usePlaceName } from '@/pages/schedules/Join';
 import { ScheduleDialog } from '@/pages/schedules/ScheduleDialog';
 import { JSON_HEADERS, type ProjectRef, type Schedule } from '@/pages/schedules/types';
 import { describeWhen } from '@/pages/schedules/when';
@@ -119,6 +120,7 @@ export function ProjectSchedules({ project }: { project: ProjectRef }) {
 function ScheduleList({ heading, items, today, onOpen, muted = false }: { heading: string; items: Schedule[]; today: string; onOpen: (schedule: Schedule) => void; muted?: boolean }) {
     const t = useT();
     const locale = useLocale();
+    const placeName = usePlaceName();
 
     return (
         <div className="mt-6">
@@ -142,12 +144,16 @@ function ScheduleList({ heading, items, today, onOpen, muted = false }: { headin
                                     {schedule.title}
                                 </button>
                                 <p className="num m-0 text-sm break-words text-muted">
-                                    {[schedule.type?.name, describeWhen(schedule, locale, t)].filter(Boolean).join(' · ')}
+                                    {[schedule.type?.name, describeWhen(schedule, locale, t), schedule.meeting && placeName(schedule.meeting)].filter(Boolean).join(' · ')}
                                 </p>
                             </div>
                             <p className="m-0 text-sm sm:max-w-[16rem] sm:flex-none sm:text-right">
                                 {schedule.everyone ? <span className="text-muted">{t('schedules.item.everyone')}</span> : t('schedules.item.pic_label', { names: schedule.people.map((p) => p.name).join(', ') })}
                             </p>
+                            {/* Above the title that stretches over the row */}
+                            <span className="relative z-10 empty:hidden">
+                                <JoinMeeting schedule={schedule} />
+                            </span>
                         </li>
                     );
                 })}

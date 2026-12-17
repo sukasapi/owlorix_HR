@@ -6,7 +6,9 @@ use App\Modules\Attendance\Support\Time;
 use App\Modules\Identity\Access\Permission;
 use App\Modules\Identity\Models\User;
 use App\Modules\Leave\Enums\LeaveStatus;
+use App\Modules\Leave\Events\WfhCancelled;
 use App\Modules\Leave\Models\LeaveRequest;
+use App\Modules\Leave\Services\LeaveNotifier;
 use App\Modules\Shared\Audit\Auditor;
 use Carbon\CarbonImmutable;
 use Illuminate\Auth\Access\AuthorizationException;
@@ -17,6 +19,9 @@ use Illuminate\Validation\ValidationException;
  * Cancels a leave request (docs/14 4.2). The owner cancels a pending request any time and an approved one until
  * its start date has passed. Whoever manages leave cancels any pending or approved request, with a note when it
  * is not their own.
+ *
+ * Permission to work from home closes a day earlier for its owner: from the first date on only whoever manages leave
+ * cancels it, always with a note, and shifts already on those dates are looked at again (D31, W3).
  */
 class CancelLeave
 {
@@ -24,18 +29,24 @@ class CancelLeave
 
     public const MANAGE = 'manage';
 
-    public function __construct(private readonly Auditor $auditor) {}
+    public function __construct(
+        private readonly Auditor $auditor,
+        private readonly LeaveNotifier $notifier,
+    ) {}
 
     /** How the actor may cancel now: OWN (no note), MANAGE (note required), or null. */
     public function mode(User $actor, LeaveRequest $request, ?CarbonImmutable $now = null): ?string
     {
-        if (! $request->status->holdsDays()) {
+        $today = Time::workDate($now ?? CarbonImmutable::now());
+        $status = $request->statusOn($today);
+
+        if (! $status->holdsDays()) {
             return null;
         }
 
-        $today = Time::workDate($now ?? CarbonImmutable::now());
+        $notStarted = $request->type?->isWorkLocation() ? $request->startDate() > $today : $request->startDate() >= $today;
 
-        if ($actor->id === $request->user_id && ($request->status === LeaveStatus::Pending || $request->startDate() >= $today)) {
+        if ($actor->id === $request->user_id && ($status === LeaveStatus::Pending || $notStarted)) {
             return self::OWN;
         }
 
@@ -45,13 +56,16 @@ class CancelLeave
     public function __invoke(User $actor, LeaveRequest $request, ?string $note = null): LeaveRequest
     {
         $note = trim((string) $note) !== '' ? trim((string) $note) : null;
+        $wasApproved = false;
 
-        return DB::transaction(function () use ($actor, $request, $note) {
+        $cancelled = DB::transaction(function () use ($actor, $request, $note, &$wasApproved) {
             $request = LeaveRequest::query()->lockForUpdate()->findOrFail($request->id);
+            $wasApproved = $request->status === LeaveStatus::Approved;
+            $status = $request->statusOn(Time::workDate(CarbonImmutable::now()));
 
-            if (! $request->status->holdsDays()) {
+            if (! $status->holdsDays()) {
                 throw ValidationException::withMessages(['leave' => __('leave::messages.already_closed', [
-                    'status' => __('leave::messages.status.'.$request->status->value),
+                    'status' => __('leave::messages.status.'.$status->value),
                 ])]);
             }
 
@@ -59,7 +73,7 @@ class CancelLeave
 
             if ($mode === null) {
                 throw new AuthorizationException($actor->id === $request->user_id
-                    ? __('leave::messages.cancel_started')
+                    ? __($request->type?->isWorkLocation() ? 'leave::messages.wfh_cancel_started' : 'leave::messages.cancel_started')
                     : __('leave::messages.cancel_not_allowed'));
             }
 
@@ -77,8 +91,15 @@ class CancelLeave
             ]);
 
             $this->auditor->record('leave.cancelled', $request, ['status' => $before], ['status' => LeaveStatus::Cancelled->value, 'note' => $note], $actor->id);
+            $this->notifier->cancelled($request, $actor);
 
             return $request;
         });
+
+        if ($wasApproved && $cancelled->type?->isWorkLocation()) {
+            WfhCancelled::dispatch($cancelled->user_id, $cancelled->startDate(), $cancelled->endDate());
+        }
+
+        return $cancelled;
     }
 }

@@ -12,7 +12,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 /**
  * One jadwal (docs/21): an event or a period on the studio calendar, with or without a project. `starts_on` and
  * `ends_on` are studio dates and always set; `starts_at` and `ends_at` are UTC and only set for kinds with a time.
- * The people are its PIC; an entry without people is for everyone.
+ * The people are its PIC; an entry without people is for everyone. It takes place in a room, at its own link, or neither.
  */
 class Schedule extends Model
 {
@@ -25,6 +25,8 @@ class Schedule extends Model
         'starts_at',
         'ends_at',
         'note',
+        'meeting_room_id',
+        'meeting_url',
         'created_by',
     ];
 
@@ -46,6 +48,11 @@ class Schedule extends Model
     public function project(): BelongsTo
     {
         return $this->belongsTo(Project::class);
+    }
+
+    public function room(): BelongsTo
+    {
+        return $this->belongsTo(MeetingRoom::class, 'meeting_room_id');
     }
 
     public function creator(): BelongsTo

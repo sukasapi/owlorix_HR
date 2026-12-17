@@ -1,3 +1,4 @@
+import type { LocationFlag } from '@/components/PlaceChips';
 import type { DayVerdict, WeekTargetData } from '@/types';
 
 export type OvertimeStatus = 'pending' | 'approved' | 'rejected';
@@ -49,6 +50,8 @@ export interface HistoryShift {
     devices: { at: string; device_id: string; name: string; is_web: boolean }[];
     /** A browser cannot see keyboard or mouse input: `none` when the whole shift ran on the web */
     idle_detection: 'full' | 'partial' | 'none';
+    /** Mark on a browser shift for a lead to look at (docs/02 3.13); never changes the minutes */
+    review: { id: number; flag: LocationFlag; reviewed_at: string | null; reviewed_by: string | null; note: string | null } | null;
 }
 
 export interface HistoryDay {
@@ -59,6 +62,8 @@ export interface HistoryDay {
     is_future: boolean;
     is_workday: boolean;
     calendar: DayVerdict;
+    /** Approved permission to work from home on this date */
+    wfh: { approved_by: string | null } | null;
     regular_minutes: number;
     overtime_minutes: number;
     idle_minutes: number;
@@ -76,6 +81,8 @@ export interface MonthTotals {
     idle_minutes: number;
     short_days: number;
     non_workdays_worked: number;
+    /** Up to today: workdays with the permission, plus days off inside it that were worked */
+    wfh_days: number;
     has_live_shift: boolean;
     has_web_shifts: boolean;
 }

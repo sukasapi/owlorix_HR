@@ -1,6 +1,7 @@
 export default {
     title: 'Devices',
     intro: 'Studio PCs and browsers that were used to clock in. Revoke a device that is lost, sold, or no longer trusted.',
+    location_intro: 'Mark the PCs that stand in the studio: people who clock in on them show up as In the studio on :hub.',
     tabs: {
         label: 'Device type',
         desktop: 'Desktop PCs',
@@ -16,6 +17,12 @@ export default {
             active: 'Status: Active',
             revoked: 'Status: Revoked',
         },
+        location_label: 'Filter by location',
+        location: {
+            all: 'Location: All',
+            studio: 'Location: Studio',
+            unmarked: 'Location: Not marked',
+        },
         clear: 'Clear filters',
     },
     count: ':from to :to of :total devices',
@@ -23,6 +30,7 @@ export default {
         device_desktop: 'PC',
         device_browser: 'Browser',
         version: 'App version',
+        location: 'Location',
         last_seen: 'Last seen',
         people: 'People who signed in',
         shift: 'Running shift',
@@ -36,6 +44,15 @@ export default {
     id_short: 'ID :id',
     version: 'Version :version',
     this_browser: 'Your current browser',
+    location: {
+        studio: 'Studio',
+        unmarked: 'Location not marked',
+        marked: ':time by :name',
+        mark: 'Mark as in the studio',
+        mark_label: 'Mark :name as in the studio',
+        unmark: 'Remove mark',
+        unmark_label: 'Remove the studio mark from :name',
+    },
     no_people: 'Nobody signed in yet',
     signed_in: 'signed in :time',
     people_more: 'and :count more',
@@ -55,6 +72,8 @@ export default {
     done: {
         revoked: 'Access for :name revoked.',
         restored: ':name restored.',
+        marked: ':name is marked as in the studio.',
+        unmarked: 'Studio mark removed from :name.',
     },
     states: {
         loading: 'Loading devices...',

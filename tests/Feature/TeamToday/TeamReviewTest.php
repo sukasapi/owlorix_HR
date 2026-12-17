@@ -188,7 +188,7 @@ it('shows the task each person is working on right now on the board', function (
             ->where('board.people.0.task.project', 'Serial Kancil'));
 });
 
-it('puts the three views under Tim hari ini as tabs', function () {
+it('puts the three views for leads next to Digital Studio as tabs', function () {
     $this->actingAs($this->lead)->get(route('team.today'))
-        ->assertInertia(fn ($page) => $page->where('nav', fn ($nav) => navChildren($nav, 'team_today')->all() === ['team_today', 'team_idle', 'team_logs']));
+        ->assertInertia(fn ($page) => $page->where('nav', fn ($nav) => navChildren($nav, 'studio')->all() === ['studio', 'announcements', 'team_today', 'team_idle', 'team_logs']));
 });

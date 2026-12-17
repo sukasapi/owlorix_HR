@@ -19,12 +19,22 @@ interface Props {
 
 const SIDEBAR_KEY = 'owlorix.sidebar_collapsed';
 /** Phone bottom bar: the first four of these the person can open, then Menu. */
-const BOTTOM_BAR_ORDER = ['my_day', 'my_tasks', 'approvals', 'team_today', 'projects', 'history', 'overtime', 'leave', 'activity_log', 'calendar', 'reports', 'monitoring', 'settings', 'guide'];
+const BOTTOM_BAR_ORDER = ['my_day', 'my_tasks', 'studio', 'approvals', 'projects', 'history', 'overtime', 'leave', 'activity_log', 'calendar', 'reports', 'monitoring', 'settings', 'guide'];
 
-/** The short name for the phone bottom bar, or the full name when there is no short one. */
-function shortLabel(t: (key: string) => string, key: string) {
-    const short = t(`common.nav.short.${key}`);
-    return short === `common.nav.short.${key}` ? t(`common.nav.${key}`) : short;
+/**
+ * Menu names by key. The page at /studio carries the name Superadmin gave it (Pengaturan aplikasi), the same in both
+ * languages; every other name comes from the language files. `short` is the form for the phone bottom bar.
+ */
+function useNavLabel() {
+    const t = useT();
+    const hubName = usePage<SharedProps>().props.app.brand.hub_name;
+
+    return (key: string, form: 'full' | 'short' | 'tab' = 'full') => {
+        if (key === 'studio') return hubName;
+        if (form === 'tab') return t(`common.nav.tabs.${key}`);
+        const short = `common.nav.short.${key}`;
+        return form === 'short' && t(short) !== short ? t(short) : t(`common.nav.${key}`);
+    };
 }
 
 function bottomRank(key: string) {
@@ -63,6 +73,7 @@ export default function AppShell({ title, children }: Props) {
     const t = useT();
     const locale = useLocale();
     const badges = useBadges();
+    const navLabel = useNavLabel();
     const [menuOpen, setMenuOpen] = useState(false);
     const [collapsed, setCollapsed] = useState(false);
     const [unread, setUnread] = useInboxUnread();
@@ -160,13 +171,14 @@ export default function AppShell({ title, children }: Props) {
                                     <Link
                                         href={item.href}
                                         aria-current={current ? 'page' : undefined}
-                                        className={`flex min-h-[60px] flex-col items-center justify-center gap-1 px-0.5 text-center text-[11px] font-semibold sm:text-xs ${current ? 'text-ink' : 'text-muted'}`}
+                                        className={`flex min-h-[60px] flex-col items-center gap-1 px-0.5 pt-2 pb-1 text-center text-[11px] font-semibold sm:text-xs ${current ? 'text-ink' : 'text-muted'}`}
                                     >
                                         <span className={`relative ${current ? 'text-heading' : ''}`}>
                                             {Icon && <Icon weight={current ? 'fill' : 'bold'} size={22} aria-hidden />}
                                             <CountBadge count={badgeCount(item, badges)} className="absolute -top-2 left-3.5" />
                                         </span>
-                                        <span className="max-w-full truncate px-0.5 leading-tight">{shortLabel(t, item.key)}</span>
+                                        {/* Two lines at most: the studio page has a name of up to 24 characters */}
+                                        <span className="line-clamp-2 max-w-full px-0.5 leading-[1.15] break-words">{navLabel(item.key, 'short')}</span>
                                     </Link>
                                 </li>
                             );
@@ -176,7 +188,7 @@ export default function AppShell({ title, children }: Props) {
                                 type="button"
                                 onClick={() => setMenuOpen(true)}
                                 aria-haspopup="dialog"
-                                className="flex min-h-[60px] w-full cursor-pointer flex-col items-center justify-center gap-1 text-[11px] font-semibold text-muted sm:text-xs"
+                                className="flex min-h-[60px] w-full cursor-pointer flex-col items-center gap-1 pt-2 pb-1 text-[11px] leading-[1.15] font-semibold text-muted sm:text-xs"
                             >
                                 <span className="relative">
                                     <List weight="bold" size={22} aria-hidden />
@@ -286,6 +298,7 @@ function TimerChip({ timer }: { timer: TaskTimer }) {
 function SectionHeader({ groups, url }: { groups: NavGroup[]; url: string }) {
     const t = useT();
     const badges = useBadges();
+    const navLabel = useNavLabel();
     const section = currentSection(groups, url);
 
     if (!section?.children) return null;
@@ -304,10 +317,10 @@ function SectionHeader({ groups, url }: { groups: NavGroup[]; url: string }) {
     const open = currentChild(section, url);
 
     return (
-        <nav aria-label={t(`common.nav.${section.key}`)} className="tabbar mb-6">
+        <nav aria-label={navLabel(section.key)} className="tabbar mb-6">
             {section.children.map((child) => (
                 <Link key={child.key} href={child.href} aria-current={open?.key === child.key ? 'page' : undefined}>
-                    {t(`common.nav.tabs.${child.key}`)}
+                    {navLabel(child.key, 'tab')}
                     <CountBadge count={badges[child.key] ?? 0} />
                 </Link>
             ))}
@@ -399,9 +412,8 @@ function NavList({ groups, url, collapsed = false, large = false }: { groups: Na
 }
 
 function NavLink({ item, url, collapsed, large, count }: { item: NavItem; url: string; collapsed: boolean; large: boolean; count: number }) {
-    const t = useT();
     const Icon = navIcons[item.key];
-    const label = t(`common.nav.${item.key}`);
+    const label = useNavLabel()(item.key);
 
     return (
         <Link

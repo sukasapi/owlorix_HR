@@ -47,8 +47,11 @@ class Navigation
                 ['key' => 'my_documents', 'route' => 'documents.mine', 'permissions' => []],
             ]],
             ['group' => 'team', 'items' => [
-                // Tabs: the live board, PC diam with the lead's review, and the team's work logs
-                ['key' => 'team_today', 'children' => [
+                // Tabs: Digital Studio and Pengumuman for everyone, then for leads the live board, PC diam with their
+                // review, and the team's work logs. One item, so the menu keeps its twelve pages
+                ['key' => 'studio', 'children' => [
+                    ['key' => 'studio', 'route' => 'studio.index', 'permissions' => [Permission::ViewStudio]],
+                    ['key' => 'announcements', 'route' => 'announcements.index', 'permissions' => [Permission::ViewStudio]],
                     ['key' => 'team_today', 'route' => 'team.today', 'permissions' => [Permission::ViewTeamBoard]],
                     ['key' => 'team_idle', 'route' => 'team.idle', 'permissions' => [Permission::ViewTeamBoard]],
                     ['key' => 'team_logs', 'route' => 'team.logs', 'permissions' => [Permission::ViewTeamBoard]],
@@ -95,6 +98,8 @@ class Navigation
                     ['key' => 'pipeline', 'section' => 'project', 'route' => 'admin.pipeline.index', 'permissions' => [Permission::ManagePipeline]],
                     // Kinds of jadwal on the week board (docs/21): Superadmin decides them (owner, 2026-12-15)
                     ['key' => 'schedule_types', 'section' => 'project', 'route' => 'admin.schedule-types.index', 'permissions' => [Permission::ManageSettings]],
+                    // Rooms on Digital Studio and in jadwal, and where their links may lead
+                    ['key' => 'meeting_rooms', 'section' => 'project', 'route' => 'admin.meeting-rooms.index', 'permissions' => [Permission::ManageSettings]],
                 ]],
                 // No permissions: everyone who is signed in reads the guide
                 ['key' => 'guide', 'route' => 'guide.index', 'permissions' => []],

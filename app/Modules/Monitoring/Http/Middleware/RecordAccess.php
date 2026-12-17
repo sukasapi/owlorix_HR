@@ -23,9 +23,10 @@ class RecordAccess
 
     /**
      * Not recorded as actions: the web clock heartbeat (a poll, once a minute per open tab) and sign-in or sign-out,
-     * which the auth events already record. Team today and Hari ini refresh with partial reloads, skipped below.
+     * which the auth events already record. Nor a person's own status on Digital Studio, which keeps no history.
+     * Team today, Hari ini, and Digital Studio refresh with partial reloads, skipped below.
      */
-    public const SKIPPED_ACTIONS = ['web-clock.heartbeat', 'sign-in.store', 'sign-out'];
+    public const SKIPPED_ACTIONS = ['web-clock.heartbeat', 'sign-in.store', 'sign-out', 'studio.status', 'studio.note'];
 
     private const WRITES = ['POST', 'PUT', 'PATCH', 'DELETE'];
 

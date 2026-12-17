@@ -93,7 +93,7 @@ export default {
         change_to_approved: 'Ubah jadi disetujui',
         change_to_rejected: 'Ubah jadi ditolak',
         change_label: 'Alasan perubahan',
-        change_help: 'Wajib. Perubahan dan alasannya masuk log audit.',
+        change_help: 'Wajib. :name membaca alasan ini, dan perubahannya masuk log audit.',
         change_required: 'Tulis alasan perubahan keputusan.',
         reload: 'Muat ulang daftar',
     },

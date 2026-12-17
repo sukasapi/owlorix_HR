@@ -6,7 +6,7 @@ import { router, useForm, usePage } from '@inertiajs/react';
 import { ArrowCounterClockwise, UploadSimple, WarningCircle } from '@phosphor-icons/react';
 import { type FormEvent, useId, useRef } from 'react';
 
-type Key = 'app_name' | 'studio_name' | 'footer_text' | 'footer_link_label' | 'footer_link_url' | 'contact_email';
+type Key = 'app_name' | 'studio_name' | 'hub_name' | 'footer_text' | 'footer_link_label' | 'footer_link_url' | 'contact_email';
 
 interface PageProps {
     values: Record<Key, string>;
@@ -128,6 +128,7 @@ function TextSettings({ values, defaults }: { values: Record<Key, string>; defau
                 <div className="grid gap-[18px] sm:grid-cols-2">
                     <TextField label={t('app-settings.fields.app_name')} help={helpWithDefault(t('app-settings.fields.app_name_help'), 'app_name')} required maxLength={40} {...bind('app_name')} />
                     <TextField label={t('app-settings.fields.studio_name')} help={helpWithDefault(t('app-settings.fields.studio_name_help'), 'studio_name')} required maxLength={80} {...bind('studio_name')} />
+                    <TextField label={t('app-settings.fields.hub_name')} help={helpWithDefault(t('app-settings.fields.hub_name_help'), 'hub_name')} required maxLength={24} {...bind('hub_name')} />
                 </div>
             </fieldset>
 

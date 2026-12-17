@@ -6,12 +6,19 @@ enum Permission: string
 {
     case ClockIn = 'attendance.clock_in';
 
+    // Digital Studio: who is at work, statuses, and requests for help
+    case ViewStudio = 'studio.view';
+    // Pengumuman: write, change, and delete them, and see who has read an important one
+    case ManageAnnouncements = 'announcements.manage';
+
     // Management (Team Lead, Project Manager, Project Director)
     case ApproveOvertime = 'overtime.approve';
     case ApproveAnyOvertime = 'overtime.approve_any';
     case ViewTeamBoard = 'team_board.view';
     case OpenWorkdays = 'calendar.open_workdays';
     case ProposeCorrections = 'corrections.propose';
+    // Mark a shift looked at when it ran in a browser without permission to work from home (D31, W9 and W10)
+    case ReviewLocation = 'attendance.review_location';
     case ViewTeamReports = 'reports.view_team';
 
     // Project Director and Superadmin

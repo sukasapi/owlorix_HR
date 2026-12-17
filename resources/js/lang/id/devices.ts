@@ -1,6 +1,7 @@
 export default {
     title: 'Perangkat',
     intro: 'PC studio dan browser yang pernah dipakai absen. Cabut akses perangkat yang hilang, dijual, atau tidak dipercaya lagi.',
+    location_intro: 'Tandai PC yang berdiri di studio: orang yang absen dari PC itu tampil Di studio di halaman :hub.',
     tabs: {
         label: 'Jenis perangkat',
         desktop: 'PC desktop',
@@ -16,6 +17,12 @@ export default {
             active: 'Status: Aktif',
             revoked: 'Status: Dicabut',
         },
+        location_label: 'Saring menurut lokasi',
+        location: {
+            all: 'Lokasi: Semua',
+            studio: 'Lokasi: Studio',
+            unmarked: 'Lokasi: Belum ditandai',
+        },
         clear: 'Hapus filter',
     },
     count: ':from sampai :to dari :total perangkat',
@@ -23,6 +30,7 @@ export default {
         device_desktop: 'PC',
         device_browser: 'Browser',
         version: 'Versi app',
+        location: 'Lokasi',
         last_seen: 'Terakhir terlihat',
         people: 'Orang yang masuk',
         shift: 'Shift berjalan',
@@ -36,6 +44,15 @@ export default {
     id_short: 'ID :id',
     version: 'Versi :version',
     this_browser: 'Browser kamu sekarang',
+    location: {
+        studio: 'Studio',
+        unmarked: 'Lokasi belum ditandai',
+        marked: ':time oleh :name',
+        mark: 'Tandai di studio',
+        mark_label: 'Tandai :name di studio',
+        unmark: 'Hapus tanda',
+        unmark_label: 'Hapus tanda studio dari :name',
+    },
     no_people: 'Belum ada yang masuk',
     signed_in: 'masuk :time',
     people_more: 'dan :count orang lain',
@@ -55,6 +72,8 @@ export default {
     done: {
         revoked: 'Akses :name dicabut.',
         restored: ':name dipulihkan.',
+        marked: ':name ditandai di studio.',
+        unmarked: 'Tanda studio dihapus dari :name.',
     },
     states: {
         loading: 'Memuat daftar perangkat...',
